@@ -1,0 +1,15 @@
+# PDD Prompt Arşivi
+
+Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği korunur. Revizyonlar ayrı Markdown dosyalarında tutulur.
+
+| Prompt ID | Prompt adı | Sürüm | İlgili modül | Durum | Prompt dosyası |
+|---|---|---|---|---|---|
+| PDD-001 | Katmanlı Mimari ve Proje Standartları | 1.0.0 | Proje mimarisi | Tamamlandı | [001-layered-architecture.md](001-layered-architecture.md) |
+| PDD-002 | Proje Kapsamı ve Gereksinim Analizi | — | Proje kapsamı, gereksinimler ve CRM entegrasyonu | Tamamlandı | [002-requirements-analysis.md](002-requirements-analysis.md) |
+| PDD-003 | Veritabanı Tasarımı ve CRM Entegrasyon Mimarisi | — | Mobil veritabanı ve CRM veri eşlemesi | Tasarım belgelendi | [003-database-design.md](003-database-design.md) |
+
+PDD-003 çıktıları [veritabanı dokümanlarında](../database/01-database-overview.md) yer alır.
+
+PDD-002, mobil proje kapsamını, kabul kriterlerini ve açık entegrasyon kararlarını belgeler.
+
+İlgili dokümanlar [Proje kapsamı](../01-project-overview.md), [Fonksiyonel gereksinimler](../02-functional-requirements.md), [Fonksiyonel olmayan gereksinimler](../03-non-functional-requirements.md), [Veri gereksinimleri](../04-data-requirements.md), [İş kuralları](../05-business-rules.md), [Kullanıcı rolleri ve izinleri](../06-user-roles-and-permissions.md), [Gereksinim izlenebilirliği](../07-requirements-traceability.md), [CRM entegrasyon analizi](../08-crm-integration-analysis.md).
