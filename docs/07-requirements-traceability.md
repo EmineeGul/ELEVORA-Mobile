@@ -1,18 +1,22 @@
 # Gereksinim izlenebilirliği
 
-[PDD-002 arşivi](prompts/002-requirements-analysis.md) tüm satırların kaynağıdır. Test kimlikleri gelecekte kullanılacak senaryoları gösterir. Senaryonun beklenen sonucu kabul kriterinde yer alır. Uygulama testleri bu aşamada yazılmadı ve çalıştırılmadı. İlişki sütununda — işareti, doğrudan ilişki bulunmadığını veya sütunun kayıt türüne uygulanmadığını gösterir.
+[PDD-002 arşivi](prompts/002-requirements-analysis.md) başlangıç satırlarının kaynağıdır. Senaryonun beklenen sonucu kabul kriterinde yer alır. İlişki sütununda — işareti, doğrudan ilişki bulunmadığını veya sütunun kayıt türüne uygulanmadığını gösterir.
+
+PDD-005, FR-001–FR-004, FR-006, FR-007 ve BR-001–BR-007 için mobil backend kapsamını ve test eşlemesini belgeler. Gerçek CRM girişi ve mobil istemci davranışı ayrı kabul adımlarıdır. Adminin saha yetkisi, mevcut görev ve saha gereksinimlerine bağlanmıştır. [PDD-005 gereksinim eşlemesi](modules/authentication/01-authentication-requirements.md) · [Test sonuçları](modules/authentication/07-test-scenarios-and-results.md)
 
 ## Fonksiyonel gereksinimler
 
+PDD-006, FR-001–FR-007 için Flutter formu, erişim hataları, doğrulanan profil ve oturum yönetimini ekler. FR-005 için rol bazlı yönlendirme callback’i bulunur. Hedef ekranlar ve gerçek CRM hesabıyla uçtan uca kabul ayrı aşamalardır. [Flutter gereksinim eşlemesi](modules/authentication/08-login-frontend-requirements.md)
+
 | Kimlik | Açıklama | Modül | Kullanıcı rolü | Kabul kriteri | İlişkili veri gereksinimi | İlişkili iş kuralı | Durum | PDD | Test senaryosu |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| FR-001 | Yönetici mevcut şirket hesabıyla giriş yapabilmelidir. | Kimlik doğrulama | Şirket yöneticisi | Geçerli ve aktif şirket hesabı yönetici oturumu açar. | DR-001 | BR-003, BR-004 | Planlandı | PDD-002 | TS-FR-001 |
-| FR-002 | Saha personeli tanımlanmış mobil hesabıyla giriş yapabilmelidir. | Kimlik doğrulama | Saha personeli | Geçerli ve mobil erişimi açık hesap saha oturumu açar. | DR-001 | BR-003, BR-004 | Planlandı | PDD-002 | TS-FR-002 |
-| FR-003 | Mobil erişimi kapalı saha personeli giriş yapamamalıdır. | Kimlik doğrulama | Saha personeli | Doğru parola ile giriş reddedilir ve oturum oluşmaz. | DR-001 | BR-007 | Planlandı | PDD-002 | TS-FR-003 |
-| FR-004 | Pasif kullanıcılar ve pasif şirketler sisteme erişememelidir. | Kimlik doğrulama | Her iki rol | Pasif kullanıcı ve pasif şirket ayrı ayrı denendiğinde giriş ve korumalı erişim reddedilir. | DR-001 | BR-006 | Planlandı | PDD-002 | TS-FR-004 |
+| FR-001 | Yönetici mevcut şirket hesabıyla giriş yapabilmelidir. | Kimlik doğrulama | Şirket yöneticisi | Geçerli ve aktif şirket hesabı yönetici oturumu açar. | DR-001 | BR-003, BR-004 | Backend mock ile doğrulandı, gerçek CRM bekliyor | PDD-002, PDD-005 | TS-FR-001 |
+| FR-002 | Saha personeli tanımlanmış mobil hesabıyla giriş yapabilmelidir. | Kimlik doğrulama | Saha personeli | Geçerli ve mobil erişimi açık hesap saha oturumu açar. | DR-001 | BR-003, BR-004 | Backend mock ile doğrulandı, gerçek CRM bekliyor | PDD-002, PDD-005 | TS-FR-002 |
+| FR-003 | Mobil erişimi kapalı saha personeli giriş yapamamalıdır. | Kimlik doğrulama | Saha personeli | Doğru parola ile giriş reddedilir ve oturum oluşmaz. | DR-001 | BR-007 | Backend mock ile doğrulandı | PDD-002, PDD-005 | TS-FR-003 |
+| FR-004 | Pasif kullanıcılar ve pasif şirketler sisteme erişememelidir. | Kimlik doğrulama | Her iki rol | Pasif kullanıcı ve pasif şirket ayrı ayrı denendiğinde giriş ve korumalı erişim reddedilir. | DR-001 | BR-006 | Backend mock ile doğrulandı | PDD-002, PDD-005 | TS-FR-004 |
 | FR-005 | Kullanıcı rolüne uygun ana sayfaya yönlendirilmelidir. | Kimlik doğrulama | Her iki rol | İki rol başarılı girişte kendi ana sayfasını açar. | DR-001 | BR-003, BR-004 | Planlandı | PDD-002 | TS-FR-005 |
-| FR-006 | Kullanıcı güvenli şekilde çıkış yapabilmelidir. | Kimlik doğrulama | Her iki rol | Çıkışla yerel oturum verisi temizlenir ve korumalı ekranlar tekrar giriş ister. | DR-001 | BR-003, BR-004 | Planlandı | PDD-002 | TS-FR-006 |
-| FR-007 | Geçersiz ve süresi dolmuş oturumlar güvenli biçimde yönetilmelidir. | Kimlik doğrulama | Her iki rol | Geçersiz ve süresi dolmuş oturumlarla korumalı veri alınamaz. | DR-001 | BR-003, BR-004 | Planlandı | PDD-002 | TS-FR-007 |
+| FR-006 | Kullanıcı güvenli şekilde çıkış yapabilmelidir. | Kimlik doğrulama | Her iki rol | Çıkışla yerel oturum verisi temizlenir ve korumalı ekranlar tekrar giriş ister. | DR-001 | BR-003, BR-004 | Backend doğrulandı, mobil istemci bekliyor | PDD-002, PDD-005 | TS-FR-006 |
+| FR-007 | Geçersiz ve süresi dolmuş oturumlar güvenli biçimde yönetilmelidir. | Kimlik doğrulama | Her iki rol | Geçersiz ve süresi dolmuş oturumlarla korumalı veri alınamaz. | DR-001 | BR-003, BR-004 | Backend doğrulandı | PDD-002, PDD-005 | TS-FR-007 |
 | FR-008 | Yönetici şirketinin görev, bakım, arıza ve onay bekleyen işlem özetlerini görebilmelidir. | Ana sayfa | Şirket yöneticisi | Dört özet yalnızca ilgili şirketin kayıtlarıyla eşleşir. | DR-004, DR-005, DR-012 | BR-001, BR-002, BR-015 | Planlandı | PDD-002 | TS-FR-008 |
 | FR-009 | Saha personeli kendi atamalarının özetini görebilmelidir. | Ana sayfa | Saha personeli | Başka personele ait görevler özete dahil edilmez. | DR-005 | BR-002 | Planlandı | PDD-002 | TS-FR-009 |
 | FR-010 | Görev durumları ve öncelikleri görüntülenebilmelidir. | Ana sayfa | Her iki rol | Görünen durum ve öncelikler backend kayıtlarıyla eşleşir. | DR-005 | BR-008 | Planlandı | PDD-002 | TS-FR-010 |
@@ -121,13 +125,13 @@
 
 | Kimlik | Açıklama | Modül | Kullanıcı rolü | Kabul kriteri | İlişkili veri gereksinimi | İlişkili iş kuralı | Durum | PDD | Test senaryosu |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| BR-001 | Yönetici yalnızca kendi şirketinin verilerini yönetebilir. | Yetkilendirme | Şirket yöneticisi | Başka şirkete ait kayıt okuma ve değiştirme istekleri reddedilir. | DR-001, DR-011 | — | Planlandı | PDD-002 | TS-BR-001 |
-| BR-002 | Saha personeli yalnızca kendisine atanmış operasyonlara erişebilir ve görev atayamaz. | Yetkilendirme | Saha personeli | Başka atamayı okuma ve kendine ya da başka bir kullanıcıya atama istekleri reddedilir. | DR-004, DR-005 | — | Planlandı | PDD-002 | TS-BR-002 |
-| BR-003 | Kullanıcı rolü backend tarafından doğrulanmalıdır. | Yetkilendirme | Her iki rol | İstemciden bildirilen rol yetkiyi değiştirmez. | DR-001 | — | Planlandı | PDD-002 | TS-BR-003 |
-| BR-004 | Şirket kimliği güvenilir oturum bilgisinden belirlenmelidir. | Yetkilendirme | Her iki rol | İşlem şirketi doğrulanmış oturum kapsamından alınır. | DR-001, DR-011 | — | Planlandı | PDD-002 | TS-BR-004 |
-| BR-005 | İstekteki şirket kimliği tek başına yetkilendirme amacıyla kullanılamaz. | Yetkilendirme | Her iki rol | Şirket kimliği değiştirilmiş istek ek erişim kazanmaz. | DR-001, DR-011 | — | Planlandı | PDD-002 | TS-BR-005 |
-| BR-006 | Pasif kullanıcı işlem yapamaz. | Kimlik doğrulama | Her iki rol | Pasif hesabın korumalı işlem isteği reddedilir. | DR-001 | — | Planlandı | PDD-002 | TS-BR-006 |
-| BR-007 | Mobil erişimi kapalı saha personeli mobil sisteme erişemez. | Kimlik doğrulama | Saha personeli | Mobil erişimi kapalı hesaba korumalı veri sunulmaz. | DR-001 | — | Planlandı | PDD-002 | TS-BR-007 |
+| BR-001 | Yönetici yalnızca kendi şirketinin verilerini yönetebilir. | Yetkilendirme | Şirket yöneticisi | Başka şirkete ait kayıt okuma ve değiştirme istekleri reddedilir. | DR-001, DR-011 | — | Tenant altyapısı doğrulandı, iş modülleri bekliyor | PDD-002, PDD-005 | TS-BR-001 |
+| BR-002 | Saha personeli yalnızca kendisine atanmış operasyonlara erişebilir ve görev atayamaz. | Yetkilendirme | Saha personeli | Başka atamayı okuma ve kendine ya da başka bir kullanıcıya atama istekleri reddedilir. | DR-004, DR-005 | — | Rol altyapısı doğrulandı, atama kontrolleri bekliyor | PDD-002, PDD-005 | TS-BR-002 |
+| BR-003 | Kullanıcı rolü backend tarafından doğrulanmalıdır. | Yetkilendirme | Her iki rol | İstemciden bildirilen rol yetkiyi değiştirmez. | DR-001 | — | Backend mock ile doğrulandı | PDD-002, PDD-005 | TS-BR-003 |
+| BR-004 | Şirket kimliği güvenilir oturum bilgisinden belirlenmelidir. | Yetkilendirme | Her iki rol | İşlem şirketi doğrulanmış oturum kapsamından alınır. | DR-001, DR-011 | — | Backend doğrulandı | PDD-002, PDD-005 | TS-BR-004 |
+| BR-005 | İstekteki şirket kimliği tek başına yetkilendirme amacıyla kullanılamaz. | Yetkilendirme | Her iki rol | Şirket kimliği değiştirilmiş istek ek erişim kazanmaz. | DR-001, DR-011 | — | Backend doğrulandı | PDD-002, PDD-005 | TS-BR-005 |
+| BR-006 | Pasif kullanıcı işlem yapamaz. | Kimlik doğrulama | Her iki rol | Pasif hesabın korumalı işlem isteği reddedilir. | DR-001 | — | Backend mock ile doğrulandı | PDD-002, PDD-005 | TS-BR-006 |
+| BR-007 | Mobil erişimi kapalı saha personeli mobil sisteme erişemez. | Kimlik doğrulama | Saha personeli | Mobil erişimi kapalı hesaba korumalı veri sunulmaz. | DR-001 | — | Backend mock ile doğrulandı | PDD-002, PDD-005 | TS-BR-007 |
 | BR-008 | Durum değişiklikleri mevcut CRM görev akışına uymalıdır. | Görev | Her iki rol | CRM tarafından izin verilmeyen geçiş uygulanmaz. | DR-005 | — | Planlandı | PDD-002 | TS-BR-008 |
 | BR-009 | Zorunlu kontrol maddeleri tamamlanmadan görev onaya gönderilemez. | Görev | Her iki rol | Eksik zorunlu madde varsa görev onay bekliyor durumuna geçmez. | DR-006 | — | Planlandı | PDD-002 | TS-BR-009 |
 | BR-010 | Saha personeli görevini yönetici adına onaylayamaz. | Görev | Saha personeli | Saha personelinin onay isteği reddedilir. | DR-005 | — | Planlandı | PDD-002 | TS-BR-010 |

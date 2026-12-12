@@ -8,6 +8,13 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-002 | Proje Kapsamı ve Gereksinim Analizi | — | Proje kapsamı, gereksinimler ve CRM entegrasyonu | Tamamlandı | [002-requirements-analysis.md](002-requirements-analysis.md) |
 | PDD-003 | Veritabanı Tasarımı ve CRM Entegrasyon Mimarisi | — | Mobil veritabanı ve CRM veri eşlemesi | Tasarım belgelendi | [003-database-design.md](003-database-design.md) |
 | PDD-004 | PostgreSQL Veritabanı Kurulumu ve Backend Bağlantısı | — | PostgreSQL, Flyway ve backend bağlantısı | Tamamlandı | [004-database-implementation.md](004-database-implementation.md) |
+| PDD-005 | Kimlik Doğrulama ve Yetkilendirme Backend Geliştirmesi | — | Mobil auth, tenant ve oturumlar | Mobil backend test edildi. CRM entegrasyonu bekliyor. | [005-authentication-authorization-backend.md](005-authentication-authorization-backend.md) |
+| PDD-005-R01 | Spring Boot Yapılandırma Kontrolü ve Düzeltmesi | R01 | Otomatik yapılandırma ve auth metadata | Maven verify başarılı | [005-R01-configuration-validation.md](005-R01-configuration-validation.md) |
+| PDD-006 | ELEVORA Mobile Flutter Giriş Ekranı Geliştirmesi | — | Flutter giriş ekranı ve mobil oturum | Flutter ve emülatör doğrulandı. Gerçek CRM entegrasyonu bekliyor. | [006-login-frontend.md](006-login-frontend.md) |
+
+PDD-006 çıktıları [Flutter giriş ekranı dokümanlarında](../modules/authentication/08-login-frontend-requirements.md) yer alır.
+
+PDD-005 çıktıları [kimlik doğrulama dokümanlarında](../modules/authentication/01-authentication-requirements.md) yer alır.
 
 PDD-004 çıktıları [kurulum](../database/11-database-installation.md) ve [doğrulama](../database/12-migration-validation.md) belgelerinde yer alır.
 

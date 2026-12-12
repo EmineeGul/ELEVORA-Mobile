@@ -25,6 +25,8 @@ Kimlikler kalıcıdır. Yeni gereksinimler yeni kimlik alır ve mevcut kimlikler
 
 ## Görev yönetimi
 
+PDD-005, şirket admininin FR-013 kapsamında kendisine görev atayabilmesini ve kendi atamalarında FR-018–FR-022, FR-026, FR-033–FR-037, FR-043–FR-045 ve FR-051–FR-056 kapsamındaki saha işlemlerini yürütebilmesini tanımlar. FR-023 kapsamında kendi tamamladığı işi onaylama kararı açıktır. [PDD-005 gereksinim eşlemesi](modules/authentication/01-authentication-requirements.md)
+
 | Kimlik | Gereksinim |
 | --- | --- |
 | FR-012 | Yönetici görev oluşturabilmelidir. |

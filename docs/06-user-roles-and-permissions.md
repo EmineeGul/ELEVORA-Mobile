@@ -6,13 +6,15 @@
 |---|---|---|
 | Ana sayfa | Kendi şirketindeki görev, bakım, arıza ve onay özetleri | Kendi görev özeti |
 | Personel | Kendi şirketindeki personeli görüntüler ve saha işlemlerini takip eder | Kendi profilini yönetir |
-| Görev oluşturma ve atama | Kendi şirketinde görev oluşturur ve uygun personele atar | İzin verilmez |
-| Görev yürütme | Şirket görevlerini, detaylarını ve geçmişini izler | Kendi görevlerini başlatır, kontrol listesi, not ve dosya ekler, tamamlanan kendi görevlerini görüntüler |
+| Görev oluşturma ve atama | Kendi şirketinde görev oluşturur ve kendisine veya uygun personele atar | İzin verilmez |
+| Görev yürütme | Şirket görevlerini izler. Kendi atamasında görevi başlatır, kontrol listesi, not ve dosya ekler | Kendi görevlerini başlatır, kontrol listesi, not ve dosya ekler, tamamlanan kendi görevlerini görüntüler |
 | Görev onayı | Bekleyen görevleri inceler, onaylar veya düzeltmeye gönderir | Kendi görevini onaya gönderir, iade edilen görevi düzeltir ve yeniden gönderir |
-| Bakım ve arıza | Şirket kayıtlarını ve saha işlemlerini görüntüler | Kendi atamalarını yürütür, bakım malzemelerini ve arıza müdahalesini kaydeder |
-| Fotoğraf ve imza | Kendi şirketindeki yetkili kayıtların fotoğraf ve imzalarını görüntüler | Atandığı operasyonlara kamera veya galeri fotoğrafı ekler ve müşteri imzası alır |
+| Bakım ve arıza | Şirket işlemlerini izler. Kendi atamalarını yürütür, malzemeleri ve müdahaleyi kaydeder | Kendi atamalarını yürütür, bakım malzemelerini ve arıza müdahalesini kaydeder |
+| Fotoğraf ve imza | Yetkili şirket kayıtlarını görüntüler. Kendi atamalarına fotoğraf ve müşteri imzası ekler | Atandığı operasyonlara kamera veya galeri fotoğrafı ekler ve müşteri imzası alır |
 | Müşteri ve asansör | Şirketinin müşterilerini ve ilgili asansörleri görüntüler | Atandığı operasyonla ilişkili bilgileri görüntüler |
 | Bildirim | Şirketindeki onay bekleyen işlemler | Kendi atama, onay ve düzeltme olayları |
 | Profil | Kendi profilini görüntüler, izinli alanları ve parolasını günceller | Aynı işlemleri kendi hesabında yapar |
 
 Yöneticinin mobilde personel hesabı oluşturma, silme ve mobil erişim ayarlarını değiştirme yetkileri henüz kararlaştırılmamıştır.
+
+PDD-005 ile `COMPANY_ADMIN` saha yetkisi de alır. Kendi tamamladığı işi onaylama kuralı açık karardır. [Mobil rol ve yetki matrisi](modules/authentication/04-role-permission-matrix.md)

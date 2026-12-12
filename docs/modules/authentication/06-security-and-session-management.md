@@ -1,0 +1,10 @@
+# Güvenlik ve oturum yönetimi
+
+- Access JWT, Java JCA `HmacSHA256` ve mevcut Jackson ile üretilir. Sabit HS256 başlığı, imza, issuer `elevora-mobile`, audience `elevora-mobile-api` ve `exp` doğrulanır. `sub`, `org`, `role` ve `sid` yerel kullanıcıyı, şirketi, rolü ve oturumu tanımlar.
+- `MOBILE_JWT_KEY` Base64 kodlanmış en az 32 rastgele bayt olmalıdır. Anahtar değişiminde mevcut access JWT'leri geçersiz kalır. `MOBILE_ACCESS_TTL` varsayılan `PT15M`, `MOBILE_REFRESH_TTL` varsayılan `P7D`. Başarılı yenilemede refresh süresi yeniden başlar.
+- Refresh token 32 rastgele bayttan üretilir ve yalnızca SHA-256 özeti saklanır. Süre, iptal ve güncel CRM erişimi satır kilidi altında kontrol edilir. Rotasyon commit edildikten sonra eski özetle işlem 401 alır. Başarılı yenileme yanıtı kaybolursa yeniden giriş gerekir.
+- Korumalı istekte CRM kararı ve oturum sürümü kontrol edilir. CRM'e ulaşılamıyorsa veri erişimi reddedilir. Rol veya sürüm değişiminde yeniden giriş gerekir. Yeni giriş değişikliği tespit ettiğinde aynı tenant ve kullanıcıya ait eski oturumları iptal eder.
+- Logout imzalı ve süresi geçerli JWT ile kendi yerel aktif oturumunu CRM çevrimdışı olsa da iptal eder. Diğer cihazların oturumları kullanılabilir kalır.
+- HTTP oturum durumu tutulmaz. JWT açıkça Bearer başlığında gönderilir. Otomatik taşınan kimlik doğrulama çerezi kullanılmadığı için CSRF denetimi kapalıdır. CORS için tarayıcı origin izni eklenmedi. Parola yalnızca CRM login isteğine aktarılır.
+- Girişte sunucu örneği başına UTC dakika penceresinde kaynak adresi için 30 ve e-posta için 10 istek kabul edilir. Bellek sınırı dolarsa istekler sonraki pencereye kadar 429 alır. Kaynak adresi sunucu bağlantısından okunur. Çok örnekli dağıtımda proxy'de ortak kota ve güvenilir istemci IP'si çözümlemesi sağlanmalıdır.
+- Canlı ortamda mobil API ve CRM çağrılarında HTTPS zorunludur. TLS güvenilir ağ geçidinde sonlandırılıyorsa backend portu özel ağla sınırlandırılır. Proxy ve uygulama loglarında Authorization başlıkları, istek gövdeleri ve SQL parametre dökümleri kapalı tutulur.
