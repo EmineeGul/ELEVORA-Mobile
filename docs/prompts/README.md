@@ -7,6 +7,9 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-001 | Katmanlı Mimari ve Proje Standartları | 1.0.0 | Proje mimarisi | Tamamlandı | [001-layered-architecture.md](001-layered-architecture.md) |
 | PDD-002 | Proje Kapsamı ve Gereksinim Analizi | — | Proje kapsamı, gereksinimler ve CRM entegrasyonu | Tamamlandı | [002-requirements-analysis.md](002-requirements-analysis.md) |
 | PDD-003 | Veritabanı Tasarımı ve CRM Entegrasyon Mimarisi | — | Mobil veritabanı ve CRM veri eşlemesi | Tasarım belgelendi | [003-database-design.md](003-database-design.md) |
+| PDD-004 | PostgreSQL Veritabanı Kurulumu ve Backend Bağlantısı | — | PostgreSQL, Flyway ve backend bağlantısı | Tamamlandı | [004-database-implementation.md](004-database-implementation.md) |
+
+PDD-004 çıktıları [kurulum](../database/11-database-installation.md) ve [doğrulama](../database/12-migration-validation.md) belgelerinde yer alır.
 
 PDD-003 çıktıları [veritabanı dokümanlarında](../database/01-database-overview.md) yer alır.
 
