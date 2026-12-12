@@ -1,14 +1,14 @@
 package com.elevora.mobile.mapper;
 
 import com.elevora.mobile.dto.response.ProfileResponse;
-import com.elevora.mobile.security.AccessIdentity;
-import com.elevora.mobile.service.CrmAuthenticationClient.Identity;
+import com.elevora.mobile.service.MobileIdentityProvider.Identity;
 import org.springframework.stereotype.Component;
 
 @Component
 public class ProfileMapper {
-    public ProfileResponse toResponse(AccessIdentity local, Identity crm) {
-        return new ProfileResponse(local.userId(), crm.crmUserId(), crm.firstName(), crm.lastName(), crm.email(),
-                local.organizationId(), crm.organizationName(), local.role());
+    public ProfileResponse toResponse(Identity identity) {
+        var user = identity.user();
+        return new ProfileResponse(user.id(), user.crmId(), user.firstName(), user.lastName(), user.email(),
+                identity.organization().id(), identity.organization().name(), identity.role());
     }
 }

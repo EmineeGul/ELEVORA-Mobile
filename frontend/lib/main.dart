@@ -8,6 +8,7 @@ import 'core/theme/app_theme.dart';
 import 'providers/auth_provider.dart';
 import 'repositories/auth_repository.dart';
 import 'screens/auth/login_screen.dart';
+import 'screens/auth/session_verification_screen.dart';
 import 'services/auth_api.dart';
 
 void main() => runApp(const ElevoraApp());
@@ -43,6 +44,18 @@ class _ElevoraAppState extends State<ElevoraApp> {
     title: 'ELEVORA Mobile',
     debugShowCheckedModeBanner: false,
     theme: AppTheme.light(),
-    home: LoginScreen(auth: _auth, onAuthenticated: widget.onAuthenticated),
+    home: LoginScreen(
+      auth: _auth,
+      onAuthenticated:
+          widget.onAuthenticated ??
+          (context, role) {
+            Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    SessionVerificationScreen(auth: _auth, role: role),
+              ),
+            );
+          },
+    ),
   );
 }

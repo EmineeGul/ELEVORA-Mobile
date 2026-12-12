@@ -18,3 +18,18 @@
 16. Güvenlik kontrollerini yalnızca frontend tarafına bırakma.
 17. Gizli bilgileri kaynak kod veya dokümantasyonda saklama.
 18. Kullanıcı istemedikçe Git commit veya push gerçekleştirme.
+
+## Geçici süreçlerin yönetimi
+
+Bu kurallar tüm geliştirme, test, doğrulama ve revizyon işlemlerinde geçerlidir.
+
+19. Test veya doğrulama amacıyla başlattığın backend süreçlerini işlem tamamlandığında kapat.
+20. Başlattığın Maven, Java ve diğer geçici test süreçlerinin PID değerlerini takip et.
+21. İşlem başarılı olsa da başarısız olsa da başlattığın geçici süreçleri temizle.
+22. Görevi tamamlamadan önce 8082 portunun durumunu kontrol et.
+23. Kendi başlattığın backend sürecini açık bırakma.
+24. Geliştiricinin başlattığı süreçleri izinsiz kapatma.
+25. Geliştiricinin açık bıraktığı Android emülatörünü kapatma.
+26. CRM projesine ait süreçlere müdahale etme.
+27. Port çakışmalarını çözmek için uygulamanın port numarasını değiştirme.
+28. İşlem sonundaki sonuç raporunda başlatılan geçici süreçlerin kapatılıp kapatılmadığını belirt.

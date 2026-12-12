@@ -56,7 +56,7 @@ public class BearerAuthenticationFilter extends OncePerRequestFilter {
                 throw AuthFailure.unauthorized();
             }
             AccessIdentity identity = tokens.verify(header.substring(7), clock.instant());
-            // Logout can always revoke the signed session, including during a CRM outage.
+            // A signed session can be revoked even after its user's access changes.
             ProfileResponse profile = LOGOUT.matches(request) ? null : auth.verifyAccess(identity);
             var authentication = UsernamePasswordAuthenticationToken.authenticated(
                     identity, null, profile == null ? java.util.List.of() : MobilePermissions.authorities(identity.role()));

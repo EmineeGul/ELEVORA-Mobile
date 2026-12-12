@@ -31,6 +31,8 @@ PK ve UNIQUE kendi indeksini oluşturur. FK alt tabloda otomatik indeks oluştur
 
 Üst tablodaki bileşik UNIQUE’ler tenant kapsamlı FK hedefi sağlar. İş anahtarları CRM kimliğini, kullanıcı başına rol/tercihi, liste sırasını, güncel yanıtı, form revizyonunu, olay ve komut kimliğini tekilleştirir.
 
+PDD-007-B V3, kuruluş ve kullanıcı CRM kimliklerini nullable yapar. Mevcut benzersizlik kuralları dolu CRM kimliklerinde uygulanmaya devam eder. `uq_kul_local_email`, `parola_hash IS NOT NULL` koşuluyla `lower(btrim(eposta))` değerini genel olarak tekilleştirir. `ck_kul_local_credentials` yerel parola özeti bulunan kayıtlarda boş olmayan e-posta ve BCrypt biçimi gerektirir.
+
 ## CHECK
 
 | Tablo | Kısıt | Koşul |

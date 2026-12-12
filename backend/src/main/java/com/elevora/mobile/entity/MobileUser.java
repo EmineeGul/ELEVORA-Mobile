@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import java.time.Instant;
 
 @Entity
+@org.hibernate.annotations.DynamicUpdate
 @Table(name = "kullanicilar", schema = "public")
 public class MobileUser {
     @Id
@@ -15,7 +16,10 @@ public class MobileUser {
     private long organizationId;
 
     @Column(name = "crm_kullanici_id")
-    private long crmId;
+    private Long crmId;
+
+    @Column(name = "parola_hash")
+    private String passwordHash;
 
     @Column(name = "ad")
     private String firstName;
@@ -57,10 +61,19 @@ public class MobileUser {
 
     public Long id() { return id; }
     public long organizationId() { return organizationId; }
-    public long crmId() { return crmId; }
+    public Long crmId() { return crmId; }
+    public String firstName() { return firstName; }
+    public String lastName() { return lastName; }
+    public String email() { return email; }
+    public String passwordHash() { return passwordHash; }
     public boolean active() { return active; }
     public boolean mobileEnabled() { return mobileEnabled; }
     public Long crmVersion() { return crmVersion; }
+
+    public void recordLocalLogin(Instant now) {
+        lastLoginAt = now;
+        updatedAt = now;
+    }
 
     public MobileUser(long organizationId, long crmId) {
         this.organizationId = organizationId;

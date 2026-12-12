@@ -140,3 +140,45 @@ PDD-006, FR-001–FR-007 için Flutter formu, erişim hataları, doğrulanan pro
 | BR-013 | Tamamlanan ve kapatılan kayıtlar mevcut CRM kurallarına göre değiştirilebilir. | Saha operasyonu | Her iki rol | CRM kurallarının yasakladığı değişiklik uygulanmaz. | DR-005, DR-012 | — | Planlandı | PDD-002 | TS-BR-013 |
 | BR-014 | Fotoğraf ve imza ilişkili kayıt olmadan saklanamaz. | Fotoğraf ve imza | Her iki rol | Geçerli operasyon ilişkisi olmayan yükleme reddedilir. | DR-007, DR-008, DR-009, DR-014 | — | Planlandı | PDD-002 | TS-BR-014 |
 | BR-015 | Web ve mobil arasında veri tutarlılığı korunmalıdır. | CRM entegrasyonu | Her iki rol | Aynı iş kaydı iki kanalda tutarlı görünür. | DR-011, DR-012 | — | Planlandı | PDD-002 | TS-BR-015 |
+
+## PDD-007-A CRM test hesabı doğrulamaları
+
+| İlgili gereksinimler | Testler | Durum |
+| --- | --- | --- |
+| DR-001, BR-003, BR-006, BR-007 | TC-007A-01–08, TC-007A-11 | Yönetici, kuruluş ve hedef e-posta için canlı ön kontroller yapıldı. Hesap oluşturma ve giriş testleri bekliyor. |
+| DR-011, BR-001, BR-004, BR-005 | TC-007A-09 | CRM tenant kapsamı kaynak kod ve canlı şemadan incelendi. |
+| DR-001, DR-012 | TC-007A-10, TC-007A-12 | Mobil kullanıcı tablosu salt okunur doğrulandı. Oluşturma tekrarı bekliyor. |
+| NFR-021 | Prompt arşivi | Ek ve arşivlenen promptun SHA-256 değerleri eşleşti. |
+
+[Test sonuçları](modules/authentication/12-field-personnel-creation-test-results.md)
+
+## PDD-007-A-V01 CRM hesabı ve mobil giriş doğrulaması
+
+| İlgili gereksinimler | Durum | Kanıt |
+| --- | --- | --- |
+| DR-001, BR-003, BR-006, BR-007 | FAIL / BLOCKED | CRM'de hedef personel kaydı bulunmadı. Hesaba özgü yetki ve erişim kontrolleri bekliyor. |
+| DR-011, BR-001, BR-004, BR-005 | PASS / BLOCKED | Mevcut yönetici kuruluş eşleşmesi ve CRM rol modeli doğrulandı. Personel bağlantısı bekliyor. |
+| DR-001, DR-012 | PASS | Mobil kullanıcı, organizasyon, rol atama, oturum ve cihaz tabloları boş. İki mobil rol mevcut. |
+| NFR-016, BR-003 | PASS / BLOCKED | Kontrollü 503 ve Flutter hata eşlemesi doğrulandı. Bildirilen denemeyle log eşleşmesi yok. |
+
+[Doğrulama sonuçları](modules/authentication/13-field-personnel-verification-results.md)
+
+## PDD-007-A-R01 CRM hesabı oluşturma
+
+| İlgili gereksinimler | Testler | Durum |
+| --- | --- | --- |
+| DR-001, BR-003, BR-006, BR-007 | TC-007A-01–08, TC-007A-11 | PASS. Aktif mobil hesap oluşturuldu. CRM web girişi reddedildi. |
+| DR-011, BR-001, BR-004, BR-005 | TC-007A-09 | PASS. Yönetici ve personel aynı kuruluşa bağlı. |
+| DR-001, DR-012 | TC-007A-10, TC-007A-12 | PASS. Mobil kullanıcı tablosu boş ve tekrar isteği CRM'de ikinci kayıt oluşturmadı. |
+
+[Revizyon test sonuçları](modules/authentication/14-field-personnel-creation-revision-results.md)
+
+## PDD-007-B bağımsız kimlik doğrulama
+
+| İlgili gereksinimler | Testler | Durum |
+| --- | --- | --- |
+| DR-001, BR-003, BR-006, BR-007 | TC-007B-01–14, TC-007B-17–19, TC-007B-22, TC-007B-24 | Yerel sağlayıcı gerçek PostgreSQL ve BCrypt ile yalıtılmış testlerde doğrulandı. |
+| DR-011, BR-001–005 | TC-007B-15–16 | Saha rolü ve tenant kapsamı dışı işlemler reddedildi. |
+| NFR-016, NFR-020 | TC-007B-20–21, TC-007B-23 | Flutter rol yönlendirmesi, çıkış ve oturum geri yükleme testleri geçti. |
+
+CRM kapalıyken iki kalıcı yerel test hesabıyla giriş, profil ve çıkış API çağrıları doğrulandı. CRM entegrasyonu mobil modüller tamamlanana kadar ertelendi. [Mimari karar](architecture/02-independent-development-decision.md) · [Yerel giriş testleri](modules/authentication/17-local-authentication-test-results.md)

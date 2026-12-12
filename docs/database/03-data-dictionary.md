@@ -7,7 +7,7 @@
 | Sütun adı | Veri tipi | Uzunluk veya hassasiyet | Nullable | Varsayılan değer | PK | FK | UNIQUE | CHECK | Açıklama |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `id` | `BIGINT` | 64 bit | Hayır | `GENERATED ALWAYS AS IDENTITY` | Evet | — | — | — | Yerel birincil kimlik |
-| `crm_organizasyon_id` | `BIGINT` | 64 bit | Hayır | — | — | — | uq_org_1 | — | CRM şirket kimliği |
+| `crm_organizasyon_id` | `BIGINT` | 64 bit | Evet | — | — | — | uq_org_1 | — | CRM şirket kimliği, yerel kuruluşta boş |
 | `firma_adi` | `VARCHAR(240)` | 240 karakter | Hayır | — | — | — | — | — | CRM firma unvanı |
 | `aktif_mi` | `BOOLEAN` | — | Hayır | `false` | — | — | — | — | CRM şirket erişiminin etkinliği |
 | `zaman_dilimi` | `VARCHAR(64)` | 64 karakter | Hayır | — | — | — | — | — | IANA bölge adı, backend doğrular |
@@ -21,10 +21,12 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `id` | `BIGINT` | 64 bit | Hayır | `GENERATED ALWAYS AS IDENTITY` | Evet | — | uq_kul_2 | — | Yerel birincil kimlik |
 | `organizasyon_id` | `BIGINT` | 64 bit | Hayır | — | — | fk_kul_1 | uq_kul_1, uq_kul_2 | — | Yerel şirket kimliği |
-| `crm_kullanici_id` | `BIGINT` | 64 bit | Hayır | — | — | — | uq_kul_1 | — | CRM kullanıcı kimliği |
+| `crm_kullanici_id` | `BIGINT` | 64 bit | Evet | — | — | — | uq_kul_1 | — | CRM kullanıcı kimliği, yerel hesapta boş |
 | `ad` | `VARCHAR(100)` | 100 karakter | Hayır | — | — | — | — | — | Kullanıcının adı |
 | `soyad` | `VARCHAR(100)` | 100 karakter | Hayır | — | — | — | — | — | Kullanıcının soyadı |
-| `eposta` | `VARCHAR(254)` | 254 karakter | Evet | — | — | — | — | — | CRM’den gelen iletişim adresi, giriş anahtarı değildir |
+| `eposta` | `VARCHAR(254)` | 254 karakter | Evet | — | — | — | uq_kul_local_email (kısmi) | — | Yerel hesabın giriş adresi |
+| `parola_hash` | `VARCHAR(60)` | 60 karakter | Evet | — | — | — | — | ck_kul_local_credentials | Yerel BCrypt parola özeti |
+| `unvan` | `VARCHAR(100)` | 100 karakter | Evet | — | — | — | — | — | Yerel personel unvanı |
 | `telefon` | `VARCHAR(32)` | 32 karakter | Evet | — | — | — | — | — | Mobil profil telefonu, alan sahipliği onaya tabi |
 | `profil_fotografi_referansi` | `VARCHAR(512)` | 512 karakter | Evet | — | — | — | — | — | Yetkili profil görselinin özel nesne anahtarı |
 | `aktif_mi` | `BOOLEAN` | — | Hayır | `false` | — | — | — | — | CRM hesap etkinliği |

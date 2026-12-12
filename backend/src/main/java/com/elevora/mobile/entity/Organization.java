@@ -12,7 +12,7 @@ public class Organization {
     private Long id;
 
     @Column(name = "crm_organizasyon_id")
-    private long crmId;
+    private Long crmId;
 
     @Column(name = "firma_adi")
     private String name;
@@ -35,7 +35,8 @@ public class Organization {
     protected Organization() {}
 
     public Long id() { return id; }
-    public long crmId() { return crmId; }
+    public Long crmId() { return crmId; }
+    public String name() { return name; }
     public boolean active() { return active; }
 
 

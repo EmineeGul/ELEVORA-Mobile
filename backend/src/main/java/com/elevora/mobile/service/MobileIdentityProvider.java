@@ -1,0 +1,12 @@
+package com.elevora.mobile.service;
+
+import com.elevora.mobile.entity.MobileUser;
+import com.elevora.mobile.entity.Organization;
+import com.elevora.mobile.enums.MobileRole;
+
+public interface MobileIdentityProvider {
+    Identity authenticate(String email, String password);
+    Identity currentAccess(long organizationId, long userId);
+
+    record Identity(MobileUser user, Organization organization, MobileRole role) {}
+}

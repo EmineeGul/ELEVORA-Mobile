@@ -63,6 +63,33 @@ void main() {
     await tester.pump();
   }
 
+  for (final role in ['COMPANY_ADMIN', 'FIELD_PERSONNEL']) {
+    testWidgets(
+      '$role local profile opens the verification screen and logs out',
+      (tester) async {
+        final storage = MemorySecureStore();
+        final client = ControlledClient((request) async {
+          if (request.path == '/api/auth/logout') return null;
+          return {
+            ...sessionJson(role: role),
+            'user': {...profileJson(role), 'crmUserId': null},
+          };
+        });
+        await open(tester, client, storage);
+        await fill(tester);
+        await submit(tester);
+        await tester.pumpAndSettle();
+        expect(find.text('Oturum doğrulandı'), findsOneWidget);
+        expect(find.text(role), findsOneWidget);
+        await tester.tap(find.text('Çıkış yap'));
+        await tester.pumpAndSettle();
+        expect(client.requests.last.path, '/api/auth/logout');
+        expect(find.text('Oturum doğrulandı'), findsNothing);
+        expect(find.byType(TextFormField), findsNWidgets(2));
+      },
+    );
+  }
+
   testWidgets(
     'corporate copy, real fields, unchecked remember and password visibility',
     (tester) async {

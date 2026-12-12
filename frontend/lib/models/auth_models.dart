@@ -42,7 +42,9 @@ class AuthProfile {
     return AuthProfile(
       role: MobileRole.fromApi(data['role']),
       userId: _positiveInt(data['userId']),
-      crmUserId: _positiveInt(data['crmUserId']),
+      crmUserId: data['crmUserId'] == null
+          ? null
+          : _positiveInt(data['crmUserId']),
       firstName: _text(data['firstName']),
       lastName: _text(data['lastName']),
       email: _text(data['email']),
@@ -52,7 +54,7 @@ class AuthProfile {
   }
 
   final int userId;
-  final int crmUserId;
+  final int? crmUserId;
   final String firstName;
   final String lastName;
   final String email;

@@ -29,7 +29,7 @@ PDD-006, Flutter giriş ekranını ve güvenli cihaz oturumu yönetimini sağlar
 
 PDD-006, Flutter giriş ekranını ve güvenli cihaz oturumu yönetimini sağlar. Android emülatöründe debug API adresi `http://10.0.2.2:8082` olur. Fiziksel cihaz ve canlı ortam için `--dart-define=MOBILE_API_BASE_URL=https://...` ile Mobile Backend adresi verilir. [Flutter gereksinimleri](docs/modules/authentication/08-login-frontend-requirements.md) · [Mimari](docs/modules/authentication/09-login-frontend-architecture.md)
 
-PDD-005 Spring Security, JWT, tenant ve oturum yönetimini mobil backend'e ekler. Gerçek kullanıcı girişi CRM mobil kimlik uçlarının kurulmasına bağlıdır.
+PDD-005 Spring Security, JWT, tenant ve oturum yönetimini mobil backend'e ekledi. O aşamadaki CRM bağlantı planı tarihsel kayıttır. PDD-007-B ile mobil kullanıcı girişi yerel sağlayıcı üzerinden çalışır.
 
 - [Kimlik doğrulama gereksinimleri](docs/modules/authentication/01-authentication-requirements.md)
 - [Mobil API sözleşmesi](docs/modules/authentication/03-api-contract.md)
@@ -39,13 +39,37 @@ PDD-005 Spring Security, JWT, tenant ve oturum yönetimini mobil backend'e ekler
 
 ## Mobil kimlik doğrulama
 
-PDD-005 Spring Security, JWT, tenant ve oturum yönetimini mobil backend'e ekler. Gerçek kullanıcı girişi CRM mobil kimlik uçlarının kurulmasına bağlıdır.
+PDD-005 Spring Security, JWT, tenant ve oturum yönetimini mobil backend'e ekledi. O aşamadaki CRM bağlantı planı tarihsel kayıttır. PDD-007-B ile mobil kullanıcı girişi yerel sağlayıcı üzerinden çalışır.
 
 - [Kimlik doğrulama gereksinimleri](docs/modules/authentication/01-authentication-requirements.md)
 - [Mobil API sözleşmesi](docs/modules/authentication/03-api-contract.md)
 - [CRM servis sözleşmesi](docs/modules/authentication/05-crm-authentication-contract.md)
 - [Güvenlik ve çalışma ortamı ayarları](docs/modules/authentication/06-security-and-session-management.md)
 - [Test senaryoları ve sonuçları](docs/modules/authentication/07-test-scenarios-and-results.md)
+
+PDD-007-A kapsamında CRM test organizasyonu ve mevcut yönetici doğrulandı. Saha personeli hesabının oluşturulması bekliyor. [PDD-007-A](docs/prompts/007-A-crm-field-personnel-creation.md) · [CRM test hesapları](docs/modules/authentication/11-crm-test-accounts.md) · [Doğrulama sonuçları](docs/modules/authentication/12-field-personnel-creation-test-results.md)
+
+## Yerel backend çalıştırma
+
+PDD-007-B ile mobil kimlik doğrulama kendi PostgreSQL veritabanında çalışır. CRM entegrasyonu mobil modüller tamamlanana kadar ertelendi. Yerel hesapları bir kez oluşturup Android emülatöründe `frontend` dizininden `flutter run` ile giriş yapabilirsiniz. [Bağımsız geliştirme kararı](docs/architecture/02-independent-development-decision.md) · [Yerel test hesapları](docs/modules/authentication/16-local-test-accounts.md)
+
+`backend/application-local.example.properties` dosyasını `backend/application-local.properties` adıyla kopyalayın. Yerel PostgreSQL parolasını `DB_PASSWORD` alanına girin. `MOBILE_JWT_KEY` için kriptografik rastgele üretilmiş en az 32 baytı standart Base64 biçiminde bir kez kaydedin. PowerShell'de anahtarı yerel olarak üretmek için aşağıdaki komutu kullanabilirsiniz.
+
+```powershell
+$key = [byte[]]::new(32)
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+try { $rng.GetBytes($key) } finally { $rng.Dispose() }
+[Convert]::ToBase64String($key)
+```
+
+Git bu yerel dosyayı dışlar. Spring Boot, backend çalışma dizininden dosyayı otomatik yükler. Yerel PostgreSQL çalışırken `backend` dizininde iki komuttan birini kullanın.
+
+```powershell
+mvn spring-boot:run
+.\mvnw.cmd spring-boot:run
+```
+
+Backend `http://localhost:8082` üzerinde açılır. CRM entegrasyonu hazır olduğunda `MOBILE_CRM_BASE_URL` ve `MOBILE_CRM_SERVICE_TOKEN` yerel dosyada ayarlanabilir. Üretimde `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `MOBILE_JWT_KEY` ve gerekiyorsa CRM değerlerini güvenli ortam değişkenleriyle sağlayın. Ortam değişkenleri aynı adlı yerel değerlerin önüne geçer. [Örnek yapılandırma](backend/application-local.example.properties) · [PDD-005-R02](docs/prompts/005-R02-local-development-configuration.md)
 
 ## Kapsam ve gereksinim dokümanları
 

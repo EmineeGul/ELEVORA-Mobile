@@ -63,7 +63,7 @@ erDiagram
     organizasyonlar ||..o{ entegrasyon_kayitlari : "fk_el_2"
     organizasyonlar {
         bigint id PK
-        bigint crm_organizasyon_id UK
+        bigint crm_organizasyon_id UK "nullable"
         varchar firma_adi
         boolean aktif_mi
         varchar zaman_dilimi
@@ -74,10 +74,12 @@ erDiagram
     kullanicilar {
         bigint id PK
         bigint organizasyon_id FK
-        bigint crm_kullanici_id
+        bigint crm_kullanici_id "nullable"
         varchar ad
         varchar soyad
         varchar eposta
+        varchar parola_hash
+        varchar unvan
         varchar telefon
         varchar profil_fotografi_referansi
         boolean aktif_mi

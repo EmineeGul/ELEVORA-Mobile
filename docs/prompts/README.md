@@ -10,7 +10,12 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-004 | PostgreSQL Veritabanı Kurulumu ve Backend Bağlantısı | — | PostgreSQL, Flyway ve backend bağlantısı | Tamamlandı | [004-database-implementation.md](004-database-implementation.md) |
 | PDD-005 | Kimlik Doğrulama ve Yetkilendirme Backend Geliştirmesi | — | Mobil auth, tenant ve oturumlar | Mobil backend test edildi. CRM entegrasyonu bekliyor. | [005-authentication-authorization-backend.md](005-authentication-authorization-backend.md) |
 | PDD-005-R01 | Spring Boot Yapılandırma Kontrolü ve Düzeltmesi | R01 | Otomatik yapılandırma ve auth metadata | Maven verify başarılı | [005-R01-configuration-validation.md](005-R01-configuration-validation.md) |
+| PDD-005-R02 | Yerel Backend Başlatma Yapılandırmasının Kolaylaştırılması | R02 | Harici yerel yapılandırma | İki Maven başlatma komutu doğrulandı. 17 backend testi geçti. | [005-R02-local-development-configuration.md](005-R02-local-development-configuration.md) |
 | PDD-006 | ELEVORA Mobile Flutter Giriş Ekranı Geliştirmesi | — | Flutter giriş ekranı ve mobil oturum | Flutter ve emülatör doğrulandı. Gerçek CRM entegrasyonu bekliyor. | [006-login-frontend.md](006-login-frontend.md) |
+| PDD-007-A | ELEVORA CRM Saha Personeli Test Hesabının Oluşturulması | — | CRM test hesabı | Ön kontroller tamamlandı. Hesap oluşturma bekliyor. | [007-A-crm-field-personnel-creation.md](007-A-crm-field-personnel-creation.md) |
+| PDD-007-A-V01 | CRM Saha Personeli Hesabı ve Mobil Giriş Doğrulaması | V01 | CRM test hesabı ve mobil giriş | Doğrulama tamamlandı. Hesap ve CRM entegrasyonu bekliyor. | [007-A-V01-field-personnel-verification.md](007-A-V01-field-personnel-verification.md) |
+| PDD-007-A-R01 | Eksik Saha Personeli Oluşturma İşleminin Tamamlanması | R01 | CRM test hesabı | Hesap oluşturuldu ve TC-007A-01–12 geçti. Mobil entegrasyon bekliyor. | [007-A-R01-field-personnel-creation-completion.md](007-A-R01-field-personnel-creation-completion.md) |
+| PDD-007-B | ELEVORA Mobile Bağımsız Kimlik Doğrulama Altyapısının Geliştirilmesi | — | Yerel mobil kimlik doğrulama | İki kalıcı hesapla CRM kapalıyken gerçek giriş doğrulandı. | [007-B-independent-mobile-authentication.md](007-B-independent-mobile-authentication.md) |
 
 PDD-006 çıktıları [Flutter giriş ekranı dokümanlarında](../modules/authentication/08-login-frontend-requirements.md) yer alır.
 
