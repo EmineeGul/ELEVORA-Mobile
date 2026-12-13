@@ -16,6 +16,9 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-007-A-V01 | CRM Saha Personeli Hesabı ve Mobil Giriş Doğrulaması | V01 | CRM test hesabı ve mobil giriş | Doğrulama tamamlandı. Hesap ve CRM entegrasyonu bekliyor. | [007-A-V01-field-personnel-verification.md](007-A-V01-field-personnel-verification.md) |
 | PDD-007-A-R01 | Eksik Saha Personeli Oluşturma İşleminin Tamamlanması | R01 | CRM test hesabı | Hesap oluşturuldu ve TC-007A-01–12 geçti. Mobil entegrasyon bekliyor. | [007-A-R01-field-personnel-creation-completion.md](007-A-R01-field-personnel-creation-completion.md) |
 | PDD-007-B | ELEVORA Mobile Bağımsız Kimlik Doğrulama Altyapısının Geliştirilmesi | — | Yerel mobil kimlik doğrulama | İki kalıcı hesapla CRM kapalıyken gerçek giriş doğrulandı. | [007-B-independent-mobile-authentication.md](007-B-independent-mobile-authentication.md) |
+| PDD-008 | Ana Sayfa ve Sabit Alt Navigasyon | — | Saha personeli ana sayfası ve ortak navigasyon | Uygulama ve otomatik testler tamamlandı, manuel kabul bekliyor | [008-dashboard-and-bottom-navigation.md](008-dashboard-and-bottom-navigation.md) |
+
+PDD-008 çıktıları [ana sayfa dokümanlarında](../modules/dashboard/01-dashboard-requirements.md) yer alır.
 
 PDD-006 çıktıları [Flutter giriş ekranı dokümanlarında](../modules/authentication/08-login-frontend-requirements.md) yer alır.
 

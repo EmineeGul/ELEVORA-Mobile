@@ -63,7 +63,7 @@ void main() {
     await tester.pump();
   }
 
-  for (final role in ['COMPANY_ADMIN', 'FIELD_PERSONNEL']) {
+  for (final role in ['COMPANY_ADMIN']) {
     testWidgets(
       '$role local profile opens the verification screen and logs out',
       (tester) async {

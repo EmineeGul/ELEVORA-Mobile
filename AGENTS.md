@@ -33,3 +33,14 @@ Bu kurallar tüm geliştirme, test, doğrulama ve revizyon işlemlerinde geçerl
 26. CRM projesine ait süreçlere müdahale etme.
 27. Port çakışmalarını çözmek için uygulamanın port numarasını değiştirme.
 28. İşlem sonundaki sonuç raporunda başlatılan geçici süreçlerin kapatılıp kapatılmadığını belirt.
+
+## Android emülatörü doğrulama kuralları
+
+29. Android emülatörü üzerinde otomatik kullanıcı etkileşimi gerçekleştirme.
+30. ADB ile otomatik e-posta veya parola girme.
+31. Emülatörde otomatik tıklama veya ekran kaydırma işlemleri gerçekleştirme.
+32. Emülatör üzerinde otomatik entegrasyon testleri çalıştırma. Mevcut test kodlarını koru ve emülatör gerektiren testleri şimdilik çalıştırma.
+33. Görsel doğrulama için tekrar tekrar APK oluşturma ve yükleme.
+34. Backend unit ve integration testlerine, Flutter unit ve widget testlerine devam et.
+35. Emülatör üzerindeki görsel ve işlevsel kontrolleri geliştirici manuel gerçekleştirir.
+36. Manuel doğrulama gerektiren senaryoları sonuç raporunda belirt. Çalıştırılmamış testleri başarılı olarak raporlama.

@@ -75,6 +75,8 @@ class AuthenticationIntegrationTests {
 
     @BeforeEach
     void setup() {
+        sql.update("delete from bildirimler");
+        sql.update("delete from gorevler");
         sql.update("delete from mobil_oturumlar");
         sql.update("delete from mobil_cihazlar");
         sql.update("delete from kullanici_rolleri");
@@ -235,6 +237,92 @@ class AuthenticationIntegrationTests {
             mvc.perform(loginRequest(email, "device-1", Map.of())).andExpect(status().isUnauthorized());
         }
         mvc.perform(loginRequest(email, "device-1", Map.of())).andExpect(status().isTooManyRequests());
+    }
+
+
+    @Test
+    void dashboardRequiresFieldRoleAndUsesAnEmptySummary() throws Exception {
+        mvc.perform(get("/api/dashboard/summary")).andExpect(status().isUnauthorized());
+        var admin = login(allow(MobileRole.COMPANY_ADMIN), "dashboard-admin");
+        mvc.perform(get("/api/dashboard/summary").header("Authorization", bearer(admin)))
+                .andExpect(status().isForbidden());
+        var field = login(allow(MobileRole.FIELD_PERSONNEL), "dashboard-field");
+        mvc.perform(get("/api/dashboard/summary").header("Authorization", bearer(field)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(0))
+                .andExpect(jsonPath("$.urgent").isEmpty())
+                .andExpect(jsonPath("$.today").isEmpty())
+                .andExpect(jsonPath("$.maintenance").isEmpty())
+                .andExpect(jsonPath("$.unread").value(0));
+    }
+
+    @Test
+    void dashboardScopesAndOrdersRealPostgresRowsWithoutCrm() throws Exception {
+        var field = allow(MobileRole.FIELD_PERSONNEL);
+        var outsider = allow(MobileRole.FIELD_PERSONNEL);
+        var session = login(field, "dashboard");
+        long organization = organizationOf(field);
+        long otherOrganization = organizationOf(outsider);
+        long colleague = sql.queryForObject("""
+                insert into kullanicilar (organizasyon_id, ad, soyad, eposta)
+                values (?, 'Test', 'Colleague', ?) returning id
+                """, Long.class, organization, uniqueEmail());
+        var localNow = clock.instant().atZone(java.time.ZoneId.of("Europe/Istanbul"));
+        var morning = localNow.toLocalDate().atStartOfDay(localNow.getZone()).plusHours(8).toOffsetDateTime();
+        var tomorrow = morning.plusDays(1);
+        task(organization, field.userId(), 1, "atandi", "yuksek", "ariza", morning);
+        task(organization, field.userId(), 2, "devam_ediyor", "orta", "kontrol", morning);
+        task(organization, field.userId(), 3, "tamamlandi", "kritik", "ariza", morning.plusHours(1));
+        task(organization, field.userId(), 4, "onay_bekliyor", "orta", "kontrol", morning.plusHours(2));
+        task(organization, field.userId(), 5, "iptal_edildi", "kritik", "bakim", tomorrow);
+        task(organization, field.userId(), 6, "acik", "kritik", "bakim", tomorrow);
+        task(organization, colleague, 7, "acik", "kritik", "bakim", morning);
+        task(otherOrganization, outsider.userId(), 8, "acik", "kritik", "bakim", morning);
+        task(organization, field.userId(), 9, "acik", "orta", "ariza", tomorrow);
+        notification(organization, field.userId(), false);
+        notification(organization, field.userId(), true);
+        notification(organization, colleague, false);
+        notification(otherOrganization, outsider.userId(), false);
+
+        mvc.perform(get("/api/dashboard/summary").param("userId", String.valueOf(outsider.userId()))
+                    .param("organizationId", String.valueOf(otherOrganization)).header("Authorization", bearer(session)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(4))
+                .andExpect(jsonPath("$.pending").value(2))
+                .andExpect(jsonPath("$.inProgress").value(1))
+                .andExpect(jsonPath("$.completed").value(1))
+                .andExpect(jsonPath("$.unread").value(1))
+                .andExpect(jsonPath("$.urgentCount").value(2))
+                .andExpect(jsonPath("$.urgent[0].number").value("TEST-6"))
+                .andExpect(jsonPath("$.urgent[1].number").value("TEST-1"))
+                .andExpect(jsonPath("$.today[0].number").value("TEST-1"))
+                .andExpect(jsonPath("$.today[1].number").value("TEST-2"))
+                .andExpect(jsonPath("$.today[2].number").value("TEST-3"))
+                .andExpect(jsonPath("$.today[3]").doesNotExist())
+                .andExpect(jsonPath("$.today[0].scheduled").value(morning.toLocalDate() + "T08:00:00"))
+                .andExpect(jsonPath("$.maintenance[0].number").value("TEST-6"))
+                .andExpect(jsonPath("$.maintenance[1]").doesNotExist());
+    }
+
+    private long organizationOf(Identity identity) {
+        return sql.queryForObject("select organizasyon_id from kullanicilar where id = ?", Long.class, identity.userId());
+    }
+
+    private void task(long organization, long user, int number, String status, String priority,
+                      String type, java.time.OffsetDateTime scheduled) {
+        sql.update("""
+                insert into gorevler (organizasyon_id, atanan_kullanici_id, crm_gorev_id, gorev_no, baslik,
+                    crm_durumu, oncelik, gorev_turu, planlanan_baslangic, crm_version, son_senkronizasyon_tarihi)
+                values (?, ?, ?, ?, 'Test Fixture', ?, ?, ?, ?, 0, now())
+                """, organization, user, number, "TEST-" + number, status, priority, type, scheduled);
+    }
+
+    private void notification(long organization, long user, boolean read) {
+        sql.update("""
+                insert into bildirimler (organizasyon_id, kullanici_id, bildirim_turu, baslik, mesaj,
+                    olay_kimligi, okundu_mu, okunma_tarihi)
+                values (?, ?, 'GOREV_ATAMA', 'Test Fixture', 'Test Fixture', ?, ?, case when ? then now() end)
+                """, organization, user, java.util.UUID.randomUUID(), read, read);
     }
 
     private Identity allow(MobileRole role) {

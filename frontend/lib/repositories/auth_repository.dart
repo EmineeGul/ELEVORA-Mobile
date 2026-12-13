@@ -26,6 +26,34 @@ class MobileAuthRepository implements AuthRepository {
   final SecureStore _store;
   final String backendOrigin;
   Future<AuthProfile>? _refresh;
+  int _sessionVersion = 0;
+
+  Future<T> authorized<T>(Future<T> Function(String) request) async {
+    final version = _sessionVersion;
+    Future<T> send() async {
+      final tokens = await _storedTokens();
+      if (tokens == null || version != _sessionVersion) {
+        throw AuthFailure.invalidCredentials;
+      }
+      return request(tokens.accessToken);
+    }
+
+    try {
+      return await send();
+    } on AuthFailure catch (failure) {
+      if (failure != AuthFailure.invalidCredentials ||
+          version != _sessionVersion) {
+        rethrow;
+      }
+      try {
+        await refresh();
+      } on AuthFailure {
+        // Rotation clears the stored session when it fails.
+        throw AuthFailure.invalidCredentials;
+      }
+      return send();
+    }
+  }
 
   @override
   Future<AuthProfile> login(
@@ -33,6 +61,7 @@ class MobileAuthRepository implements AuthRepository {
     String password, {
     required bool rememberEmail,
   }) async {
+    _sessionVersion++;
     await _clearSession();
     final session = await _api.login(
       LoginRequest(
@@ -93,6 +122,7 @@ class MobileAuthRepository implements AuthRepository {
 
   @override
   Future<void> logout() async {
+    _sessionVersion++;
     try {
       await _refresh;
       final tokens = await _storedTokens();

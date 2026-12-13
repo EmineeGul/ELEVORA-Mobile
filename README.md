@@ -81,3 +81,7 @@ Backend `http://localhost:8082` üzerinde açılır. CRM entegrasyonu hazır old
 - [Kullanıcı rolleri ve izinleri](docs/06-user-roles-and-permissions.md)
 - [Gereksinim izlenebilirliği](docs/07-requirements-traceability.md)
 - [CRM entegrasyon analizi](docs/08-crm-integration-analysis.md)
+
+## Saha personeli ana sayfası
+
+Saha personeli girişten sonra görev özetini, acil ve günlük görevleri ve yaklaşan bakımları görür. Mobil backend yalnızca oturum sahibinin şirketine ve atamalarına ait verileri döndürür. Görevler, Takvim, Müşteriler ve Ayarlar için ortak navigasyon kabuğu kullanılır. [PDD-008](docs/prompts/008-dashboard-and-bottom-navigation.md) · [Uygulama ve yerel çalıştırma](docs/modules/dashboard/04-dashboard-implementation.md) · [Test sonuçları](docs/modules/dashboard/05-dashboard-test-results.md)

@@ -182,3 +182,16 @@ PDD-006, FR-001–FR-007 için Flutter formu, erişim hataları, doğrulanan pro
 | NFR-016, NFR-020 | TC-007B-20–21, TC-007B-23 | Flutter rol yönlendirmesi, çıkış ve oturum geri yükleme testleri geçti. |
 
 CRM kapalıyken iki kalıcı yerel test hesabıyla giriş, profil ve çıkış API çağrıları doğrulandı. CRM entegrasyonu mobil modüller tamamlanana kadar ertelendi. [Mimari karar](architecture/02-independent-development-decision.md) · [Yerel giriş testleri](modules/authentication/17-local-authentication-test-results.md)
+
+## PDD-008 izlenebilirliği
+
+| Gereksinim | Kapsam | Doğrulama |
+| --- | --- | --- |
+| FR-005–FR-007, FR-061 | Saha personeli ana sayfası, yönetici için geçici ekran, mevcut oturum ve güvenli çıkış | PDD-008 senaryoları 1–4, 25–26 |
+| FR-009–FR-011, FR-015, FR-025, BR-001–BR-002 | Saha personelinin gerçek, şirket ve kişi kapsamlı özeti | PDD-008 senaryoları 5–13, 15–17, 28, 30 |
+| FR-029–FR-031 | Yaklaşan bakım ön izlemesi | PDD-008 senaryo 14 |
+| FR-058–FR-059 | Okunmamış bildirim rozeti | PDD-008 senaryo 29 |
+| NFR-003, NFR-013–NFR-016 | Responsive kabuk, yükleme, boş, hata ve tekrar deneme | PDD-008 senaryoları 18–24, 27 |
+| NFR-021 | Özgün prompt arşivi | Ek dosya ile arşiv SHA-256 eşleşmesi |
+
+[Test sonuçları](modules/dashboard/05-dashboard-test-results.md) · [Görsel doğrulama](modules/dashboard/06-dashboard-visual-verification.md)

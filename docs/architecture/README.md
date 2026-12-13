@@ -153,3 +153,7 @@ Java’da örnek modül adları `TaskController`, `TaskService`, `TaskServiceImp
 ## Sonraki PDD’lerde ele alınacak konular
 
 Durum yönetimi kütüphanesi henüz belirlenmemiştir. Veritabanı tasarımı, PostgreSQL bağlantı ayarları ve migration stratejisi ayrı bir PDD ile tanımlanacaktır. Mevcut `bootstrap` profili, bağlantı kurulana kadar veri kaynağı otomatik yapılandırmasını ve Flyway’i geçici olarak devre dışı tutar.
+
+## Mobil navigasyon
+
+Ortak uygulama kabuğu ve rol hedefleri [mobil navigasyon mimarisi](03-mobile-navigation-architecture.md) belgesinde açıklanır.
