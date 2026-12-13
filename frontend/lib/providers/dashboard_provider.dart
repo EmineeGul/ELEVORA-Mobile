@@ -17,6 +17,11 @@ class DashboardProvider extends ChangeNotifier {
   Future<void> load() =>
       _request ??= _load().whenComplete(() => _request = null);
 
+  Future<void> reload() async {
+    await _request;
+    if (!_disposed) await load();
+  }
+
   Future<void> _load() async {
     loading = true;
     failure = null;

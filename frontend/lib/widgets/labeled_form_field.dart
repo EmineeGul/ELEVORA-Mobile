@@ -25,7 +25,7 @@ class LabeledFormField extends StatelessWidget {
   final IconData icon;
   final TextEditingController controller;
   final FormFieldValidator<String> validator;
-  final Iterable<String> autofillHints;
+  final Iterable<String>? autofillHints;
   final TextInputType keyboardType;
   final TextInputAction textInputAction;
   final bool enabled;

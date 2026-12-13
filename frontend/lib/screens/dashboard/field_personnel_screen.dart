@@ -2,20 +2,32 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/mobile_role.dart';
 import '../../core/errors/auth_failure.dart';
+import '../../models/task_list.dart';
+import '../../models/task_detail.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/dashboard_provider.dart';
+import '../../providers/task_list_provider.dart';
+import '../../providers/task_detail_provider.dart';
 import '../../repositories/dashboard_repository.dart';
+import '../../repositories/task_repository.dart';
+import '../../repositories/task_detail_repository.dart';
 import '../../widgets/app_shell.dart';
 import 'dashboard_screen.dart';
+import '../tasks/task_list_screen.dart';
+import '../tasks/task_detail_screen.dart';
 
 class FieldPersonnelScreen extends StatefulWidget {
   const FieldPersonnelScreen({
     super.key,
     required this.auth,
     required this.repository,
+    required this.taskRepository,
+    required this.taskDetailRepository,
   });
   final AuthProvider auth;
   final DashboardRepository repository;
+  final TaskRepository taskRepository;
+  final TaskDetailRepository taskDetailRepository;
 
   @override
   State<FieldPersonnelScreen> createState() => _FieldPersonnelScreenState();
@@ -23,14 +35,19 @@ class FieldPersonnelScreen extends StatefulWidget {
 
 class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
   late final DashboardProvider _dashboard;
+  late final TaskListProvider _tasks;
   AppTab _tab = AppTab.home;
-  TaskFilter _filter = TaskFilter.all;
+  bool _tasksOpened = false;
+  bool _endingSession = false;
+  TaskDetailProvider? _detail;
 
   @override
   void initState() {
     super.initState();
     _dashboard = DashboardProvider(widget.repository)
       ..addListener(_dashboardUpdated);
+    _tasks = TaskListProvider(widget.taskRepository)
+      ..addListener(_tasksUpdated);
     if (widget.auth.profile?.role == MobileRole.fieldPersonnel) {
       _dashboard.load();
     }
@@ -43,21 +60,106 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
   }
 
   Future<void> _endSession() async {
+    if (_endingSession) return;
+    _endingSession = true;
     await widget.auth.logout();
-    if (mounted) Navigator.of(context).pop();
+    if (!mounted) return;
+    final navigator = Navigator.of(context);
+    final route = ModalRoute.of(context);
+    navigator.popUntil((current) => identical(current, route));
+    navigator.pop();
+  }
+
+  void _tasksUpdated() {
+    if (_tasks.failure == AuthFailure.invalidCredentials ||
+        _tasks.nextFailure == AuthFailure.invalidCredentials) {
+      _endSession();
+    }
   }
 
   @override
   void dispose() {
+    _detail?.dispose();
+    _tasks.dispose();
     _dashboard.dispose();
     super.dispose();
   }
 
-  void _select(AppTab tab, {TaskFilter filter = TaskFilter.all}) =>
-      setState(() {
-        _tab = tab;
-        _filter = filter;
-      });
+  void _select(AppTab tab, {TaskFilter? filter}) {
+    if (_detail?.starting == true) return;
+    _closeDetail();
+    setState(() => _tab = tab);
+    if (tab != AppTab.tasks) return;
+    if (filter == null && _tasksOpened) return;
+    _tasksOpened = true;
+    final values = switch (filter) {
+      TaskFilter.today => {'range': 'today', 'dashboardToday': 'true'},
+      TaskFilter.pending => {
+        'range': 'today',
+        'dashboardToday': 'true',
+        'status': 'dashboardPending',
+      },
+      TaskFilter.inProgress => {
+        'range': 'today',
+        'dashboardToday': 'true',
+        'status': 'inProgress',
+      },
+      TaskFilter.completed => {
+        'range': 'today',
+        'dashboardToday': 'true',
+        'status': 'completed',
+      },
+      TaskFilter.urgent => {'urgent': 'true'},
+      _ => <String, String>{},
+    };
+    _tasks.apply(TaskFilters(values), clearSearch: true);
+  }
+
+  void _showDetail(int id) {
+    _closeDetail();
+    final detail = TaskDetailProvider(
+      id,
+      widget.taskDetailRepository,
+      _taskChanged,
+    );
+    detail.addListener(_detailUpdated);
+    setState(() => _detail = detail);
+    detail.load();
+  }
+
+  void _detailUpdated() {
+    if (_detail?.sessionExpired == true) {
+      _endSession();
+    } else {
+      setState(() {});
+    }
+  }
+
+  void _closeDetail() {
+    final detail = _detail;
+    if (detail == null || detail.starting) return;
+    setState(() => _detail = null);
+    detail.dispose();
+  }
+
+  void _taskChanged() {
+    _dashboard.reload();
+    if (_tasksOpened) _tasks.reloadAfterMutation();
+  }
+
+  void _taskAction(TaskDetail detail) {
+    final title = switch (detail.action) {
+      TaskAction.resume ||
+      TaskAction.intervention ||
+      TaskAction.correct => switch (detail.item.task.type) {
+        'bakim' => 'Bakım İşlemi',
+        'ariza' || 'kontrol' => 'Arıza ve Servis İşlemi',
+        _ => 'Görev İşlemi',
+      },
+      _ => detail.action.label,
+    };
+    _openPending(title, taskId: detail.item.task.id);
+  }
 
   void _openPending(String title, {int? taskId}) {
     Navigator.of(context).push<void>(
@@ -73,7 +175,7 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([widget.auth, _dashboard]),
+    listenable: Listenable.merge([widget.auth, _dashboard, _tasks]),
     builder: (context, _) {
       final profile = widget.auth.profile;
       if (profile == null || profile.role != MobileRole.fieldPersonnel) {
@@ -83,27 +185,40 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
       }
       return PopScope(
         canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _closeDetail();
+        },
         child: AppShell(
-          tab: _tab,
+          tab: _detail == null ? _tab : AppTab.tasks,
           onSelected: _select,
           appBar: ElevoraAppBar(
-            unread: _dashboard.summary?.unread ?? 0,
+            unread:
+                _detail?.data?.unread ??
+                (_tab == AppTab.tasks ? _tasks.page?.unread : null) ??
+                _dashboard.summary?.unread ??
+                0,
             onNotifications: () => _openPending('Bildirimler'),
+            onBack: _detail == null ? null : _closeDetail,
           ),
+          detail: _detail == null
+              ? null
+              : TaskDetailScreen(
+                  key: ValueKey(_detail!.id),
+                  provider: _detail!,
+                  onAction: _taskAction,
+                  onReference: (title, id) => _openPending(title, taskId: id),
+                ),
           pages: [
             DashboardScreen(
               profile: profile,
               dashboard: _dashboard,
               onTasks: (filter) => _select(AppTab.tasks, filter: filter),
-              onTask: (id) => _openPending('Görev Detayı', taskId: id),
+              onTask: _showDetail,
               onCalendar: () => _select(AppTab.calendar),
               onCustomers: () => _select(AppTab.customers),
               onHistory: () => _openPending('İşlem Geçmişi'),
             ),
-            _PendingModule(
-              'Görevler',
-              detail: _filter == TaskFilter.all ? null : _filter.label,
-            ),
+            TaskListScreen(tasks: _tasks, onTask: _showDetail),
             const _PendingModule('Takvim'),
             const _PendingModule('Müşteriler'),
             _PendingModule(
@@ -121,9 +236,8 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
 }
 
 class _PendingModule extends StatelessWidget {
-  const _PendingModule(this.title, {this.detail, this.action});
+  const _PendingModule(this.title, {this.action});
   final String title;
-  final String? detail;
   final Widget? action;
 
   @override
@@ -134,7 +248,6 @@ class _PendingModule extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(title, style: Theme.of(context).textTheme.titleLarge),
-          if (detail != null) Text(detail!),
           const SizedBox(height: 8),
           const Text(
             'Bu ekran geliştirme aşamasında.',

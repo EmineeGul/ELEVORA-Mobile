@@ -37,7 +37,7 @@ class SessionVerificationScreen extends StatelessWidget {
                     ? null
                     : () async {
                         await auth.logout();
-                        if (context.mounted && auth.failure == null) {
+                        if (context.mounted && auth.profile == null) {
                           Navigator.of(context).pop();
                         }
                       },

@@ -36,16 +36,15 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _initialize() async {
+    await widget.auth.initializeLogin();
+    if (!mounted) return;
     final remembered = await widget.auth.rememberedEmail();
     if (!mounted) return;
     if (remembered != null && remembered.isNotEmpty) {
       _email.text = remembered;
       setState(() => _remember = true);
     }
-    await widget.auth.restore();
-    if (!mounted) return;
     setState(() => _initializing = false);
-    _notifyDestination();
   }
 
   void _notifyDestination() {
@@ -189,10 +188,7 @@ class _LoginScreenState extends State<LoginScreen> {
               icon: Icons.mail_outline,
               controller: _email,
               validator: LoginValidators.email,
-              autofillHints: const [
-                AutofillHints.username,
-                AutofillHints.email,
-              ],
+              autofillHints: null,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
               enabled: enabled,
@@ -204,7 +200,7 @@ class _LoginScreenState extends State<LoginScreen> {
               icon: Icons.lock_outline,
               controller: _password,
               validator: LoginValidators.password,
-              autofillHints: const [AutofillHints.password],
+              autofillHints: null,
               keyboardType: TextInputType.visiblePassword,
               textInputAction: TextInputAction.done,
               enabled: enabled,

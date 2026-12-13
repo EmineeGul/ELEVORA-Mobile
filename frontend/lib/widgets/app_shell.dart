@@ -19,9 +19,11 @@ class ElevoraAppBar extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     required this.unread,
     required this.onNotifications,
+    this.onBack,
   });
   final int unread;
   final VoidCallback onNotifications;
+  final VoidCallback? onBack;
 
   @override
   Size get preferredSize => const Size.fromHeight(56);
@@ -29,27 +31,38 @@ class ElevoraAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) => AppBar(
     automaticallyImplyLeading: false,
+    leading: onBack == null ? null : BackButton(onPressed: onBack),
+    centerTitle: onBack != null,
+    shape: onBack == null
+        ? null
+        : const Border(bottom: BorderSide(color: AppColors.border)),
     backgroundColor: AppColors.white,
     surfaceTintColor: AppColors.white,
-    title: Row(
-      children: [
-        Image.asset('assets/images/elevora_logo.png', width: 73, height: 32),
-        const SizedBox(width: 8),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: AppColors.teal.withValues(alpha: .12),
-            borderRadius: BorderRadius.circular(5),
+    title: onBack != null
+        ? const Text('Görev Detayı')
+        : Row(
+            children: [
+              Image.asset(
+                'assets/images/elevora_logo.png',
+                width: 73,
+                height: 32,
+              ),
+              const SizedBox(width: 8),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.teal.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  child: Text(
+                    'Mobile',
+                    style: TextStyle(fontSize: 12, color: AppColors.teal),
+                  ),
+                ),
+              ),
+            ],
           ),
-          child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: Text(
-              'Mobile',
-              style: TextStyle(fontSize: 12, color: AppColors.teal),
-            ),
-          ),
-        ),
-      ],
-    ),
     actions: [
       IconButton(
         tooltip: unread == 0
@@ -78,11 +91,13 @@ class AppShell extends StatelessWidget {
     required this.onSelected,
     required this.appBar,
     required this.pages,
+    this.detail,
   });
   final AppTab tab;
   final ValueChanged<AppTab> onSelected;
   final PreferredSizeWidget appBar;
   final List<Widget> pages;
+  final Widget? detail;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -90,7 +105,10 @@ class AppShell extends StatelessWidget {
     body: SafeArea(
       top: false,
       bottom: false,
-      child: IndexedStack(index: tab.index, children: pages),
+      child: IndexedStack(
+        index: detail == null ? tab.index : pages.length,
+        children: [...pages, ?detail],
+      ),
     ),
     bottomNavigationBar: Material(
       color: AppColors.white,

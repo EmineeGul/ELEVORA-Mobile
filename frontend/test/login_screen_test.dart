@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:elevora_mobile/core/constants/mobile_role.dart';
 import 'package:elevora_mobile/core/errors/auth_failure.dart';
@@ -63,13 +64,16 @@ void main() {
     await tester.pump();
   }
 
-  for (final role in ['COMPANY_ADMIN']) {
+  for (final online in [true, false]) {
+    const role = 'COMPANY_ADMIN';
     testWidgets(
-      '$role local profile opens the verification screen and logs out',
+      '$role opens the verification screen and logs out (online: $online)',
       (tester) async {
         final storage = MemorySecureStore();
         final client = ControlledClient((request) async {
-          if (request.path == '/api/auth/logout') return null;
+          if (request.path == '/api/auth/logout') {
+            return online ? null : AuthFailure.connection;
+          }
           return {
             ...sessionJson(role: role),
             'user': {...profileJson(role), 'crmUserId': null},
@@ -86,6 +90,8 @@ void main() {
         expect(client.requests.last.path, '/api/auth/logout');
         expect(find.text('Oturum doğrulandı'), findsNothing);
         expect(find.byType(TextFormField), findsNWidgets(2));
+        expect(storage.entries[SecureField.session], isNull);
+        expect(storage.entries[SecureField.rememberedEmail], isNull);
       },
     );
   }
@@ -149,6 +155,41 @@ void main() {
     expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
     expect(storage.entries[SecureField.rememberedEmail], isNull);
   });
+
+  testWidgets(
+    'cold launch with saved tokens and offline backend requires a password',
+    (tester) async {
+      final storage = MemorySecureStore();
+      final revocation = Completer<Object?>();
+      final client = ControlledClient((_) => revocation.future);
+      storage.entries[SecureField.session] = jsonEncode({
+        'origin': client.baseUrl,
+        'accessToken': 'previous-access',
+        'refreshToken': 'previous-refresh',
+      });
+      storage.entries[SecureField.rememberedEmail] = 'saved@example.test';
+      final roles = <MobileRole>[];
+      await open(tester, client, storage, onRole: roles.add);
+      expect(client.requests.single.path, '/api/auth/logout');
+      expect(storage.entries[SecureField.session], isNull);
+      expect(roles, isEmpty);
+      expect(find.text('saved@example.test'), findsOneWidget);
+      expect(
+        tester
+            .widget<EditableText>(find.byType(EditableText).last)
+            .controller
+            .text,
+        isEmpty,
+      );
+      expect(
+        tester.widget<ElevatedButton>(find.byType(ElevatedButton)).onPressed,
+        isNotNull,
+      );
+      revocation.complete(AuthFailure.connection);
+      await tester.pumpAndSettle();
+      expect(find.text('Hoş Geldiniz'), findsOneWidget);
+    },
+  );
 
   testWidgets('password help and support show Turkish dialogs', (tester) async {
     await open(

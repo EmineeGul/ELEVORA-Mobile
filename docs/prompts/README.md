@@ -12,11 +12,16 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-005-R01 | Spring Boot Yapılandırma Kontrolü ve Düzeltmesi | R01 | Otomatik yapılandırma ve auth metadata | Maven verify başarılı | [005-R01-configuration-validation.md](005-R01-configuration-validation.md) |
 | PDD-005-R02 | Yerel Backend Başlatma Yapılandırmasının Kolaylaştırılması | R02 | Harici yerel yapılandırma | İki Maven başlatma komutu doğrulandı. 17 backend testi geçti. | [005-R02-local-development-configuration.md](005-R02-local-development-configuration.md) |
 | PDD-006 | ELEVORA Mobile Flutter Giriş Ekranı Geliştirmesi | — | Flutter giriş ekranı ve mobil oturum | Flutter ve emülatör doğrulandı. Gerçek CRM entegrasyonu bekliyor. | [006-login-frontend.md](006-login-frontend.md) |
+| PDD-006-R01 | Giriş Ekranı ve Oturum Başlatma Davranışının Düzeltilmesi | R01 | Soğuk başlangıç, Beni Hatırla ve çıkış | Manuel kabul bekliyor | [006-R01-login-and-session-behavior.md](006-R01-login-and-session-behavior.md) |
 | PDD-007-A | ELEVORA CRM Saha Personeli Test Hesabının Oluşturulması | — | CRM test hesabı | Ön kontroller tamamlandı. Hesap oluşturma bekliyor. | [007-A-crm-field-personnel-creation.md](007-A-crm-field-personnel-creation.md) |
 | PDD-007-A-V01 | CRM Saha Personeli Hesabı ve Mobil Giriş Doğrulaması | V01 | CRM test hesabı ve mobil giriş | Doğrulama tamamlandı. Hesap ve CRM entegrasyonu bekliyor. | [007-A-V01-field-personnel-verification.md](007-A-V01-field-personnel-verification.md) |
 | PDD-007-A-R01 | Eksik Saha Personeli Oluşturma İşleminin Tamamlanması | R01 | CRM test hesabı | Hesap oluşturuldu ve TC-007A-01–12 geçti. Mobil entegrasyon bekliyor. | [007-A-R01-field-personnel-creation-completion.md](007-A-R01-field-personnel-creation-completion.md) |
 | PDD-007-B | ELEVORA Mobile Bağımsız Kimlik Doğrulama Altyapısının Geliştirilmesi | — | Yerel mobil kimlik doğrulama | İki kalıcı hesapla CRM kapalıyken gerçek giriş doğrulandı. | [007-B-independent-mobile-authentication.md](007-B-independent-mobile-authentication.md) |
 | PDD-008 | Ana Sayfa ve Sabit Alt Navigasyon | — | Saha personeli ana sayfası ve ortak navigasyon | Uygulama ve otomatik testler tamamlandı, manuel kabul bekliyor | [008-dashboard-and-bottom-navigation.md](008-dashboard-and-bottom-navigation.md) |
+| PDD-009 | Görevlerim Ekranı ve Görev Listeleme | — | Saha personeli görev listesi | Manuel kabul bekliyor | [009-task-list-and-filtering.md](009-task-list-and-filtering.md) |
+| PDD-010 | Görev Detayı ve Görev Başlatma | — | Saha personeli görev ayrıntısı ve başlatma | Manuel kabul bekliyor | [010-task-detail-and-task-start.md](010-task-detail-and-task-start.md) |
+
+PDD-009 çıktıları [Görevlerim dokümanlarında](../modules/tasks/01-task-list-requirements.md) yer alır.
 
 PDD-008 çıktıları [ana sayfa dokümanlarında](../modules/dashboard/01-dashboard-requirements.md) yer alır.
 

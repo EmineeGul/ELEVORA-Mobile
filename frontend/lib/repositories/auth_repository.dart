@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -14,7 +15,7 @@ abstract interface class AuthRepository {
   });
   Future<String?> rememberedEmail();
   Future<void> forgetEmail();
-  Future<AuthProfile?> restore();
+  Future<void> discardPreviousSession();
   Future<AuthProfile> refresh();
   Future<void> logout();
 }
@@ -27,21 +28,28 @@ class MobileAuthRepository implements AuthRepository {
   final String backendOrigin;
   Future<AuthProfile>? _refresh;
   int _sessionVersion = 0;
+  bool _signedIn = false;
 
   Future<T> authorized<T>(Future<T> Function(String) request) async {
     final version = _sessionVersion;
     Future<T> send() async {
-      final tokens = await _storedTokens();
-      if (tokens == null || version != _sessionVersion) {
+      if (!_signedIn || version != _sessionVersion) {
         throw AuthFailure.invalidCredentials;
       }
-      return request(tokens.accessToken);
+      final tokens = await _storedTokens();
+      if (!_signedIn || tokens == null || version != _sessionVersion) {
+        throw AuthFailure.invalidCredentials;
+      }
+      final result = await request(tokens.accessToken);
+      if (version != _sessionVersion) throw AuthFailure.invalidCredentials;
+      return result;
     }
 
     try {
       return await send();
     } on AuthFailure catch (failure) {
-      if (failure != AuthFailure.invalidCredentials ||
+      if (!_signedIn ||
+          failure != AuthFailure.invalidCredentials ||
           version != _sessionVersion) {
         rethrow;
       }
@@ -62,6 +70,7 @@ class MobileAuthRepository implements AuthRepository {
     required bool rememberEmail,
   }) async {
     _sessionVersion++;
+    _signedIn = false;
     await _clearSession();
     final session = await _api.login(
       LoginRequest(
@@ -77,6 +86,7 @@ class MobileAuthRepository implements AuthRepository {
       await forgetEmail();
     }
     await _saveTokens(session.tokens);
+    _signedIn = true;
     return session.user;
   }
 
@@ -87,20 +97,9 @@ class MobileAuthRepository implements AuthRepository {
   Future<void> forgetEmail() => _store.delete(SecureField.rememberedEmail);
 
   @override
-  Future<AuthProfile?> restore() async {
-    try {
-      final tokens = await _storedTokens();
-      if (tokens == null) return null;
-      try {
-        return await _api.me(tokens.accessToken);
-      } on AuthFailure catch (failure) {
-        if (failure != AuthFailure.invalidCredentials) rethrow;
-        return await refresh();
-      }
-    } catch (_) {
-      await _clearSession();
-      rethrow;
-    }
+  Future<void> discardPreviousSession() async {
+    final tokens = await _takeSession();
+    if (tokens != null) unawaited(_revoke(tokens));
   }
 
   @override
@@ -108,6 +107,7 @@ class MobileAuthRepository implements AuthRepository {
       _refresh ??= _rotateTokens().whenComplete(() => _refresh = null);
 
   Future<AuthProfile> _rotateTokens() async {
+    if (!_signedIn) throw AuthFailure.invalidCredentials;
     try {
       final tokens = await _storedTokens();
       if (tokens == null) throw AuthFailure.invalidCredentials;
@@ -115,6 +115,8 @@ class MobileAuthRepository implements AuthRepository {
       await _saveTokens(session.tokens);
       return session.user;
     } catch (_) {
+      _signedIn = false;
+      _sessionVersion++;
       await _clearSession();
       rethrow;
     }
@@ -123,20 +125,37 @@ class MobileAuthRepository implements AuthRepository {
   @override
   Future<void> logout() async {
     _sessionVersion++;
+    _signedIn = false;
     try {
       await _refresh;
-      final tokens = await _storedTokens();
-      if (tokens == null) return;
+    } catch (_) {
+      // A failed rotation already invalidates the local session.
+    }
+    final tokens = await _takeSession();
+    if (tokens != null) await _revoke(tokens);
+  }
+
+  Future<SessionTokens?> _takeSession() async {
+    try {
+      return await _storedTokens();
+    } catch (_) {
+      return null;
+    } finally {
+      await _clearSession();
+    }
+  }
+
+  Future<void> _revoke(SessionTokens tokens) async {
+    try {
       try {
         await _api.logout(tokens.accessToken);
       } on AuthFailure catch (failure) {
         if (failure != AuthFailure.invalidCredentials) rethrow;
-        await refresh();
-        final rotated = await _storedTokens();
-        if (rotated != null) await _api.logout(rotated.accessToken);
+        final rotated = await _api.refresh(tokens.refreshToken);
+        await _api.logout(rotated.tokens.accessToken);
       }
-    } finally {
-      await _clearSession();
+    } catch (_) {
+      // Revocation is best effort after local tokens have been removed.
     }
   }
 
@@ -161,7 +180,6 @@ class MobileAuthRepository implements AuthRepository {
     if (raw == null) return null;
     final data = jsonDecode(raw);
     if (data is! Map<String, Object?> || data['origin'] != backendOrigin) {
-      await _clearSession();
       return null;
     }
     return SessionTokens.fromJson(data);

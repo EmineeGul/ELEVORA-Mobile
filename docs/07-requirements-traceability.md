@@ -194,4 +194,37 @@ CRM kapalıyken iki kalıcı yerel test hesabıyla giriş, profil ve çıkış A
 | NFR-003, NFR-013–NFR-016 | Responsive kabuk, yükleme, boş, hata ve tekrar deneme | PDD-008 senaryoları 18–24, 27 |
 | NFR-021 | Özgün prompt arşivi | Ek dosya ile arşiv SHA-256 eşleşmesi |
 
+## PDD-009 kapsamı
+
+| Gereksinim | Teslim edilen kapsam | Kanıt |
+| --- | --- | --- |
+| FR-009–FR-011, FR-015, FR-025, FR-027, BR-002, BR-008 | Saha personeline atanmış görev listesi, ana sayfa bağlantıları, gerçek durum ve öncelik | Backend ve Flutter testleri |
+| FR-017, FR-029–FR-031, FR-041, FR-050, DR-005, DR-006 | Birleşik filtreler, yetkili referanslar, planlanan tarih ve bakım ilerlemesi | PostgreSQL senaryoları ve manuel kontrol listesi |
+| NFR-009–NFR-012, DR-011 | JWT, rol, şirket ve atama kapsamı, parametre doğrulaması | PostgreSQL entegrasyon testleri |
+| NFR-003, NFR-013–NFR-016, NFR-020–NFR-021 | Dar ekran, yükleme, hata, boş sonuç, test ve özgün arşiv | Flutter testleri ve SHA-256 eşleşmesi |
+
+[PDD-009 gereksinimleri](modules/tasks/01-task-list-requirements.md) · [Test sonuçları](modules/tasks/06-task-list-test-results.md) · [Manuel doğrulama](modules/tasks/07-task-list-manual-verification-checklist.md)
+
+## PDD-006-R01 kapsamı
+
+| Gereksinim | Revizyon | Kanıt |
+| --- | --- | --- |
+| FR-001–FR-005, BR-003–BR-004 | Soğuk açılışta giriş formu ve geçerli parola sonrasında rol yönlendirmesi | Giriş widget testleri |
+| FR-006–FR-007, NFR-007–NFR-008 | Önceki tokenların temizlenmesi, çevrimdışı çıkış, çalışan oturumda yenileme | Repository ve widget testleri |
+| FR-009, FR-015, FR-017 | Arka plandan dönüşte görev filtresi korunur, yeni kullanıcıya önceki profil ve filtre aktarılmaz | Ana sayfa ve Görevlerim regresyon testleri |
+| NFR-016, NFR-018, NFR-020–NFR-021 | Çevrimdışı başlangıç, güvenli depolama, otomatik test ve özgün prompt | Test sonuçları ve SHA-256 eşleşmesi |
+
+[PDD-006-R01 sonuçları](modules/authentication/18-login-and-session-behavior-revision.md)
+
+## PDD-010 kapsamı
+
+| Gereksinim | Teslim edilen kapsam | Kanıt |
+| --- | --- | --- |
+| FR-015–FR-016, FR-024–FR-025, FR-027, BR-002, DR-005 | Atanmış görevin ayrıntısı, geçmişi, durum ve önceliği | PostgreSQL ve Flutter doğrulaması |
+| FR-018, BR-008, BR-012 | Atanmış görevin sunucu saatinde tek sefer başlatılması ve atomik geçmiş | Eşzamanlı istek ve rollback testleri |
+| FR-029–FR-031, FR-041–FR-042, FR-050, DR-006 | Bakım ilerlemesi ve yetkili müşteri/asansör referansları | API ve Flutter testleri |
+| NFR-009–NFR-016, NFR-020–NFR-021 | İzolasyon, doğrulama, dar ekran, hata durumları ve PDD arşivi | Test sonuçları ve manuel kontrol listesi |
+
+[PDD-010 test sonuçları](modules/tasks/13-task-detail-test-results.md) · [Manuel doğrulama](modules/tasks/14-task-detail-manual-verification-checklist.md)
+
 [Test sonuçları](modules/dashboard/05-dashboard-test-results.md) · [Görsel doğrulama](modules/dashboard/06-dashboard-visual-verification.md)

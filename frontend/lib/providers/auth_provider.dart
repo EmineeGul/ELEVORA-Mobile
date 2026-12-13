@@ -36,7 +36,10 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> restore() => _run(_repository.restore);
+  Future<void> initializeLogin() => _run(() async {
+    await _repository.discardPreviousSession();
+    return null;
+  });
 
   Future<void> login(
     String email,

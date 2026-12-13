@@ -16,7 +16,9 @@ class ApiClient {
     String path, {
     required int expectedStatus,
     Map<String, Object>? json,
+    Map<String, String>? queryParameters,
     String? bearer,
+    int maxResponseBytes = 64 * 1024,
   }) async {
     final client = HttpClient()..connectionTimeout = timeout;
     try {
@@ -27,6 +29,8 @@ class ApiClient {
         expectedStatus,
         json,
         bearer,
+        queryParameters,
+        maxResponseBytes,
       ).timeout(timeout);
     } on TimeoutException {
       throw AuthFailure.timeout;
@@ -46,8 +50,13 @@ class ApiClient {
     int expectedStatus,
     Map<String, Object>? json,
     String? bearer,
+    Map<String, String>? queryParameters,
+    int maxResponseBytes,
   ) async {
-    final uri = AppConfig.apiUri(baseUrl, path);
+    final uri = AppConfig.apiUri(
+      baseUrl,
+      path,
+    ).replace(queryParameters: queryParameters);
     final request = await client.openUrl(method, uri);
     request.followRedirects = false;
     request.headers.set(HttpHeaders.acceptHeader, 'application/json');
@@ -64,7 +73,6 @@ class ApiClient {
     }
     if (expectedStatus == HttpStatus.noContent) return null;
 
-    const maxResponseBytes = 64 * 1024;
     final bytes = <int>[];
     await for (final chunk in response) {
       if (bytes.length + chunk.length > maxResponseBytes) {

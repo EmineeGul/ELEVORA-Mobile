@@ -85,3 +85,11 @@ Backend `http://localhost:8082` üzerinde açılır. CRM entegrasyonu hazır old
 ## Saha personeli ana sayfası
 
 Saha personeli girişten sonra görev özetini, acil ve günlük görevleri ve yaklaşan bakımları görür. Mobil backend yalnızca oturum sahibinin şirketine ve atamalarına ait verileri döndürür. Görevler, Takvim, Müşteriler ve Ayarlar için ortak navigasyon kabuğu kullanılır. [PDD-008](docs/prompts/008-dashboard-and-bottom-navigation.md) · [Uygulama ve yerel çalıştırma](docs/modules/dashboard/04-dashboard-implementation.md) · [Test sonuçları](docs/modules/dashboard/05-dashboard-test-results.md)
+
+## Görevlerim
+
+Görevler sekmesi saha personelinin kendi atamalarını mobil backend üzerinden listeler. Arama, durum ve gelişmiş filtreler, öncelik ve planlanan tarih sıralaması ile sayfalama sunar. Ana sayfa özet kartları ilgili filtrelerle listeyi açar. [PDD-009](docs/prompts/009-task-list-and-filtering.md) · [API sözleşmesi](docs/modules/tasks/03-task-list-api-contract.md) · [Manuel doğrulama](docs/modules/tasks/07-task-list-manual-verification-checklist.md)
+
+## Görev Detayı
+
+Saha personeli ana sayfa veya görev listesinden kendi görevini açar. Atanmış görev backend onayıyla başlatılır. Başlangıç zamanı ve işlem geçmişi birlikte kaydedilir. [PDD-010](docs/prompts/010-task-detail-and-task-start.md) · [API sözleşmesi](docs/modules/tasks/10-task-detail-api-contract.md) · [Manuel doğrulama](docs/modules/tasks/14-task-detail-manual-verification-checklist.md)

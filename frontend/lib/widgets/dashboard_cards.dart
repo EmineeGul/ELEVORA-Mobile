@@ -8,10 +8,12 @@ class DashboardCard extends StatelessWidget {
     required this.child,
     this.onTap,
     this.urgent = false,
+    this.outlined = false,
   });
   final Widget child;
   final VoidCallback? onTap;
   final bool urgent;
+  final bool outlined;
 
   @override
   Widget build(BuildContext context) => Material(
@@ -23,8 +25,19 @@ class DashboardCard extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           border: Border(
+            top: outlined
+                ? const BorderSide(color: AppColors.border)
+                : BorderSide.none,
+            right: outlined
+                ? const BorderSide(color: AppColors.border)
+                : BorderSide.none,
+            bottom: outlined
+                ? const BorderSide(color: AppColors.border)
+                : BorderSide.none,
             left: urgent
                 ? const BorderSide(color: AppColors.error, width: 4)
+                : outlined
+                ? const BorderSide(color: AppColors.border)
                 : BorderSide.none,
           ),
         ),

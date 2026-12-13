@@ -28,7 +28,7 @@ const turkishDays = [
   'Pazar',
 ];
 
-const _types = {
+const taskTypes = {
   'bakim': 'Bakım',
   'ariza': 'Arıza',
   'kontrol': 'Kontrol',
@@ -39,13 +39,13 @@ const _types = {
   'idari': 'İdari',
   'diger': 'Diğer',
 };
-const _priorities = {
+const taskPriorities = {
   'dusuk': 'Düşük',
   'orta': 'Orta',
   'yuksek': 'Yüksek',
   'kritik': 'Kritik',
 };
-const _statuses = {
+const taskStatusLabels = {
   'acik': 'Açık',
   'atandi': 'Atandı',
   'devam_ediyor': 'Devam Ediyor',
@@ -158,7 +158,7 @@ class DashboardTaskCard extends StatelessWidget {
                     ),
                     Text(
                       [
-                        _types[task.type] ?? task.type,
+                        taskTypes[task.type] ?? task.type,
                         ...references,
                       ].join(' • '),
                       style: const TextStyle(
@@ -198,7 +198,7 @@ class DashboardTaskCard extends StatelessWidget {
             runSpacing: 4,
             children: [
               DashboardTag(
-                _statuses[task.status] ?? task.status,
+                taskStatusLabels[task.status] ?? task.status,
                 switch (task.status) {
                   'tamamlandi' || 'kapatildi' => AppColors.success,
                   'devam_ediyor' || 'sorun_devam_ediyor' => AppColors.info,
@@ -206,7 +206,7 @@ class DashboardTaskCard extends StatelessWidget {
                 },
               ),
               DashboardTag(
-                'Öncelik: ${_priorities[task.priority] ?? task.priority}',
+                'Öncelik: ${taskPriorities[task.priority] ?? task.priority}',
                 task.priority == 'kritik' || task.priority == 'yuksek'
                     ? AppColors.error
                     : AppColors.muted,

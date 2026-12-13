@@ -90,7 +90,7 @@ class DashboardScreen extends StatelessWidget {
         summary.total,
         Icons.assignment_outlined,
         AppColors.navy,
-        () => onTasks(TaskFilter.all),
+        () => onTasks(TaskFilter.today),
       ),
       DashboardStat(
         'Bekleyen',

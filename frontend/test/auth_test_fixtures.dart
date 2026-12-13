@@ -45,7 +45,9 @@ class ControlledClient extends ApiClient {
     String path, {
     required int expectedStatus,
     Map<String, Object>? json,
+    Map<String, String>? queryParameters,
     String? bearer,
+    int maxResponseBytes = 64 * 1024,
   }) async {
     final request = (
       method: method,

@@ -61,7 +61,7 @@ void main() {
   );
 
   test(
-    'startup verifies the saved session with /me before returning a profile',
+    'startup clears saved credentials before revoking the previous session',
     () async {
       final storage = MemorySecureStore();
       final validation = Completer<Object?>();
@@ -75,12 +75,21 @@ void main() {
         backendOrigin: origin,
       );
       await auth.login('user@example.test', 'password', rememberEmail: false);
-      final pending = auth.restore();
-      validation.complete(profileJson('FIELD_PERSONNEL'));
-      expect((await pending)?.role, MobileRole.fieldPersonnel);
-      expect(client.requests.last.path, '/api/auth/me');
-      expect(client.requests.last.method, 'GET');
+      final restarted = MobileAuthRepository(
+        AuthApi(client),
+        storage,
+        backendOrigin: origin,
+      );
+      await restarted.discardPreviousSession();
+      expect(storage.entries[SecureField.session], isNull);
+      expect(client.requests.last.path, '/api/auth/logout');
+      expect(client.requests.last.method, 'POST');
       expect(client.requests.last.bearer, 'access-1');
+      await expectLater(
+        restarted.refresh(),
+        throwsA(AuthFailure.invalidCredentials),
+      );
+      validation.complete(null);
     },
   );
 
@@ -124,13 +133,16 @@ void main() {
   );
 
   test(
-    'startup rotates an expired access token and never reuses tokens across origins',
+    'startup refreshes expired credentials only to revoke and never saves them',
     () async {
       final storage = MemorySecureStore();
       final client = ControlledClient(
         (request) async => switch (request.path) {
           '/api/auth/login' => sessionJson(),
-          '/api/auth/me' => AuthFailure.invalidCredentials,
+          '/api/auth/logout' =>
+            request.bearer == 'access-1'
+                ? AuthFailure.invalidCredentials
+                : null,
           _ => sessionJson(access: 'access-2', refresh: 'refresh-2'),
         },
       );
@@ -140,16 +152,53 @@ void main() {
         backendOrigin: origin,
       );
       await auth.login('user@example.test', 'password', rememberEmail: false);
-      expect((await auth.restore())?.role, MobileRole.companyAdmin);
-      expect(client.requests.last.path, '/api/auth/refresh');
+      final oldSession = storage.entries[SecureField.session]!;
+      final restarted = MobileAuthRepository(
+        AuthApi(client),
+        storage,
+        backendOrigin: origin,
+      );
+      await restarted.discardPreviousSession();
+      await Future<void>.delayed(Duration.zero);
+      expect(client.requests.map((request) => request.path), [
+        '/api/auth/login',
+        '/api/auth/logout',
+        '/api/auth/refresh',
+        '/api/auth/logout',
+      ]);
+      expect(client.requests.last.bearer, 'access-2');
+      expect(storage.entries[SecureField.session], isNull);
+      storage.entries[SecureField.session] = oldSession;
       final changed = MobileAuthRepository(
         AuthApi(client),
         storage,
         backendOrigin: 'https://other.example.test',
       );
-      expect(await changed.restore(), isNull);
-      expect(client.requests, hasLength(3));
+      await changed.discardPreviousSession();
+      expect(client.requests, hasLength(4));
       expect(storage.entries[SecureField.session], isNull);
+    },
+  );
+
+  test(
+    'network failure on logout clears tokens and preserves remembered email',
+    () async {
+      final storage = MemorySecureStore();
+      final client = ControlledClient(
+        (request) async => request.path.endsWith('login')
+            ? sessionJson()
+            : AuthFailure.connection,
+      );
+      final auth = MobileAuthRepository(
+        AuthApi(client),
+        storage,
+        backendOrigin: origin,
+      );
+      await auth.login('user@example.test', 'password', rememberEmail: true);
+      await auth.logout();
+      expect(storage.entries[SecureField.session], isNull);
+      expect(await auth.rememberedEmail(), 'user@example.test');
+      expect(client.requests.last.path, '/api/auth/logout');
     },
   );
 
