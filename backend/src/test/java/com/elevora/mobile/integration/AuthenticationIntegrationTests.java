@@ -79,6 +79,8 @@ class AuthenticationIntegrationTests {
         sql.update("delete from gorev_islem_gecmisi");
         sql.update("delete from saha_fotograflari");
         sql.update("delete from onay_islemleri");
+        sql.update("delete from bakim_formlari");
+        sql.update("delete from ariza_mudahale_formlari");
         sql.update("delete from kontrol_listesi_cevaplari");
         sql.update("delete from kontrol_listesi_maddeleri");
         sql.update("delete from kontrol_listeleri");
@@ -588,6 +590,347 @@ class AuthenticationIntegrationTests {
         }
     }
 
+    @Test
+    void maintenancePersistsDraftAndRetainsCriticalIssueHistory() throws Exception {
+        var technician = allow(MobileRole.FIELD_PERSONNEL);
+        var authorization = bearer(login(technician, "maintenance-device"));
+        long org = organizationOf(technician);
+        task(org, technician.userId(), 810, "atandi", "orta", "bakim", null);
+        task(org, technician.userId(), 811, "atandi", "orta", "bakim", null);
+        long id = taskId(org, 810);
+        long otherTask = taskId(org, 811);
+        long list = maintenanceList(org, id);
+        long required = maintenanceItem(org, list, "Kapı kontrolü", true);
+        long foreignItem = maintenanceItem(org, maintenanceList(org, otherTask), "Başka görev", false);
+        String endpoint = "/api/tasks/" + id + "/maintenance";
+
+        mvc.perform(post(endpoint).header("Authorization", authorization)).andExpect(status().isConflict());
+        startMaintenance(id, authorization);
+        startMaintenance(otherTask, authorization);
+        var startedAt = sql.queryForObject("select baslama_tarihi from gorevler where id = ?",
+                java.time.OffsetDateTime.class, id);
+        var opens = runConcurrently(() -> mvc.perform(post(endpoint).header("Authorization", authorization))
+                .andReturn().getResponse().getStatus());
+        assertEquals(java.util.List.of(200, 200), opens.stream().sorted().toList());
+        assertEquals(1, sql.queryForObject("select count(*) from bakim_formlari where gorev_id = ?", Integer.class, id));
+        mvc.perform(get(endpoint).header("Authorization", authorization))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.startedAt").isString())
+                .andExpect(jsonPath("$.categories[0].items[0].id").value(required))
+                .andExpect(jsonPath("$.progress.percent").value(0));
+        mvc.perform(get(endpoint + "/readiness").header("Authorization", authorization))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.errors").isNotEmpty());
+
+        var forbidden = bearer(login(allow(MobileRole.FIELD_PERSONNEL), "different-device"));
+        mvc.perform(post(endpoint).header("Authorization", forbidden)).andExpect(status().isNotFound());
+        mvc.perform(put(endpoint + "/draft").header("Authorization", authorization).contentType(MediaType.APPLICATION_JSON)
+                .content(maintenanceDraft(0, foreignItem, "SUITABLE", ""))).andExpect(status().isBadRequest());
+        mvc.perform(put(endpoint + "/draft").header("Authorization", authorization).contentType(MediaType.APPLICATION_JSON)
+                .content(maintenanceDraft(0, required, "INVALID", ""))).andExpect(status().isBadRequest());
+        mvc.perform(put(endpoint + "/draft").header("Authorization", authorization).contentType(MediaType.APPLICATION_JSON)
+                .content(maintenanceDraft(0, required, "NOT_APPLICABLE", "")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.progress.percent").value(0))
+                .andExpect(jsonPath("$.task.task.progress.answered").value(0));
+
+        String unresolved = maintenanceDraft(1, required, "NONCONFORMING",
+                ",\"explanation\":\"Kapı sorunu\",\"severity\":\"CRITICAL\",\"intervention\":\"TEMPORARY\"");
+        String unsafe = unresolved.replace("\"operations\":", "\"assessment\":\"UNSAFE\",\"operations\":");
+        String suitable = unsafe.replace("UNSAFE", "SUITABLE");
+        mvc.perform(put(endpoint + "/draft").header("Authorization", authorization).contentType(MediaType.APPLICATION_JSON)
+                .content(suitable)).andExpect(status().is(422));
+        var saves = runConcurrently(() -> mvc.perform(put(endpoint + "/draft").header("Authorization", authorization)
+                .contentType(MediaType.APPLICATION_JSON).content(unsafe)).andReturn().getResponse().getStatus());
+        assertEquals(java.util.List.of(200, 409), saves.stream().sorted().toList());
+        mvc.perform(get(endpoint + "/readiness").header("Authorization", authorization))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.errors").isEmpty());
+        mvc.perform(get(endpoint).header("Authorization", authorization)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.issues[0].answer.explanation").value("Kapı sorunu"))
+                .andExpect(jsonPath("$.draft.notes").value("Saha notu"))
+                .andExpect(jsonPath("$.progress.nonconforming").value(1));
+        mvc.perform(put(endpoint + "/draft").header("Authorization", authorization).contentType(MediaType.APPLICATION_JSON)
+                .content(maintenanceDraft(2, required, "SUITABLE", ""))).andExpect(status().is(422));
+
+        String resolved = maintenanceDraft(2, required, "NONCONFORMING",
+                ",\"explanation\":\"Kapı sorunu\",\"severity\":\"CRITICAL\",\"intervention\":\"RESOLVED\","
+                        + "\"resolution\":\"Müdahale kaydı\",\"retested\":true")
+                .replace("\"operations\":", "\"assessment\":\"SUITABLE\",\"operations\":");
+        mvc.perform(put(endpoint + "/draft").header("Authorization", authorization).contentType(MediaType.APPLICATION_JSON)
+                .content(resolved)).andExpect(status().isOk());
+        assertEquals(1, sql.queryForObject("""
+                select count(*) from gorev_islem_gecmisi
+                where gorev_id = ? and islem_turu = 'BAKIM_UYGUNSUZLUK_GECMISI'
+                """, Integer.class, id));
+        assertEquals(startedAt, sql.queryForObject("select baslama_tarihi from gorevler where id = ?",
+                java.time.OffsetDateTime.class, id));
+        assertEquals("CALISILIYOR", sql.queryForObject("select mobil_durumu from gorevler where id = ?", String.class, id));
+        mvc.perform(post("/api/tasks/" + otherTask + "/maintenance").header("Authorization", authorization))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.draft.answers").isEmpty());
+    }
+
+    @Test
+    void maintenanceWithoutListCanSaveButCannotPrepareSummary() throws Exception {
+        var technician = allow(MobileRole.FIELD_PERSONNEL);
+        var authorization = bearer(login(technician, "empty-maintenance-device"));
+        long org = organizationOf(technician);
+        task(org, technician.userId(), 820, "atandi", "orta", "bakim", null);
+        long id = taskId(org, 820);
+        startMaintenance(id, authorization);
+        String endpoint = "/api/tasks/" + id + "/maintenance";
+        mvc.perform(post(endpoint).header("Authorization", authorization))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.categories").isEmpty());
+        mvc.perform(put(endpoint + "/draft").header("Authorization", authorization).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"version":0,"answers":[],"operations":[],"assessment":"SUITABLE","notes":"Taslak"}
+                        """)).andExpect(status().isOk()).andExpect(jsonPath("$.draft.notes").value("Taslak"));
+        mvc.perform(get(endpoint + "/readiness").header("Authorization", authorization))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.errors[0]")
+                    .value("Bu bakım görevine henüz kontrol listesi atanmamıştır."));
+        sql.update("update gorevler set crm_durumu = 'onay_bekliyor' where id = ?", id);
+        mvc.perform(get(endpoint).header("Authorization", authorization))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.editable").value(false));
+        mvc.perform(put(endpoint + "/draft").header("Authorization", authorization).contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"version":1,"answers":[],"operations":[]}
+                        """)).andExpect(status().isConflict());
+    }
+
+    @Test
+    void maintenanceRollsBackFormIfAnswerWriteFails() throws Exception {
+        var technician = allow(MobileRole.FIELD_PERSONNEL);
+        var authorization = bearer(login(technician, "maintenance-rollback"));
+        long org = organizationOf(technician);
+        task(org, technician.userId(), 830, "atandi", "orta", "bakim", null);
+        long id = taskId(org, 830);
+        long item = maintenanceItem(org, maintenanceList(org, id), "Zorunlu madde", false);
+        startMaintenance(id, authorization);
+        String endpoint = "/api/tasks/" + id + "/maintenance";
+        mvc.perform(post(endpoint).header("Authorization", authorization)).andExpect(status().isOk());
+        mvc.perform(put(endpoint + "/draft").header("Authorization", authorization).contentType(MediaType.APPLICATION_JSON)
+                .content(maintenanceDraft(0, item, "NOT_APPLICABLE", ""))).andExpect(status().isBadRequest());
+        sql.execute("alter table kontrol_listesi_cevaplari add constraint reject_maintenance_fixture check (false)");
+        try {
+            mvc.perform(put(endpoint + "/draft").header("Authorization", authorization).contentType(MediaType.APPLICATION_JSON)
+                    .content(maintenanceDraft(0, item, "SUITABLE", ""))).andExpect(status().isInternalServerError());
+            mvc.perform(get(endpoint).header("Authorization", authorization)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.draft.version").value(0)).andExpect(jsonPath("$.draft.answers").isEmpty());
+        } finally {
+            sql.execute("alter table kontrol_listesi_cevaplari drop constraint reject_maintenance_fixture");
+        }
+    }
+
+    private java.util.List<Integer> runConcurrently(Callable<Integer> request) throws Exception {
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            var ready = new CyclicBarrier(2);
+            Callable<Integer> coordinated = () -> {
+                ready.await(10, TimeUnit.SECONDS);
+                return request.call();
+            };
+            var first = executor.submit(coordinated);
+            var second = executor.submit(coordinated);
+            return java.util.List.of(first.get(20, TimeUnit.SECONDS), second.get(20, TimeUnit.SECONDS));
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    private void startMaintenance(long id, String authorization) throws Exception {
+        mvc.perform(post("/api/tasks/" + id + "/start").header("Authorization", authorization))
+                .andExpect(status().isOk());
+    }
+
+    private long maintenanceList(long org, long task) {
+        return sql.queryForObject("""
+                insert into kontrol_listeleri (organizasyon_id, gorev_id, baslik, liste_turu, sablon_surumu)
+                values (?, ?, 'Bakım test listesi', 'BAKIM', 1) returning id
+                """, Long.class, org, task);
+    }
+
+    private long maintenanceItem(long org, long list, String title, boolean applicable) {
+        return sql.queryForObject("""
+                insert into kontrol_listesi_maddeleri (organizasyon_id, kontrol_listesi_id, baslik, zorunlu_mu,
+                    cevap_turu, sira_no, uygulanamaz_izinli)
+                values (?, ?, ?, true, 'METIN', 1, ?) returning id
+                """, Long.class, org, list, title, applicable);
+    }
+
+    private String maintenanceDraft(long version, long item, String result, String fields) {
+        return """
+                {"version":%d,"answers":[{"itemId":%d,"result":"%s"%s}],"operations":["DOORS"],"notes":"Saha notu"}
+                """.formatted(version, item, result, fields);
+    }
+
+    @Test
+    void faultServiceReportsUnperformedRequiredSafetyCheckWithoutReopening() throws Exception {
+        var tech = allow(MobileRole.FIELD_PERSONNEL);
+        var authorization = bearer(login(tech, "fault-device"));
+        long org = organizationOf(tech);
+        long task = nativeTask(org, tech.userId(), "ariza", "FAULT");
+        long service = nativeTask(org, tech.userId(), "kontrol", "SERVICE");
+        long list = maintenanceList(org, task);
+        long item = maintenanceItem(org, list, "Son güvenlik kontrolü", false);
+        sql.update("update kontrol_listesi_maddeleri set guvenlik_kontrolu = true where id = ?", item);
+        String endpoint = "/api/tasks/" + task + "/fault-service";
+        mvc.perform(post(endpoint).header("Authorization", authorization)).andExpect(status().isConflict());
+        startMaintenance(task, authorization);
+        startMaintenance(service, authorization);
+        var started = sql.queryForObject("select baslama_tarihi from gorevler where id = ?",
+                java.time.OffsetDateTime.class, task);
+        var opens = runConcurrently(() -> mvc.perform(post(endpoint).header("Authorization", authorization))
+                .andReturn().getResponse().getStatus());
+        assertEquals(java.util.List.of(200, 200), opens.stream().sorted().toList());
+        assertEquals(1, sql.queryForObject("select count(*) from ariza_mudahale_formlari where gorev_id = ? and crm_destek_id is null", Integer.class, task));
+        mvc.perform(get(endpoint).header("Authorization", authorization)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.categories[0].items[0].safetyControl").value(true))
+                .andExpect(jsonPath("$.readiness.percent").value(0));
+        mvc.perform(post("/api/tasks/" + service + "/fault-service").header("Authorization", authorization))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.task.task.type").value("kontrol"));
+        mvc.perform(get(endpoint)).andExpect(status().isUnauthorized());
+        var other = bearer(login(allow(MobileRole.FIELD_PERSONNEL), "other-fault-device"));
+        mvc.perform(get(endpoint).header("Authorization", other)).andExpect(status().isNotFound());
+
+        String payload = """
+            {"version":0,"checks":[{"itemId":%d,"result":"NOT_PERFORMED","explanation":"Güvenli test koşulu yok"}],
+             "operations":[],"initialState":"STOPPED","entrapment":"NONE","inspection":"İlk gözlem",
+             "diagnosis":"UNKNOWN","diagnosisNotes":"İleri inceleme gerekiyor","interventionNotes":"Müdahale yapılamadı",
+             "outcome":"UNRESOLVED","recommendation":"AUTHORIZED_REVIEW","followUp":true,"followUpReason":"SAFETY_REVIEW",
+             "followUpNotes":"Yeniden kontrol","followUpPriority":"yuksek","followUpDate":"2026-12-15"}
+            """.formatted(item);
+        faultSave(endpoint, authorization, payload.replace("AUTHORIZED_REVIEW", "REOPEN")).andExpect(status().isBadRequest());
+        faultSave(endpoint, authorization, payload.replace("NOT_PERFORMED", "NOT_APPLICABLE")).andExpect(status().isBadRequest());
+        faultSave(endpoint, authorization, payload.replace("NOT_PERFORMED", "INVALID")).andExpect(status().isBadRequest());
+        faultSave(endpoint, authorization, payload.replace("Güvenli test koşulu yok", " ")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.readiness.recordedChecks").value(0))
+                .andExpect(jsonPath("$.readiness.errors").isNotEmpty());
+        faultSave(endpoint, authorization, payload).andExpect(status().isConflict());
+        faultSave(endpoint, authorization, payload.replace("\"version\":0", "\"version\":1"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.readiness.recordedChecks").value(1))
+                .andExpect(jsonPath("$.readiness.passedChecks").value(0));
+        mvc.perform(get(endpoint + "/readiness").header("Authorization", authorization))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.errors").isEmpty())
+                .andExpect(jsonPath("$.percent").value(100));
+        assertEquals(1, sql.queryForObject("select count(*) from gorev_islem_gecmisi where gorev_id = ? and islem_turu = 'SERVIS_KONTROL_GECMISI'", Integer.class, task));
+        assertEquals(started, sql.queryForObject("select baslama_tarihi from gorevler where id = ?", java.time.OffsetDateTime.class, task));
+        assertEquals("CALISILIYOR", sql.queryForObject("select mobil_durumu from gorevler where id = ?", String.class, task));
+    }
+
+    @Test
+    void serviceWithoutFaultRequiresEvaluationAndRejectsUnclassifiedReopening() throws Exception {
+        var tech = allow(MobileRole.FIELD_PERSONNEL);
+        var authorization = bearer(login(tech, "service-device"));
+        long org = organizationOf(tech);
+        task(org, tech.userId(), 12012, "atandi", "orta", "bakim", null);
+        long maintenance = taskId(org, 12012);
+        startMaintenance(maintenance, authorization);
+        mvc.perform(post("/api/tasks/" + maintenance + "/fault-service").header("Authorization", authorization))
+                .andExpect(status().isNotFound());
+
+        long service = nativeTask(org, tech.userId(), "kontrol", "SERVICE");
+        long item = maintenanceItem(org, maintenanceList(org, service), "Son kontrol", true);
+        startMaintenance(service, authorization);
+        String endpoint = "/api/tasks/" + service + "/fault-service";
+        mvc.perform(post(endpoint).header("Authorization", authorization)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.categories[0].items[0].safetyControl").isEmpty());
+        String draft = """
+            {"version":0,"checks":[{"itemId":%d,"result":"PASSED"}],"operations":[],"faultFound":false,
+             "initialState":"WORKING","entrapment":"NONE","inspection":"İncelendi",
+             "serviceEvaluation":"Arıza bulunmadı","interventionNotes":"Kontrol gerçekleştirildi",
+             "outcome":"SERVICE_COMPLETED","recommendation":"AUTHORIZED_REVIEW","followUp":false}
+            """.formatted(item);
+        faultSave(endpoint, authorization, draft.replace("AUTHORIZED_REVIEW", "REOPEN"))
+                .andExpect(status().isBadRequest());
+        faultSave(endpoint, authorization, draft).andExpect(status().isOk())
+                .andExpect(jsonPath("$.readiness.errors").isEmpty());
+        assertNull(sql.queryForObject("select guvenlik_kontrolu from kontrol_listesi_maddeleri where id = ?", Boolean.class, item));
+        assertEquals(12012L, sql.queryForObject("select crm_gorev_id from gorevler where id = ?", Long.class, maintenance));
+        sql.update("update gorevler set crm_durumu='onay_bekliyor' where id = ?", service);
+        faultSave(endpoint, authorization, draft.replace("\"version\":0", "\"version\":1")).andExpect(status().isConflict());
+    }
+
+    private ResultActions faultSave(String endpoint, String authorization, String draft) throws Exception {
+        return mvc.perform(put(endpoint + "/draft").header("Authorization", authorization)
+                .contentType(MediaType.APPLICATION_JSON).content(draft));
+    }
+
+    private long nativeTask(long org, long person, String type, String number) {
+        return sql.queryForObject("""
+            insert into gorevler (organizasyon_id, atanan_kullanici_id, gorev_no, baslik, aciklama,
+                gorev_turu, oncelik, crm_durumu, crm_version, son_senkronizasyon_tarihi)
+            values (?, ?, ?, 'Yerel test', 'Salt okunur müşteri bildirimi', ?, 'orta', 'atandi', 0, now())
+            returning id
+            """, Long.class, org, person, number, type);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ariza", "kontrol"})
+    void companyAdminCanStartAndWorkOnlyOnTheirOwnFaultServiceAssignments(String type) throws Exception {
+        var admin = allow(MobileRole.COMPANY_ADMIN);
+        long org = organizationOf(admin);
+        var technician = createUserInOrganization(org, true, true, "FIELD_PERSONNEL");
+        var external = allow(MobileRole.FIELD_PERSONNEL);
+        var adminToken = bearer(login(admin, "admin-field-device"));
+        var technicianToken = bearer(login(technician, "admin-test-technician-device"));
+        var externalToken = bearer(login(external, "admin-test-external-device"));
+        long own = nativeTask(org, admin.userId(), type, "ADMIN-OWN");
+        long sameCompany = nativeTask(org, technician.userId(), type, "TECHNICIAN-OWN");
+        long otherCompany = nativeTask(organizationOf(external), external.userId(), type, "EXTERNAL");
+        long maintenance = nativeTask(org, admin.userId(), "bakim", "ADMIN-MAINTENANCE");
+        long item = maintenanceItem(org, maintenanceList(org, own), "Son güvenlik kontrolü", false);
+        sql.update("update kontrol_listesi_maddeleri set guvenlik_kontrolu = true where id = ?", item);
+
+        mvc.perform(get("/api/tasks/field-operations").header("Authorization", adminToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(own));
+        mvc.perform(get("/api/tasks").header("Authorization", adminToken)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/tasks/field-operations").header("Authorization", technicianToken))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/tasks/field-operations/" + maintenance + "/start").header("Authorization", adminToken))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/api/tasks/" + maintenance + "/maintenance").header("Authorization", adminToken))
+                .andExpect(status().isForbidden());
+        for (long unassigned : new long[]{sameCompany, otherCompany}) {
+            mvc.perform(get("/api/tasks/field-operations/" + unassigned).header("Authorization", adminToken))
+                    .andExpect(status().isNotFound());
+            mvc.perform(post("/api/tasks/field-operations/" + unassigned + "/start").header("Authorization", adminToken))
+                    .andExpect(status().isNotFound());
+        }
+
+        mvc.perform(post("/api/tasks/field-operations/" + own + "/start").header("Authorization", adminToken))
+                .andExpect(status().isOk());
+        startMaintenance(sameCompany, technicianToken);
+        startMaintenance(otherCompany, externalToken);
+        var endpoint = "/api/tasks/" + own + "/fault-service";
+        for (long unassigned : new long[]{sameCompany, otherCompany}) {
+            var token = unassigned == sameCompany ? technicianToken : externalToken;
+            var otherEndpoint = "/api/tasks/" + unassigned + "/fault-service";
+            mvc.perform(post(otherEndpoint).header("Authorization", token)).andExpect(status().isOk());
+            mvc.perform(get(otherEndpoint).header("Authorization", adminToken)).andExpect(status().isNotFound());
+            faultSave(otherEndpoint, adminToken, "{\"version\":0,\"checks\":[],\"operations\":[]}")
+                    .andExpect(status().isNotFound());
+        }
+
+        mvc.perform(post(endpoint).header("Authorization", adminToken)).andExpect(status().isOk());
+        mvc.perform(get("/api/tasks/field-operations/" + own).header("Authorization", adminToken)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.action").value("CONTINUE"));
+        String draft = """
+            {"version":0,"checks":[{"itemId":%d,"result":"FAILED","explanation":"Kritik bulgu",
+            "severity":"CRITICAL","intervention":"REQUIRED","blocksSafeUse":true}],
+            "operations":["INSPECTION"],"initialState":"STOPPED","entrapment":"NONE","inspection":"Gözlem",
+            "faultFound":true,"serviceEvaluation":"Arıza tespit edildi",
+            "diagnosis":"UNKNOWN","diagnosisNotes":"İnceleme yapılmalı","interventionNotes":"Müdahale tamamlanamadı",
+            "outcome":"UNRESOLVED","recommendation":"KEEP_OUT","followUp":true,"followUpReason":"SAFETY_REVIEW",
+            "followUpNotes":"Takip gerekli","followUpPriority":"kritik","followUpDate":"2026-12-15"}
+            """.formatted(item);
+        faultSave(endpoint, adminToken, draft.replace("KEEP_OUT", "REOPEN")).andExpect(status().isBadRequest());
+        faultSave(endpoint, adminToken, draft).andExpect(status().isOk())
+                .andExpect(jsonPath("$.draft.checks[0].result").value("FAILED"));
+        mvc.perform(get(endpoint + "/readiness").header("Authorization", adminToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.errors").isEmpty());
+        sql.update("update gorevler set crm_durumu = 'onay_bekliyor' where id = ?", own);
+        faultSave(endpoint, adminToken, draft.replace("\"version\":0", "\"version\":1")).andExpect(status().isConflict());
+        assertEquals(admin.userId(), sql.queryForObject(
+                "select kullanici_id from ariza_mudahale_formlari where gorev_id = ?", Long.class, own));
+    }
+
     private long organizationOf(Identity identity) {
         return sql.queryForObject("select organizasyon_id from kullanicilar where id = ?", Long.class, identity.userId());
     }
@@ -618,6 +961,10 @@ class AuthenticationIntegrationTests {
                 insert into organizasyonlar (firma_adi, aktif_mi, zaman_dilimi)
                 values ('Company', ?, 'Europe/Istanbul') returning id
                 """, Long.class, organizationActive);
+        return createUserInOrganization(organization, active, mobileAllowed, role);
+    }
+
+    private Identity createUserInOrganization(long organization, boolean active, boolean mobileAllowed, String role) {
         String email = uniqueEmail();
         long user = sql.queryForObject("""
                 insert into kullanicilar (organizasyon_id, ad, soyad, eposta, parola_hash, aktif_mi, mobil_erisim_aktif_mi)

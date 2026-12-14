@@ -93,7 +93,7 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `id` | `BIGINT` | 64 bit | Hayır | `GENERATED ALWAYS AS IDENTITY` | Evet | — | uq_gor_2 | — | Yerel birincil kimlik |
 | `organizasyon_id` | `BIGINT` | 64 bit | Hayır | — | — | fk_gor_1, fk_gor_2 | uq_gor_1, uq_gor_2 | — | Yerel şirket kimliği |
-| `crm_gorev_id` | `BIGINT` | 64 bit | Hayır | — | — | — | uq_gor_1 | — | CRM görev kimliği |
+| `crm_gorev_id` | `BIGINT` | 64 bit | Evet | — | — | — | uq_gor_1 | — | CRM görev kimliği. Bağımsız yerel görevlerde boş kalır. |
 | `crm_musteri_id` | `BIGINT` | 64 bit | Evet | — | — | — | — | — | CRM müşteri kimliği |
 | `crm_asansor_id` | `BIGINT` | 64 bit | Evet | — | — | — | — | — | CRM asansör kimliği |
 | `crm_bakim_id` | `BIGINT` | 64 bit | Evet | — | — | — | — | — | Bağlı CRM bakım kaydı |
@@ -138,7 +138,9 @@
 | `organizasyon_id` | `BIGINT` | 64 bit | Hayır | — | — | fk_bak_1, fk_bak_2, fk_bak_3 | uq_bak_1 | — | Yerel şirket kimliği |
 | `gorev_id` | `BIGINT` | 64 bit | Hayır | — | — | fk_bak_3 | uq_bak_1 | — | Bakım çalışmasının görevi |
 | `kullanici_id` | `BIGINT` | 64 bit | Hayır | — | — | fk_bak_2 | — | — | Revizyonu oluşturan teknisyen |
-| `crm_bakim_id` | `BIGINT` | 64 bit | Hayır | — | — | — | — | — | Görevdeki bakım kimliğinin form açılışındaki değeri |
+| `crm_bakim_id` | `BIGINT` | 64 bit | Evet | — | — | — | — | — | V4 ile bağımsız bakımlarda boş kalabilen kaynak kimlik |
+| `taslak_kilit_surumu` | `BIGINT` | 64 bit | Hayır | `0` | — | — | — | Sıfır veya pozitif | Eşzamanlı taslak güncellemeleri için artan sürüm |
+| `mobil_taslak` | `JSONB` | değişken | Hayır | `{}` | — | — | — | JSON nesnesi | PDD-011 formunun kayıtlı taslağı |
 | `bakim_turu` | `VARCHAR(48)` | 48 karakter | Evet | — | — | — | — | — | CRM eşlemesi bekleyen bakım türü |
 | `baslangic_tarihi` | `TIMESTAMPTZ` | mikrosaniye | Evet | — | — | — | — | ck_bak_5 | Fiili bakım başlangıcı |
 | `bitis_tarihi` | `TIMESTAMPTZ` | mikrosaniye | Evet | — | — | — | — | ck_bak_5 | Fiili bakım bitişi |
@@ -160,7 +162,9 @@
 | `organizasyon_id` | `BIGINT` | 64 bit | Hayır | — | — | fk_arz_1, fk_arz_2, fk_arz_3 | uq_arz_1 | — | Yerel şirket kimliği |
 | `gorev_id` | `BIGINT` | 64 bit | Hayır | — | — | fk_arz_3 | uq_arz_1 | — | Müdahalenin görevi |
 | `kullanici_id` | `BIGINT` | 64 bit | Hayır | — | — | fk_arz_2 | — | — | Revizyonu oluşturan teknisyen |
-| `crm_destek_id` | `BIGINT` | 64 bit | Hayır | — | — | — | — | — | Görevdeki destek kimliğinin form açılışındaki değeri |
+| `crm_destek_id` | `BIGINT` | 64 bit | Evet | — | — | — | — | — | Kaynak destek kimliği. Bağımsız yerel formlarda boş kalır. |
+| `taslak_kilit_surumu` | `BIGINT` | 64 bit | Hayır | `0` | — | — | — | Sıfır veya pozitif | Eşzamanlı taslak güncellemeleri için artan sürüm |
+| `mobil_taslak` | `JSONB` | değişken | Hayır | `{}` | — | — | — | JSON nesnesi | Kaydedilmiş arıza ve servis taslağı |
 | `ariza_tanimi` | `TEXT` | değişken | Evet | — | — | — | — | — | Müdahaleye konu arıza |
 | `ariza_nedeni` | `TEXT` | değişken | Evet | — | — | — | — | — | Saha personelinin tespit ettiği neden |
 | `yapilan_mudahale` | `TEXT` | değişken | Evet | — | — | — | — | — | Uygulanan müdahale |
@@ -198,6 +202,8 @@
 | `baslik` | `VARCHAR(240)` | 240 karakter | Hayır | — | — | — | — | — | Maddenin görüntülenen adı |
 | `aciklama` | `TEXT` | değişken | Evet | — | — | — | — | — | Maddeye ilişkin talimat |
 | `zorunlu_mu` | `BOOLEAN` | — | Hayır | `false` | — | — | — | — | Gönderim öncesi yanıt zorunluluğu |
+| `uygulanamaz_izinli` | `BOOLEAN` | — | Hayır | `false` | — | — | — | — | Maddenin Uygulanamaz sonucunu kabul etmesi |
+| `guvenlik_kontrolu` | `BOOLEAN` | — | Evet | — | — | — | — | — | true güvenlik kontrolü, false güvenlik dışı kontrol, NULL sınıflandırılmamış madde |
 | `cevap_turu` | `VARCHAR(12)` | 12 karakter | Hayır | — | — | — | — | ck_km_2 | Cevap doğrulamasında kullanılan tür |
 | `sira_no` | `INTEGER` | 32 bit | Hayır | — | — | — | uq_km_1 | ck_km_1 | Liste içindeki sıra |
 
@@ -210,6 +216,7 @@
 | `kontrol_maddesi_id` | `BIGINT` | 64 bit | Hayır | — | — | fk_kc_1 | uq_kc_1 | — | Yanıtlanan madde |
 | `kullanici_id` | `BIGINT` | 64 bit | Hayır | — | — | fk_kc_3 | — | — | Yanıtı veren son yetkili kişi |
 | `cevap` | `JSONB` | değişken | Hayır | — | — | — | — | ck_kc_1 | Madde türüne uygun JSON skaler değer |
+| `bakim_ayrintilari` | `JSONB` | değişken | Hayır | `{}` | — | — | — | JSON nesnesi | PDD-011 uygunsuzluk, müdahale ve yeniden kontrol ayrıntıları |
 | `aciklama` | `TEXT` | değişken | Evet | — | — | — | — | — | Yanıt açıklaması |
 | `tamamlanma_tarihi` | `TIMESTAMPTZ` | mikrosaniye | Hayır | — | — | — | — | — | Geçerli yanıtın kaydedildiği an |
 | `guncellenme_tarihi` | `TIMESTAMPTZ` | mikrosaniye | Hayır | `CURRENT_TIMESTAMP` | — | — | — | — | Yanıtın son değişikliği |

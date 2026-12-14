@@ -8,10 +8,12 @@ class SessionVerificationScreen extends StatelessWidget {
     super.key,
     required this.auth,
     required this.role,
+    this.onFieldOperations,
   });
 
   final AuthProvider auth;
   final MobileRole role;
+  final VoidCallback? onFieldOperations;
 
   @override
   Widget build(BuildContext context) => PopScope(
@@ -32,6 +34,13 @@ class SessionVerificationScreen extends StatelessWidget {
                 MobileRole.fieldPersonnel => 'FIELD_PERSONNEL',
               }),
               if (auth.failure case final failure?) Text(failure.message),
+              if (role == MobileRole.companyAdmin &&
+                  auth.profile?.role == role &&
+                  onFieldOperations != null)
+                OutlinedButton(
+                  onPressed: auth.busy ? null : onFieldOperations,
+                  child: const Text('Atanmış arıza ve servis görevlerim'),
+                ),
               FilledButton(
                 onPressed: auth.busy
                     ? null

@@ -28,6 +28,29 @@ public class TaskController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(tasks.list(query));
     }
 
+    @GetMapping("/field-operations")
+    public ResponseEntity<TaskPage> assignedFaultOperations(@RequestParam(defaultValue = "0") int page) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(tasks.assignedFaultOperations(page));
+    }
+
+    @GetMapping("/field-operations/{taskId}")
+    public ResponseEntity<TaskDetail> assignedFaultDetail(@PathVariable long taskId) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(tasks.assignedFaultDetail(taskId));
+    }
+
+    @PostMapping("/field-operations/{taskId}/start")
+    public ResponseEntity<TaskDetail> startAssignedFault(@PathVariable long taskId,
+            @RequestBody(required = false) JsonNode body) {
+        if (body != null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(tasks.startAssignedFault(taskId));
+    }
+
+    @GetMapping("/field-operations/{taskId}/history")
+    public ResponseEntity<TaskDetail.HistoryPage> assignedFaultHistory(@PathVariable long taskId,
+            @RequestParam(defaultValue = "0") int page) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(tasks.assignedFaultHistory(taskId, page));
+    }
+
     @GetMapping("/customers")
     public ResponseEntity<List<Long>> customers(@RequestParam(defaultValue = "") String search) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(tasks.customers(search));

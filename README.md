@@ -93,3 +93,11 @@ Görevler sekmesi saha personelinin kendi atamalarını mobil backend üzerinden
 ## Görev Detayı
 
 Saha personeli ana sayfa veya görev listesinden kendi görevini açar. Atanmış görev backend onayıyla başlatılır. Başlangıç zamanı ve işlem geçmişi birlikte kaydedilir. [PDD-010](docs/prompts/010-task-detail-and-task-start.md) · [API sözleşmesi](docs/modules/tasks/10-task-detail-api-contract.md) · [Manuel doğrulama](docs/modules/tasks/14-task-detail-manual-verification-checklist.md)
+
+## Bakım İşlemi
+
+Saha personeli aktif bakım görevinin kontrol listesini doldurur, uygunsuzlukları ve yapılan işlemleri taslak olarak kaydeder. Yerel geliştirmede **PDD-011-TEST** görevi iki örnek kategori içerir. [PDD-011](docs/prompts/011-maintenance-operation.md) · [Kullanıcı kararları](docs/prompts/011-A-maintenance-business-rule-decisions.md) · [API sözleşmesi](docs/modules/maintenance/04-maintenance-api-contract.md) · [Manuel doğrulama](docs/modules/maintenance/06-maintenance-test-results.md)
+
+## Arıza ve Servis İşlemi
+
+Saha personeli arıza ve servis kontrolü görevlerinde ilk inceleme, teşhis veya servis değerlendirmesi, müdahale, son kontroller ve takip bilgilerini taslak olarak kaydeder. Yerel doğrulama kodları **PDD-012-TEST** ve **PDD-012-SERVICE-TEST**. [PDD-012 modülü](docs/modules/fault-service/01-fault-service-overview.md) · [Test sonuçları](docs/modules/fault-service/06-fault-service-test-results.md)

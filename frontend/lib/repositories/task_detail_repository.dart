@@ -1,6 +1,10 @@
 import '../models/task_detail.dart';
 import '../services/task_api.dart';
 import 'auth_repository.dart';
+import 'fault_service_repository.dart';
+import '../models/fault_service_operation.dart';
+import 'maintenance_repository.dart';
+import '../models/maintenance_operation.dart';
 
 abstract interface class TaskDetailRepository {
   Future<TaskDetail> detail(int id);
@@ -8,20 +12,68 @@ abstract interface class TaskDetailRepository {
   Future<TaskHistoryPage> history(int id, int page);
 }
 
-class MobileTaskDetailRepository implements TaskDetailRepository {
-  const MobileTaskDetailRepository(this._api, this._auth);
+class MobileTaskDetailRepository
+    implements
+        TaskDetailRepository,
+        MaintenanceRepository,
+        FaultServiceRepository {
+  const MobileTaskDetailRepository(
+    this._api,
+    this._auth, {
+    this.adminFieldOperations = false,
+  });
+  final bool adminFieldOperations;
   final TaskApi _api;
   final MobileAuthRepository _auth;
 
   @override
-  Future<TaskDetail> detail(int id) =>
-      _auth.authorized((bearer) => _api.detail(bearer, id));
+  Future<MaintenanceOperation> openMaintenance(int id) =>
+      _auth.authorized((bearer) => _api.maintenance(bearer, id));
 
   @override
-  Future<TaskDetail> start(int id) =>
-      _auth.authorized((bearer) => _api.start(bearer, id));
+  Future<MaintenanceOperation> saveMaintenance(
+    int id,
+    Map<String, Object> draft,
+  ) => _auth.authorized((bearer) => _api.maintenance(bearer, id, draft: draft));
 
   @override
-  Future<TaskHistoryPage> history(int id, int page) =>
-      _auth.authorized((bearer) => _api.history(bearer, id, page));
+  Future<List<String>> maintenanceReadiness(int id) =>
+      _auth.authorized((bearer) => _api.maintenanceReadiness(bearer, id));
+
+  @override
+  Future<FaultServiceOperation> openFaultService(int id) =>
+      _auth.authorized((bearer) => _api.faultService(bearer, id));
+
+  @override
+  Future<FaultServiceOperation> saveFaultService(
+    int id,
+    Map<String, Object?> draft,
+  ) =>
+      _auth.authorized((bearer) => _api.faultService(bearer, id, draft: draft));
+
+  @override
+  Future<List<String>> faultServiceReadiness(int id) =>
+      _auth.authorized((bearer) => _api.faultServiceReadiness(bearer, id));
+
+  @override
+  Future<TaskDetail> detail(int id) => _auth.authorized(
+    (bearer) =>
+        _api.detail(bearer, id, adminFieldOperations: adminFieldOperations),
+  );
+
+  @override
+  Future<TaskDetail> start(int id) => _auth.authorized(
+    (bearer) =>
+        _api.start(bearer, id, adminFieldOperations: adminFieldOperations),
+  );
+
+  @override
+  Future<TaskHistoryPage> history(int id, int page) => _auth.authorized(
+    (bearer) => _api.history(
+      bearer,
+      id,
+      page,
+      adminFieldOperations: adminFieldOperations,
+    ),
+  );
 }

@@ -1,0 +1,228 @@
+import 'package:flutter/foundation.dart';
+
+import '../core/errors/auth_failure.dart';
+import '../models/maintenance_operation.dart';
+import '../repositories/maintenance_repository.dart';
+
+class MaintenanceProvider extends ChangeNotifier {
+  MaintenanceProvider(this.id, this.repository);
+
+  final int id;
+  final MaintenanceRepository repository;
+  MaintenanceOperation? data;
+  var fields = <String, dynamic>{};
+  var answers = <int, Map<String, dynamic>>{};
+  var loading = false;
+  var saving = false;
+  var dirty = false;
+  var _disposed = false;
+  String? error;
+  bool sessionExpired = false;
+  Iterable<MaintenanceItem> get items =>
+      data?.categories.expand((category) => category.items) ?? [];
+
+  String? result(int id) => answers[id]?['result'] as String?;
+
+  bool canChangeResult(int id) {
+    final current = answers[id];
+    if (current == null || current['result'] != 'NONCONFORMING') return true;
+    final saved =
+        (data?.draft['answers'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+    return !saved.any(
+      (answer) =>
+          answer['itemId'] == id &&
+          answer['result'] == 'NONCONFORMING' &&
+          !resolved(answer),
+    );
+  }
+
+  Future<void> load() async {
+    if (loading || saving || dirty) return;
+    loading = true;
+    error = null;
+    notifyListeners();
+    try {
+      final operation = await repository.openMaintenance(id);
+      if (!_disposed) _use(operation);
+    } catch (failure) {
+      _error(failure, 'Bakım formu yüklenemedi.');
+    } finally {
+      loading = false;
+      _notify();
+    }
+  }
+
+  Future<bool> save() async {
+    if (saving || data?.editable != true) return false;
+    saving = true;
+    error = null;
+    notifyListeners();
+    try {
+      final operation = await repository.saveMaintenance(id, {
+        for (final entry in fields.entries)
+          if (entry.key != 'answers' && entry.value != null)
+            entry.key: entry.value as Object,
+        'answers': [
+          for (final item in items)
+            if (answers.containsKey(item.id)) answers[item.id],
+        ],
+      });
+      if (_disposed) return false;
+      _use(operation);
+      return true;
+    } catch (failure) {
+      _error(failure, 'Kaydetme başarısız oldu.');
+      return false;
+    } finally {
+      saving = false;
+      _notify();
+    }
+  }
+
+  Future<List<String>?> verify() async {
+    if (dirty && !await save()) return null;
+    if (_disposed) return null;
+    try {
+      return await repository.maintenanceReadiness(id);
+    } catch (failure) {
+      _error(failure, 'İşlem özeti için doğrulama yapılamadı.');
+      _notify();
+      return null;
+    }
+  }
+
+  void _use(MaintenanceOperation operation) {
+    data = operation;
+    fields = Map.of(operation.draft);
+    answers = {
+      for (final answer
+          in (fields['answers'] as List).cast<Map<String, dynamic>>())
+        answer['itemId'] as int: Map.of(answer),
+    };
+    dirty = false;
+  }
+
+  void setField(String key, Object? value) {
+    if (saving || data?.editable != true) return;
+    fields[key] = value;
+    _edited();
+  }
+
+  void setAnswer(int id, String key, Object? value) {
+    if (saving || data?.editable != true) return;
+    final previous = answers[id];
+    final answer = key == 'result' && previous?[key] != value
+        ? <String, dynamic>{'itemId': id}
+        : (previous ?? <String, dynamic>{'itemId': id});
+    answer[key] = value;
+    answers[id] = answer;
+    _edited();
+  }
+
+  void _edited() {
+    dirty = true;
+    error = null;
+    if (fields['assessment'] != null &&
+        !allowedAssessments.contains(fields['assessment'])) {
+      fields['assessment'] = null;
+    }
+    _notify();
+  }
+
+  bool counted(MaintenanceItem item) {
+    final answer = answers[item.id];
+    return answer != null &&
+        (answer['result'] != 'NOT_APPLICABLE' ||
+            item.allowsNotApplicable &&
+                (!item.required || _hasText(answer['explanation'])));
+  }
+
+  static bool _hasText(Object? value) =>
+      value is String && value.trim().isNotEmpty;
+
+  static bool resolved(Map<String, dynamic> answer) =>
+      answer['intervention'] == 'RESOLVED' &&
+      (answer['severity'] != 'CRITICAL' ||
+          _hasText(answer['resolution']) && answer['retested'] == true);
+
+  Set<String> get allowedAssessments {
+    var pending = false;
+    for (final item in items) {
+      final answer = answers[item.id];
+      if (answer == null ||
+          answer['result'] != 'NONCONFORMING' ||
+          resolved(answer)) {
+        continue;
+      }
+      if (answer['severity'] == 'CRITICAL' ||
+          answer['blocksSafeUse'] != false) {
+        return {'UNSAFE'};
+      }
+      pending = true;
+    }
+    return {if (!pending) 'SUITABLE', 'FOLLOW_UP', 'UNSAFE'};
+  }
+
+  List<String> get readinessIssues {
+    final issues = <String>[];
+    if (items.isEmpty) {
+      issues.add('Bu bakım görevine henüz kontrol listesi atanmamıştır.');
+    }
+    for (final item in items) {
+      final answer = answers[item.id];
+      if (item.required && !counted(item)) {
+        issues.add(
+          answer == null
+              ? '${item.title} değerlendirilmeli.'
+              : '${item.title} için uygulanamaz gerekçesi girilmeli.',
+        );
+      }
+      if (answer == null || answer['result'] != 'NONCONFORMING') continue;
+      if (!_hasText(answer['explanation']) ||
+          answer['severity'] == null ||
+          answer['intervention'] == null ||
+          answer['intervention'] == 'RESOLVED' && !resolved(answer) ||
+          answer['intervention'] != 'RESOLVED' &&
+              answer['severity'] != 'CRITICAL' &&
+              answer['blocksSafeUse'] == null) {
+        issues.add('${item.title} için uygunsuzluk bilgileri tamamlanmalı.');
+      }
+    }
+    if (!allowedAssessments.contains(fields['assessment'])) {
+      issues.add('Genel bakım değerlendirmesi seçilmeli.');
+    }
+    if (fields['followUp'] == true &&
+        (!_hasText(fields['followUpNotes']) ||
+            fields['followUpPriority'] == null ||
+            fields['followUpDate'] == null)) {
+      issues.add('Ek müdahale açıklaması, önceliği ve tarihi girilmeli.');
+    }
+    return issues;
+  }
+
+  bool get canVerify => readinessIssues.isEmpty;
+
+  void _error(Object failure, String fallback) {
+    if (_disposed) return;
+    sessionExpired = failure == AuthFailure.invalidCredentials;
+    error = switch (failure) {
+      AuthFailure.conflict =>
+        'Bakım kaydı veya görev durumu değişti. Düzenlemelerinizi kontrol edin.',
+      AuthFailure.forbidden ||
+      AuthFailure.notFound ||
+      AuthFailure.connection ||
+      AuthFailure.timeout => (failure as AuthFailure).message,
+      _ => fallback,
+    };
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}

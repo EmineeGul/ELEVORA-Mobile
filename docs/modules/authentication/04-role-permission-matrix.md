@@ -6,7 +6,9 @@
 | Şirket yönetimi | `COMPANY_MANAGEMENT`, kendi şirketi | Kapalı | Merkezi yetki mevcut. İş uçları sonraki PDD'lerde. |
 | Saha işlemleri | `FIELD_WORK`, kendi şirketindeki atamaları | `FIELD_WORK`, kendi şirketindeki atamaları | Merkezi yetki mevcut. Atama kontrolü sonraki PDD'lerde. |
 | Görev oluşturma / atama | Kendi şirketinde, kendisi dahil | Kapalı | Planlandı |
-| Bakım / arıza, liste, not, fotoğraf ve imza | Kendi atamasında | Kendi atamasında | Planlandı |
+| Bakım İşlemi | PDD-011 erişimi bulunmuyor | Kendi atamasında | PDD-011 |
+| Arıza ve Servis İşlemi | Kendi şirketinde kendisine atanmış arıza ve servis kontrolü | Kendi şirketinde kendisine atanmış arıza ve servis kontrolü | PDD-012 ve PDD-012-B |
+| Ayrıntılı fotoğraf yükleme ve imza | Planlandı | Planlandı | Sonraki modüller |
 | Görev onayı / düzeltmeye gönderme | Kendi şirketinde, kendi işi için kural açık | Kapalı | Planlandı |
 | Personel / şirket raporu | Kendi şirketinde | Kapalı | Planlandı |
 | Bildirimler | Yetkili şirket olayları ve kendi olayları | Kendi atama ve işlem olayları | Planlandı |

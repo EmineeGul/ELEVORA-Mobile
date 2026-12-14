@@ -1,0 +1,238 @@
+import 'dart:async';
+
+import 'package:elevora_mobile/core/errors/auth_failure.dart';
+import 'package:elevora_mobile/models/maintenance_operation.dart';
+import 'package:elevora_mobile/providers/maintenance_provider.dart';
+import 'package:elevora_mobile/repositories/maintenance_repository.dart';
+import 'package:elevora_mobile/screens/tasks/maintenance_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _requiredItem = 20;
+
+class _Repository implements MaintenanceRepository {
+  _Repository({this.empty = false});
+  final bool empty;
+  final pending = Completer<MaintenanceOperation>();
+  int? openedTask;
+  bool failSave = false;
+
+  MaintenanceOperation operation({Map<String, dynamic>? saved}) =>
+      MaintenanceOperation.fromJson({
+        'task': {
+          'task': {
+            'id': 4,
+            'title': 'Periyodik bakım',
+            'number': 'PDD-011-TEST',
+            'type': 'bakim',
+            'status': 'devam_ediyor',
+            'priority': 'orta',
+            'overdue': false,
+          },
+          'planning': {'startedAt': '2026-12-14T09:00:00'},
+          'checklist': [],
+          'history': {'items': [], 'hasNext': false, 'page': 0},
+          'action': 'CONTINUE',
+          'unread': 0,
+        },
+        'startedAt': '2026-12-14T06:00:00Z',
+        'editable': true,
+        'draft':
+            saved ??
+            {'version': 0, 'answers': [], 'operations': [], 'followUp': false},
+        'categories': [
+          if (!empty)
+            {
+              'id': 2,
+              'title': 'Mekanik kontroller',
+              'items': [
+                {
+                  'id': _requiredItem,
+                  'title': 'Kapı kontrolü',
+                  'required': true,
+                  'allowsNotApplicable': true,
+                },
+              ],
+            },
+        ],
+        'photos': [],
+        'materials': [],
+      });
+
+  @override
+  Future<MaintenanceOperation> openMaintenance(int id) async {
+    openedTask = id;
+    return pending.future;
+  }
+
+  @override
+  Future<MaintenanceOperation> saveMaintenance(
+    int id,
+    Map<String, Object> draft,
+  ) async {
+    if (failSave) throw AuthFailure.connection;
+    return operation(saved: {...draft, 'version': 1});
+  }
+
+  @override
+  Future<List<String>> maintenanceReadiness(int id) async => [];
+}
+
+void main() {
+  test(
+    'valid exemption, critical resolution, save retry and rehydration',
+    () async {
+      final repository = _Repository();
+      final form = MaintenanceProvider(4, repository);
+      addTearDown(form.dispose);
+      repository.pending.complete(repository.operation());
+      await form.load();
+      expect(form.loading, isFalse);
+      form.setAnswer(_requiredItem, 'result', 'NOT_APPLICABLE');
+      expect(form.counted(form.items.single), isFalse);
+      form.setAnswer(_requiredItem, 'explanation', 'Bu ekipmanda özellik yok.');
+      form.setField('assessment', 'SUITABLE');
+      expect(form.canVerify, isTrue);
+
+      form.setAnswer(_requiredItem, 'result', 'NONCONFORMING');
+      expect(form.fields['assessment'], isNull);
+      form.setAnswer(_requiredItem, 'severity', 'CRITICAL');
+      form.setAnswer(_requiredItem, 'explanation', 'Saha bulgusu');
+      form.setAnswer(_requiredItem, 'intervention', 'TEMPORARY');
+      expect(form.allowedAssessments, {'UNSAFE'});
+      form.setAnswer(_requiredItem, 'intervention', 'RESOLVED');
+      form.setAnswer(_requiredItem, 'resolution', 'Yapılan müdahale');
+      form.setAnswer(_requiredItem, 'retested', true);
+      expect(form.allowedAssessments, contains('SUITABLE'));
+      form.setField('assessment', 'SUITABLE');
+      expect(form.canVerify, isTrue);
+
+      repository.failSave = true;
+      expect(await form.save(), isFalse);
+      expect(form.error, AuthFailure.connection.message);
+      expect(form.dirty, isTrue);
+      repository.failSave = false;
+      expect(await form.save(), isTrue);
+      expect(form.answers[_requiredItem]?['resolution'], 'Yapılan müdahale');
+      expect(form.fields['version'], 1);
+      expect(form.dirty, isFalse);
+    },
+  );
+
+  testWidgets('unassigned list, loading, selected tab and save before exit', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 640));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repository = _Repository(empty: true);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => MaintenanceScreen(
+                    taskId: 4,
+                    repository: repository,
+                    unread: 0,
+                  ),
+                ),
+              ),
+              child: const Text('Aç'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Aç'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    repository.pending.complete(repository.operation());
+    await tester.pumpAndSettle();
+    expect(repository.openedTask, 4);
+    expect(find.text('Görevler'), findsOneWidget);
+    expect(
+      find.text('Bu bakım görevine henüz kontrol listesi atanmamıştır.'),
+      findsOneWidget,
+    );
+    final summary = find.widgetWithText(FilledButton, 'İşlem Özetine Geç');
+    expect(tester.widget<FilledButton>(summary).onPressed, isNull);
+    final notes = find.widgetWithText(TextFormField, 'Açıklamalar');
+    await tester.ensureVisible(notes);
+    await tester.enterText(notes, 'Taslak notu');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Kaydedilmemiş Değişiklikler'), findsOneWidget);
+    repository.failSave = true;
+    await tester.tap(find.text('Kaydet ve Çık'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bakım İşlemi'), findsOneWidget);
+    repository.failSave = false;
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Kaydet ve Çık'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aç'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('category, result inputs and issue summary update on the form', (
+    tester,
+  ) async {
+    final repository = _Repository();
+    repository.pending.complete(repository.operation());
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MaintenanceScreen(taskId: 4, repository: repository, unread: 0),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final category = find.text('Mekanik kontroller');
+    await tester.ensureVisible(category);
+    await tester.tap(category);
+    await tester.pumpAndSettle();
+    final result = find.byType(DropdownButton<String>).first;
+    await tester.ensureVisible(result);
+    await tester.tap(result);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Uygulanamaz').last);
+    await tester.pumpAndSettle();
+    final reason = find.widgetWithText(
+      TextFormField,
+      'Uygulanamaz gerekçesi • Zorunlu',
+    );
+    expect(reason, findsOneWidget);
+    await tester.ensureVisible(reason);
+    await tester.enterText(reason, 'Özellik bulunmuyor');
+    await tester.pump();
+    expect(find.text('1/1'), findsOneWidget);
+    await tester.ensureVisible(result);
+    await tester.tap(result);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Uygunsuz').last);
+    await tester.pumpAndSettle();
+    final issue = find.widgetWithText(TextFormField, 'Tespit edilen sorun');
+    await tester.ensureVisible(issue);
+    await tester.enterText(issue, 'Kapı sorunu');
+    await tester.pump();
+    expect(find.textContaining('Kapı sorunu ·'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('backend load error is shown', (tester) async {
+    final repository = _Repository();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MaintenanceScreen(taskId: 4, repository: repository, unread: 0),
+      ),
+    );
+    repository.pending.completeError(AuthFailure.forbidden);
+    await tester.pumpAndSettle();
+    expect(find.text(AuthFailure.forbidden.message), findsOneWidget);
+    expect(find.text('Tekrar Dene'), findsOneWidget);
+  });
+}

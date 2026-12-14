@@ -15,6 +15,10 @@ import '../../widgets/app_shell.dart';
 import 'dashboard_screen.dart';
 import '../tasks/task_list_screen.dart';
 import '../tasks/task_detail_screen.dart';
+import '../tasks/maintenance_screen.dart';
+import '../tasks/fault_service_screen.dart';
+import '../../repositories/fault_service_repository.dart';
+import '../../repositories/maintenance_repository.dart';
 
 class FieldPersonnelScreen extends StatefulWidget {
   const FieldPersonnelScreen({
@@ -147,7 +151,81 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
     if (_tasksOpened) _tasks.reloadAfterMutation();
   }
 
+  Future<void> _openMaintenance(TaskDetail detail) async {
+    final repository = widget.taskDetailRepository;
+    if (repository is! MaintenanceRepository) return;
+    final destination = await Navigator.of(context).push<Object>(
+      MaterialPageRoute<Object>(
+        settings: RouteSettings(
+          name: 'Bakım İşlemi',
+          arguments: detail.item.task.id,
+        ),
+        builder: (_) => MaintenanceScreen(
+          taskId: detail.item.task.id,
+          repository: repository as MaintenanceRepository,
+          unread: detail.unread,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (destination == 'sessionExpired') {
+      await _endSession();
+      return;
+    }
+    _detail?.load();
+    _taskChanged();
+    if (destination is AppTab) _select(destination);
+    if (destination == 'notifications') _openPending('Bildirimler');
+  }
+
+  Future<void> _openFaultService(TaskDetail detail) async {
+    final repository = widget.taskDetailRepository;
+    if (repository is! FaultServiceRepository) return;
+    final destination = await Navigator.of(context).push<Object>(
+      MaterialPageRoute<Object>(
+        builder: (_) => FaultServiceScreen(
+          taskId: detail.item.task.id,
+          repository: repository as FaultServiceRepository,
+          unread: detail.unread,
+          service: detail.item.task.type == 'kontrol',
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (destination == 'sessionExpired') {
+      await _endSession();
+      return;
+    }
+    _detail?.load();
+    _taskChanged();
+    if (destination is AppTab) _select(destination);
+    if (destination == 'notifications') _openPending('Bildirimler');
+  }
+
+  void _operationStarted(TaskDetail detail) {
+    switch (detail.item.task.type) {
+      case 'bakim':
+        _openMaintenance(detail);
+      case 'ariza':
+      case 'kontrol':
+        _openFaultService(detail);
+    }
+  }
+
   void _taskAction(TaskDetail detail) {
+    if (const {'ariza', 'kontrol'}.contains(detail.item.task.type) &&
+        (detail.action == TaskAction.resume ||
+            detail.action == TaskAction.intervention) &&
+        widget.taskDetailRepository is FaultServiceRepository) {
+      _openFaultService(detail);
+      return;
+    }
+    if (detail.item.task.type == 'bakim' &&
+        detail.action == TaskAction.resume &&
+        widget.taskDetailRepository is MaintenanceRepository) {
+      _openMaintenance(detail);
+      return;
+    }
     final title = switch (detail.action) {
       TaskAction.resume ||
       TaskAction.intervention ||
@@ -206,6 +284,7 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
                   key: ValueKey(_detail!.id),
                   provider: _detail!,
                   onAction: _taskAction,
+                  onStarted: _operationStarted,
                   onReference: (title, id) => _openPending(title, taskId: id),
                 ),
           pages: [

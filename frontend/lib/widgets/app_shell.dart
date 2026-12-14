@@ -20,7 +20,9 @@ class ElevoraAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.unread,
     required this.onNotifications,
     this.onBack,
+    this.title = 'Görev Detayı',
   });
+  final String title;
   final int unread;
   final VoidCallback onNotifications;
   final VoidCallback? onBack;
@@ -39,7 +41,7 @@ class ElevoraAppBar extends StatelessWidget implements PreferredSizeWidget {
     backgroundColor: AppColors.white,
     surfaceTintColor: AppColors.white,
     title: onBack != null
-        ? const Text('Görev Detayı')
+        ? Text(title)
         : Row(
             children: [
               Image.asset(

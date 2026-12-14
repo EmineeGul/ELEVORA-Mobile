@@ -35,3 +35,11 @@ Flyway geçmişinde `installed_rank=1`, `version=1`, `script=V1__initial_mobile_
 Veri yazan testlerin transaction’ı geri alındı. Sonrasında testte kullanılan dört tabloda satır sayısı 0 olarak doğrulandı. Spring Boot 4.0.10, Flyway 11.14.1 ve PostgreSQL JDBC 42.7.14 birlikte çalıştı. İlk Maven denemesinde yerel önbellek erişimi ve ağ erişimi sorunları görüldü. Mevcut Maven önbelleği açıkça belirtilerek `verify` çevrimdışı tamamlandı.
 
 PDD-004 kurulum ve doğrulaması tamamlandı. Kimlik, form ve onay modeli, entegrasyon, bildirim, çevrimdışı çalışma ve saklama dahil önceki tasarım kararları kendi listesinde açık kalır. [Açık tasarım kararları](10-open-design-decisions.md)
+
+## V4 Bakım İşlemi
+
+V4, formun CRM bakım kimliğini nullable yaptı. Form taslak verisi ve yazma sürümü, madde bazında Uygulanamaz izni ve cevap ayrıntısı alanları eklendi. V1–V3 dosyaları ve mevcut anahtarlar korundu. V1–V4 yeni bir izole PostgreSQL 17 kümesinde entegrasyon testlerinde çalıştı. Yerel `elevora_mobile_db` Flyway geçmişinde sürüm 4 için `success=true` doğrulandı. Yerel test görevi ayrı betikle eklendi. [Bakım veritabanı eşlemesi](../modules/maintenance/05-maintenance-database-mapping.md)
+
+## V5 Arıza ve Servis İşlemi
+
+V5, yerel görev ve arıza formuna boş CRM kimliği izni, arıza taslak sütunları ve üç durumlu güvenlik sınıflandırması ekledi. V1–V5 izole PostgreSQL 17 üzerinde doğrulandı. Yerel `elevora_mobile_db` Flyway geçmişinde sürüm 5 başarıyla uygulandı. İki örnek görev aynı betik ikinci kez çalıştırıldığında çoğalmadı. [Arıza ve servis veritabanı eşlemesi](../modules/fault-service/05-fault-service-database-mapping.md)

@@ -131,7 +131,7 @@ erDiagram
     gorevler {
         bigint id PK
         bigint organizasyon_id FK
-        bigint crm_gorev_id
+        bigint crm_gorev_id "nullable (V5)"
         bigint crm_musteri_id
         bigint crm_asansor_id
         bigint crm_bakim_id
@@ -170,7 +170,9 @@ erDiagram
         bigint organizasyon_id FK
         bigint gorev_id FK
         bigint kullanici_id FK
-        bigint crm_bakim_id
+        bigint crm_bakim_id "nullable (V4)"
+        bigint taslak_kilit_surumu
+        jsonb mobil_taslak
         varchar bakim_turu
         timestamptz baslangic_tarihi
         timestamptz bitis_tarihi
@@ -189,7 +191,9 @@ erDiagram
         bigint organizasyon_id FK
         bigint gorev_id FK
         bigint kullanici_id FK
-        bigint crm_destek_id
+        bigint crm_destek_id "nullable (V5)"
+        bigint taslak_kilit_surumu
+        jsonb mobil_taslak
         text ariza_tanimi
         text ariza_nedeni
         text yapilan_mudahale
@@ -221,6 +225,8 @@ erDiagram
         varchar baslik
         text aciklama
         boolean zorunlu_mu
+        boolean uygulanamaz_izinli
+        boolean guvenlik_kontrolu "true, false veya NULL"
         varchar cevap_turu
         integer sira_no
     }
@@ -230,6 +236,7 @@ erDiagram
         bigint kontrol_maddesi_id FK
         bigint kullanici_id FK
         jsonb cevap
+        jsonb bakim_ayrintilari
         text aciklama
         timestamptz tamamlanma_tarihi
         timestamptz guncellenme_tarihi

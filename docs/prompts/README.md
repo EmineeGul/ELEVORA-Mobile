@@ -20,6 +20,11 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-008 | Ana Sayfa ve Sabit Alt Navigasyon | — | Saha personeli ana sayfası ve ortak navigasyon | Uygulama ve otomatik testler tamamlandı, manuel kabul bekliyor | [008-dashboard-and-bottom-navigation.md](008-dashboard-and-bottom-navigation.md) |
 | PDD-009 | Görevlerim Ekranı ve Görev Listeleme | — | Saha personeli görev listesi | Manuel kabul bekliyor | [009-task-list-and-filtering.md](009-task-list-and-filtering.md) |
 | PDD-010 | Görev Detayı ve Görev Başlatma | — | Saha personeli görev ayrıntısı ve başlatma | Manuel kabul bekliyor | [010-task-detail-and-task-start.md](010-task-detail-and-task-start.md) |
+| PDD-011 | Bakım İşlemi Ekranı ve Bakım Yönetimi Modülünün Geliştirilmesi | — | Bakım işlemi | Manuel kabul bekliyor | [011-maintenance-operation.md](011-maintenance-operation.md) |
+| PDD-011-A | Bakım İş Kuralları Kararları | A | Bakım işlemi | Onaylandı | [011-A-maintenance-business-rule-decisions.md](011-A-maintenance-business-rule-decisions.md) |
+| PDD-012 | Arıza ve Servis İşlemi Modülünün Geliştirilmesi | — | Arıza ve servis işlemi | Saha ve yönetici akışları doğrulandı, manuel kabul bekliyor | [012-fault-and-service-operation.md](012-fault-and-service-operation.md) |
+| PDD-012-A | Arıza ve Servis İş Kuralları ve Teknik Karar Onayları | A | Arıza ve servis işlemi | Onaylandı | [012-A-fault-service-business-rule-decisions.md](012-A-fault-service-business-rule-decisions.md) |
+| PDD-012-B | Şirket Yöneticisi Saha İşlemi Yetkilendirmesi | B | Arıza ve servis işlemi | Otomatik doğrulama tamamlandı | [012-B-company-admin-field-operation-authorization.md](012-B-company-admin-field-operation-authorization.md) |
 
 PDD-009 çıktıları [Görevlerim dokümanlarında](../modules/tasks/01-task-list-requirements.md) yer alır.
 

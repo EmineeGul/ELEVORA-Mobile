@@ -10,10 +10,12 @@ import 'providers/auth_provider.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/dashboard_repository.dart';
 import 'repositories/task_repository.dart';
+import 'repositories/fault_service_repository.dart';
 import 'repositories/task_detail_repository.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/session_verification_screen.dart';
 import 'screens/dashboard/field_personnel_screen.dart';
+import 'screens/tasks/admin_field_operations_screen.dart';
 import 'services/auth_api.dart';
 import 'services/dashboard_api.dart';
 import 'services/task_api.dart';
@@ -55,12 +57,42 @@ class _ElevoraAppState extends State<ElevoraApp> {
   late final _tasks =
       widget.taskRepository ??
       MobileTaskRepository(const TaskApi(_client), _authorizedRepository);
+  late final _taskDetails =
+      widget.taskDetailRepository ??
+      MobileTaskDetailRepository(const TaskApi(_client), _authorizedRepository);
+  late final _adminTaskDetails =
+      widget.taskDetailRepository ??
+      MobileTaskDetailRepository(
+        const TaskApi(_client),
+        _authorizedRepository,
+        adminFieldOperations: true,
+      );
   late final _dashboard =
       widget.dashboardRepository ??
       MobileDashboardRepository(
         const DashboardApi(_client),
         _authorizedRepository.authorized,
       );
+
+  void _openAdminOperations(BuildContext context) {
+    final tasks = _tasks;
+    final details = _adminTaskDetails;
+    if (_auth.profile?.role != MobileRole.companyAdmin ||
+        tasks is! AdminFieldAssignmentRepository ||
+        details is! FaultServiceRepository) {
+      return;
+    }
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => AdminFieldOperationsScreen(
+          auth: _auth,
+          assignmentRepository: tasks as AdminFieldAssignmentRepository,
+          detailRepository: details,
+          faultRepository: details as FaultServiceRepository,
+        ),
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -80,21 +112,18 @@ class _ElevoraAppState extends State<ElevoraApp> {
           (context, role) {
             Navigator.of(context).push<void>(
               MaterialPageRoute<void>(
-                builder: (_) => switch (role) {
+                builder: (destinationContext) => switch (role) {
                   MobileRole.fieldPersonnel => FieldPersonnelScreen(
                     auth: _auth,
                     repository: _dashboard,
                     taskRepository: _tasks,
-                    taskDetailRepository:
-                        widget.taskDetailRepository ??
-                        MobileTaskDetailRepository(
-                          const TaskApi(_client),
-                          _authorizedRepository,
-                        ),
+                    taskDetailRepository: _taskDetails,
                   ),
                   MobileRole.companyAdmin => SessionVerificationScreen(
                     auth: _auth,
                     role: role,
+                    onFieldOperations: () =>
+                        _openAdminOperations(destinationContext),
                   ),
                 },
               ),

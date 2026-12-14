@@ -156,4 +156,4 @@ Durum yönetimi kütüphanesi henüz belirlenmemiştir. Veritabanı tasarımı, 
 
 ## Mobil navigasyon
 
-Ortak uygulama kabuğu ve rol hedefleri [mobil navigasyon mimarisi](03-mobile-navigation-architecture.md) belgesinde açıklanır.
+Ortak uygulama kabuğu ve rol hedefleri [mobil navigasyon mimarisi](03-mobile-navigation-architecture.md) belgesinde açıklanır. Bakım ekranının katmanları, yetki sınırları ve kayıt transaction'ı [Bakım İşlemi mimarisinde](../modules/maintenance/02-maintenance-operation-architecture.md) tanımlanır.

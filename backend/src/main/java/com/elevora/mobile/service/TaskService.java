@@ -7,6 +7,10 @@ import java.util.List;
 
 public interface TaskService {
     TaskPage list(TaskQuery query);
+    TaskPage assignedFaultOperations(int page);
+    TaskDetail assignedFaultDetail(long taskId);
+    TaskDetail startAssignedFault(long taskId);
+    TaskDetail.HistoryPage assignedFaultHistory(long taskId, int page);
     List<Long> customers(String search);
     TaskDetail detail(long taskId);
     TaskDetail start(long taskId);

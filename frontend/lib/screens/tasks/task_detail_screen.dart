@@ -12,10 +12,12 @@ class TaskDetailScreen extends StatelessWidget {
     required this.provider,
     required this.onAction,
     required this.onReference,
+    this.onStarted,
   });
 
   final TaskDetailProvider provider;
   final ValueChanged<TaskDetail> onAction;
+  final ValueChanged<TaskDetail>? onStarted;
   final void Function(String, int) onReference;
 
   Future<void> _confirm(BuildContext context) async {
@@ -38,7 +40,15 @@ class TaskDetailScreen extends StatelessWidget {
         ],
       ),
     );
-    if (context.mounted && confirmed == true) await provider.start();
+    if (!context.mounted || confirmed != true) return;
+    await provider.start();
+    final detail = provider.data;
+    if (context.mounted &&
+        detail != null &&
+        provider.startFailure == null &&
+        detail.action == TaskAction.resume) {
+      onStarted?.call(detail);
+    }
   }
 
   @override

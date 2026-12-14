@@ -227,4 +227,35 @@ CRM kapalıyken iki kalıcı yerel test hesabıyla giriş, profil ve çıkış A
 
 [PDD-010 test sonuçları](modules/tasks/13-task-detail-test-results.md) · [Manuel doğrulama](modules/tasks/14-task-detail-manual-verification-checklist.md)
 
+## PDD-011 kapsamı
+
+| Gereksinim | Uygulama | Doğrulama |
+| --- | --- | --- |
+| FR-018–FR-019, FR-029–FR-032, BR-009 | Başlat/Devam Et bağlantısı, görev süresi, atanmış kontrol listesi ve hazır olma doğrulaması | Backend entegrasyon ve Flutter testleri |
+| FR-033–FR-034, DR-010, DR-013 | Bakım işlemleri, notlar, uygunsuzluk ve ek müdahale taslağı | Kalıcı taslak, sürüm ve uygunsuzluk geçmişi testleri |
+| FR-035–FR-036 | Malzeme ve fotoğraf özeti | Manuel doğrulama |
+| DR-011, BR-001–BR-002, BR-013 | Organizasyon, mevcut atama ve yazılabilir görev durumu | Backend entegrasyon testleri |
+
+[PDD-011 test sonuçları ve manuel doğrulama](modules/maintenance/06-maintenance-test-results.md)
+
+## PDD-012 kapsamı
+
+| Gereksinim | Uygulama ve doğrulama |
+| --- | --- |
+| FS-001–FS-002 | Görev Detayı, saha formu ve kalıcı taslak. Arıza ve arızasız servis entegrasyon testleri. |
+| FS-003–FS-004 | Son kontrol türleri ve güvenlik sınıflandırması. Gerçekleştirilemedi, eksik sınıflandırma ve kısıtlayıcı öneri testleri. |
+| FS-005–FS-006, DR-011, BR-001–BR-002 | Şirket ve atama kapsamı, V5, gerçek başlangıç, yerel kimlikler ve taslak sürümü. API ve PostgreSQL testleri. |
+
+[PDD-012 gereksinimleri](modules/fault-service/02-fault-service-requirements.md) · [Test sonuçları](modules/fault-service/06-fault-service-test-results.md)
+
+## PDD-012-B kapsamı
+
+| Gereksinim | Uygulama ve doğrulama |
+| --- | --- |
+| FS-001, FS-005, BR-001–BR-002 | Yöneticiye atanmış arıza ve servis kontrolü için ayrı liste, başlatma, detay ve geçmiş uçları. Başka atama ve başka organizasyon API testleri. |
+| FS-002–FS-004 | Ortak taslak ve güvenlik doğrulamaları, kapalı görev ve çelişkili güvenlik önerisi entegrasyon testleri. |
+| FS-001 | Yönetici oturumundan iki görev türünde başlat ve devam et widget testleri. Genel görev ve bakım regresyonları. |
+
+[PDD-012-B onayı](prompts/012-B-company-admin-field-operation-authorization.md)
+
 [Test sonuçları](modules/dashboard/05-dashboard-test-results.md) · [Görsel doğrulama](modules/dashboard/06-dashboard-visual-verification.md)

@@ -54,3 +54,17 @@ PDD-002’nin 115 gereksiniminden 96 tanesi tablo katkısıyla, 19 tanesi uygula
 ## Dış sözleşmeye bağlı kapsam
 
 FR-012 ve FR-013 CRM oluşturma ve atama komutlarına bağlıdır. FR-021’in genel dosya parçası, FR-031’in CRM bakım takvimi ve durum bilgisi, FR-063’ün parola değişikliği ve FR-027’nin yeniden atama sonrası görünürlüğü [açık kararlarda](10-open-design-decisions.md) ele alınır. DR-002 ve DR-003 için sahiplik zincirini CRM doğrular.
+
+## PDD-011 Flyway V4
+
+| Gereksinim | Veritabanı karşılığı |
+| --- | --- |
+| FR-029, FR-032, BR-009 | Görev kapsamındaki kontrol listesi ve V4 madde bazlı Uygulanamaz izni |
+| FR-033–FR-034, DR-010, DR-013 | Form taslağı, bağımsız yazma sürümü ve cevap ayrıntıları |
+| DR-011, BR-002 | Var olan organizasyon ve görev ilişkileri, form ve cevap tekillikleri |
+
+[Bakım veritabanı eşlemesi](../modules/maintenance/05-maintenance-database-mapping.md)
+
+## PDD-012 Flyway V5
+
+FS-003–FS-004, mevcut cevaplar ve madde güvenlik sınıflandırmasıyla izlenir. FS-005–FS-006, yerel görev/form kimliği, mevcut tenant ilişkileri ve taslak kilit sürümüyle izlenir. [Arıza ve servis veritabanı eşlemesi](../modules/fault-service/05-fault-service-database-mapping.md)

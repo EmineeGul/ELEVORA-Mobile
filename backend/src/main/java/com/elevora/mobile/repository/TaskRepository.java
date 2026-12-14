@@ -32,12 +32,17 @@ public class TaskRepository {
         from (%s) g
         left join lateral (
             select count(distinct m.id) as total,
-                   count(distinct m.id) filter (where case m.cevap_turu
-                       when 'BOOLEAN' then jsonb_typeof(r.cevap) = 'boolean'
-                       when 'SAYI' then jsonb_typeof(r.cevap) = 'number'
-                       when 'METIN' then jsonb_typeof(r.cevap) = 'string'
-                           and btrim(r.cevap #>> '{}') <> ''
-                       else false end) as answered
+                   count(distinct m.id) filter (where case
+                       when r.bakim_ayrintilari ->> 'result' in ('SUITABLE', 'NONCONFORMING') then true
+                       when r.bakim_ayrintilari ->> 'result' = 'NOT_APPLICABLE' then m.uygulanamaz_izinli
+                           and (not m.zorunlu_mu or r.aciklama ~ '[^[:space:]]')
+                       else case m.cevap_turu
+                           when 'BOOLEAN' then jsonb_typeof(r.cevap) = 'boolean'
+                           when 'SAYI' then jsonb_typeof(r.cevap) = 'number'
+                           when 'METIN' then jsonb_typeof(r.cevap) = 'string'
+                               and btrim(r.cevap #>> '{}') <> ''
+                           else false end
+                       end) as answered
             from kontrol_listeleri l
             join kontrol_listesi_maddeleri m on m.organizasyon_id = l.organizasyon_id
                 and m.kontrol_listesi_id = l.id
@@ -54,7 +59,7 @@ public class TaskRepository {
         %s
         """;
     public record Criteria(long organization, long person, String search, TaskQuery query, Instant from,
-                           Instant until, int page, int size) {}
+                           Instant until, int page, int size, boolean faultOperationsOnly) {}
     public record Row(long id, String number, String title, String type, String status, String priority,
                       Long customerId, Long elevatorId, String description, Instant scheduled, Instant deadline,
                       Instant completedAt, long itemCount, long answered, String approval) {}
@@ -70,6 +75,7 @@ public class TaskRepository {
         var params = tenant(criteria.organization(), criteria.person());
         var query = criteria.query();
         var where = new StringBuilder(ASSIGNED);
+        if (criteria.faultOperationsOnly()) where.append(" and gorev_turu in ('ariza','kontrol') ");
         if (!criteria.search().isEmpty()) {
             where.append(" and strpos(").append(normalize(SEARCH_TEXT)).append(", ")
                     .append(normalize(":search")).append(") > 0 ");

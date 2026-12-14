@@ -49,6 +49,17 @@ public class TaskServiceImpl implements TaskService {
     @PreAuthorize("hasRole('FIELD_PERSONNEL')")
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public TaskPage list(TaskQuery query) {
+        return list(query, false);
+    }
+
+    @Override
+    @PreAuthorize("hasRole('COMPANY_ADMIN')")
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public TaskPage assignedFaultOperations(int page) {
+        return list(new TaskQuery(null, null, null, null, null, null, null, null, null, null, null, page, 20), true);
+    }
+
+    private TaskPage list(TaskQuery query, boolean faultOperationsOnly) {
         int page = query.page() == null ? 0 : query.page();
         int size = query.size() == null ? 20 : query.size();
         var search = validateSearch(query.search());
@@ -65,7 +76,7 @@ public class TaskServiceImpl implements TaskService {
         var dates = dates(query, today);
         var result = tasks.list(new TaskRepository.Criteria(identity.organizationId(), identity.userId(), search, query,
                 dates == null ? null : dates.from().atStartOfDay(zone).toInstant(),
-                dates == null ? null : dates.until().atStartOfDay(zone).toInstant(), page, size));
+                dates == null ? null : dates.until().atStartOfDay(zone).toInstant(), page, size, faultOperationsOnly));
         long pages = result.total() / size + (result.total() % size == 0 ? 0 : 1);
         return new TaskPage(result.records().stream().map(row -> mapper.toTask(row, zone, overdue(row, now))).toList(),
                 result.total(), page, size, pages, page + 1L < pages, result.counts(),
@@ -96,6 +107,17 @@ public class TaskServiceImpl implements TaskService {
     @PreAuthorize("hasRole('FIELD_PERSONNEL')")
     @Transactional
     public TaskDetail start(long taskId) {
+        return start(taskId, false);
+    }
+
+    @Override
+    @PreAuthorize("hasRole('COMPANY_ADMIN')")
+    @Transactional
+    public TaskDetail startAssignedFault(long taskId) {
+        return start(taskId, true);
+    }
+
+    private TaskDetail start(long taskId, boolean faultOperationsOnly) {
         var identity = tenant.identity();
         long organization = identity.organizationId();
         long person = identity.userId();
@@ -103,6 +125,7 @@ public class TaskServiceImpl implements TaskService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         var row = requireDetail(organization, person, taskId);
+        if (faultOperationsOnly) requireFault(row);
         if (action(row) != TaskDetail.Action.START ||
                 !tasks.recordStart(organization, person, taskId, row.task().status(), clock.instant())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
@@ -110,8 +133,22 @@ public class TaskServiceImpl implements TaskService {
         return detail(organization, person, taskId);
     }
 
+    @Override
+    @PreAuthorize("hasRole('COMPANY_ADMIN')")
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public TaskDetail assignedFaultDetail(long taskId) {
+        var identity = tenant.identity();
+        var row = requireDetail(identity.organizationId(), identity.userId(), taskId);
+        requireFault(row);
+        return detail(identity.organizationId(), identity.userId(), row);
+    }
+
     private TaskDetail detail(long organization, long person, long taskId) {
-        var row = requireDetail(organization, person, taskId);
+        return detail(organization, person, requireDetail(organization, person, taskId));
+    }
+
+    private TaskDetail detail(long organization, long person, TaskRepository.DetailRow row) {
+        long taskId = row.task().id();
         var zone = ZoneId.of(dashboard.zone(organization));
         var task = row.task();
         return new TaskDetail(mapper.toTask(task, zone, overdue(task, clock.instant())), row.technician(),
@@ -130,6 +167,16 @@ public class TaskServiceImpl implements TaskService {
         return history(identity.organizationId(), taskId, page, ZoneId.of(dashboard.zone(identity.organizationId())));
     }
 
+    @Override
+    @PreAuthorize("hasRole('COMPANY_ADMIN')")
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public TaskDetail.HistoryPage assignedFaultHistory(long taskId, int page) {
+        if (page < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        var identity = tenant.identity();
+        requireFault(requireDetail(identity.organizationId(), identity.userId(), taskId));
+        return history(identity.organizationId(), taskId, page, ZoneId.of(dashboard.zone(identity.organizationId())));
+    }
+
     private TaskDetail.HistoryPage history(long organization, long taskId, int page, ZoneId zone) {
         var rows = tasks.history(organization, taskId, (long) page * HISTORY_SIZE, HISTORY_SIZE + 1);
         return new TaskDetail.HistoryPage(rows.stream().limit(HISTORY_SIZE).map(row -> mapper.history(row, zone)).toList(),
@@ -139,6 +186,12 @@ public class TaskServiceImpl implements TaskService {
     private TaskRepository.DetailRow requireDetail(long organization, long person, long taskId) {
         return tasks.detail(organization, person, taskId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    private static void requireFault(TaskRepository.DetailRow row) {
+        if (!"ariza".equals(row.task().type()) && !"kontrol".equals(row.task().type())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
     }
 
     private static TaskDetail.Action action(TaskRepository.DetailRow row) {

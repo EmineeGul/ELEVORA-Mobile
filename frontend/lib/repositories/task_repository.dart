@@ -7,7 +7,12 @@ abstract interface class TaskRepository {
   Future<List<int>> customers(String search);
 }
 
-class MobileTaskRepository implements TaskRepository {
+abstract interface class AdminFieldAssignmentRepository {
+  Future<TaskPage> assignedFaultOperations(int page);
+}
+
+class MobileTaskRepository
+    implements TaskRepository, AdminFieldAssignmentRepository {
   const MobileTaskRepository(this._api, this._auth);
   final TaskApi _api;
   final MobileAuthRepository _auth;
@@ -15,6 +20,10 @@ class MobileTaskRepository implements TaskRepository {
   @override
   Future<TaskPage> list(Map<String, String> query) =>
       _auth.authorized((bearer) => _api.list(bearer, query));
+
+  @override
+  Future<TaskPage> assignedFaultOperations(int page) =>
+      _auth.authorized((bearer) => _api.assignedFaultOperations(bearer, page));
 
   @override
   Future<List<int>> customers(String search) =>
