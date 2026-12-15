@@ -1,4 +1,5 @@
 import '../core/network/api_client.dart';
+import 'attachment_api.dart';
 import '../models/task_list.dart';
 import '../models/fault_service_operation.dart';
 import '../models/maintenance_operation.dart';
@@ -7,6 +8,8 @@ import '../models/task_detail.dart';
 class TaskApi {
   const TaskApi(this._client);
   final ApiClient _client;
+  ApiClient get client => _client;
+  AttachmentApi get attachments => AttachmentApi(_client.baseUrl);
 
   Future<MaintenanceOperation> maintenance(
     String bearer,

@@ -25,8 +25,11 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-012 | Arıza ve Servis İşlemi Modülünün Geliştirilmesi | — | Arıza ve servis işlemi | Saha ve yönetici akışları doğrulandı, manuel kabul bekliyor | [012-fault-and-service-operation.md](012-fault-and-service-operation.md) |
 | PDD-012-A | Arıza ve Servis İş Kuralları ve Teknik Karar Onayları | A | Arıza ve servis işlemi | Onaylandı | [012-A-fault-service-business-rule-decisions.md](012-A-fault-service-business-rule-decisions.md) |
 | PDD-012-B | Şirket Yöneticisi Saha İşlemi Yetkilendirmesi | B | Arıza ve servis işlemi | Otomatik doğrulama tamamlandı | [012-B-company-admin-field-operation-authorization.md](012-B-company-admin-field-operation-authorization.md) |
-| PDD-013 | Fotoğraf ve Belge Yönetimi Modülünün Geliştirilmesi | — | Fotoğraf ve belge yönetimi | Geliştirme öncesi karar onayı bekleniyor | [013-photo-and-document-management.md](013-photo-and-document-management.md) |
-| PDD-014 | Kullanılan Malzemeler ve Parça Yönetimi Modülünün Geliştirilmesi | — | Malzemeler ve parçalar | Geliştirme öncesi karar onayı bekleniyor | [014-material-and-part-management.md](014-material-and-part-management.md) |
+| PDD-013 | Fotoğraf ve Belge Yönetimi Modülünün Geliştirilmesi | — | Fotoğraf ve belge yönetimi | Cihaz kabulü bekleniyor | [013-photo-and-document-management.md](013-photo-and-document-management.md) |
+| PDD-013-A | Dosya saklama, kota ve kanıt kararları | A | Fotoğraf ve belge yönetimi | Onaylandı | [Kararlar](013-A-decisions.md) |
+| PDD-014 | Kullanılan Malzemeler ve Parça Yönetimi Modülünün Geliştirilmesi | — | Malzemeler ve parçalar | Cihaz kabulü bekleniyor | [014-material-and-part-management.md](014-material-and-part-management.md) |
+| PDD-014-A | Miktar, seri ve kayıt ilişkileri | A | Malzemeler ve parçalar | Onaylandı | [Kararlar](014-A-decisions.md) |
+| PDD-015 | Önceki Modüllerin Durum Doğrulaması ve Eksik Geliştirmelerin Tamamlanması | — | PDD-013 ve PDD-014 | [Doğrulama raporu](../modules/015-validation.md) | [015-pending-module-completion.md](015-pending-module-completion.md) |
 
 PDD-009 çıktıları [Görevlerim dokümanlarında](../modules/tasks/01-task-list-requirements.md) yer alır.
 

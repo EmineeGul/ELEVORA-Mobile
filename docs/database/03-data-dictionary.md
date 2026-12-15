@@ -375,3 +375,7 @@
 | `hata_aciklamasi` | `TEXT` | değişken | Evet | — | — | — | — | — | Ham HTTP içeriği içermeyen tanı açıklaması |
 | `islem_suresi_ms` | `INTEGER` | 32 bit | Hayır | — | — | — | — | ck_el_4 | Ölçülen süre, milisaniye |
 | `islem_tarihi` | `TIMESTAMPTZ` | mikrosaniye | Hayır | `CURRENT_TIMESTAMP` | — | — | — | — | Denemenin kayda alındığı an |
+
+## V6 ve V7 ekleri
+
+[Dosya alanları](../modules/photo-document-management/05-photo-document-management-database-mapping.md) ve [malzeme alanları](../modules/material-management/05-material-management-database-mapping.md) yeni ilişkileri tanımlar. V1 fotoğraf sınırı V6 ile 10485760 bayta çıktı. fotograf_kategorisi varchar(32) oldu. dosya_id ve istek_id UUID, madde_id bigint, silinme ve temizleme timestamptz alanlarıdır. Yeni belge türü application/pdf olur. Malzeme miktarı numeric(12,3) kalır. kullanildi nullable boolean, surum bigint, seri text, sokulme timestamptz ve ayrinti jsonb alanları kullanılır.

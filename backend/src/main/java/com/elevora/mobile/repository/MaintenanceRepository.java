@@ -119,7 +119,7 @@ public class MaintenanceRepository {
     public List<Photo> photos(Scope scope) {
         return sql.query("""
             select id, fotograf_kategorisi, dosya_adi from saha_fotograflari
-            where organizasyon_id = :organization and gorev_id = :task
+            where silinme is null and organizasyon_id = :organization and gorev_id = :task
             order by yuklenme_tarihi desc, id desc
             """, scope.parameters(), (rs, index) -> new Photo(rs.getLong(1), rs.getString(2), rs.getString(3)));
     }
@@ -127,7 +127,7 @@ public class MaintenanceRepository {
     public List<Material> materials(Scope scope) {
         return sql.query("""
             select malzeme_adi, miktar, birim from kullanilan_malzemeler
-            where organizasyon_id = :organization and gorev_id = :task order by id
+            where silinme is null and organizasyon_id = :organization and gorev_id = :task order by id
             """, scope.parameters(), (rs, index) -> new Material(rs.getString(1), rs.getBigDecimal(2), rs.getString(3)));
     }
 }

@@ -259,3 +259,17 @@ CRM kapalıyken iki kalıcı yerel test hesabıyla giriş, profil ve çıkış A
 [PDD-012-B onayı](prompts/012-B-company-admin-field-operation-authorization.md)
 
 [Test sonuçları](modules/dashboard/05-dashboard-test-results.md) · [Görsel doğrulama](modules/dashboard/06-dashboard-visual-verification.md)
+
+## PDD-015 kapsamı
+
+| Kaynak | Ekran ve API | Veri | Otomatik kanıt |
+|---|---|---|---|
+| 013 §7–23, 29–38 | AttachmentScreen, AttachmentProvider, attachments | gorev_dosyalari | attachments_test.dart |
+| 013 §24–28 | AttachmentServiceImpl, content, preview | saha_fotograflari, saha_belgeleri | FileContentTests, concurrentUploadsRespectTaskLimit |
+| 013 §30–33 | AttachmentCleanup, PATCH ve DELETE | kanit_zorunlu, gorev_islem_gecmisi | taskFilesAreScopedAndRetrySafe |
+| 014 §12–21 | MaterialManagementScreen, GET/PUT materials | malzeme_katalogu, kullanilan_malzemeler, gorev_malzeme_durumu | materialStatusNeedsAndDecimals, MaterialQuantityTests |
+| 014 §22–30 | MaterialEntryForm, MaterialServiceImpl | parca_degisimleri, parca_serileri, parca_fotograflari | concurrentSerialInstallAndRetry, replacementPhotosAndVersionStayScoped |
+| 014 §31–39 | MaterialRepository, PUT materials | malzeme_ihtiyaclari, malzeme_gecmisi | materialStatusNeedsAndDecimals |
+| 014 §40–47 | MaterialManagementProvider ve iki işlem formu | Görev görünümü | material_management_test.dart, manuel dönüş kabulü |
+
+[Doğrulama sınırları](modules/015-validation.md)

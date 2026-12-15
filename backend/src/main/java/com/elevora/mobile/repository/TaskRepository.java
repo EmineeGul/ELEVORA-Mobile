@@ -200,7 +200,7 @@ public class TaskRepository {
     public List<PhotoRow> photos(long organization, long person, long taskId) {
         return sql.query("""
             select id, dosya_adi, mime_type, dosya_boyutu from saha_fotograflari
-            where organizasyon_id = :organization and kullanici_id = :person and gorev_id = :id
+            where silinme is null and organizasyon_id = :organization and kullanici_id = :person and gorev_id = :id
             order by yuklenme_tarihi desc, id desc limit 50
             """, tenant(organization, person).addValue("id", taskId),
             (rs, index) -> new PhotoRow(rs.getLong("id"), rs.getString("dosya_adi"),

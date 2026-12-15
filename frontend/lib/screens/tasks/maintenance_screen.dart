@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'attachment_screen.dart';
+import 'material_management_screen.dart';
+import '../../repositories/task_detail_repository.dart';
+import '../../providers/attachment_provider.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../models/maintenance_operation.dart';
@@ -49,9 +53,8 @@ const _operations = {
   'FUNCTIONAL_TESTS': 'Fonksiyon testleri gerçekleştirildi',
 };
 const _photoCategories = {
-  'ONCESI': 'Bakım öncesi',
-  'BAKIM': 'Bakım sırasında',
-  'SONRASI': 'Bakım sonrası',
+  ...maintenanceCategories,
+  'GENEL': 'Genel Durum',
   'ARIZA': 'Uygunsuzluk fotoğrafı',
   'DIGER': 'Diğer',
 };
@@ -73,6 +76,41 @@ class MaintenanceScreen extends StatefulWidget {
 }
 
 class _MaintenanceScreenState extends State<MaintenanceScreen> {
+  String? _materialSummary;
+  Future<void> _openMaterials() async {
+    final Object repo = widget.repository;
+    if (repo is! TaskResources) return;
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MaterialManagementScreen(
+          _form.data!.task,
+          repo.materials(widget.taskId),
+          repo.attachments(widget.taskId),
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    setState(() => _materialSummary = result.summary);
+    if (result.target != null) await _leave(result.target);
+  }
+
+  List<Map<String, dynamic>>? _files;
+  Future<void> _openFiles() async {
+    final Object repo = widget.repository;
+    if (repo is! TaskResources) return;
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            AttachmentScreen(_form.data!.task, repo.attachments(widget.taskId)),
+      ),
+    );
+    if (!mounted || result == null) return;
+    setState(() => _files = result.files);
+    if (result.target != null) await _leave(result.target);
+  }
+
   late final MaintenanceProvider _form;
   final _categoryControllers = <int, ExpansibleController>{};
   final _itemKeys = <int, GlobalKey>{};
@@ -318,21 +356,39 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                   ),
                 ]),
                 TaskOperationCard('Bakım fotoğrafları', [
-                  if (data.photos.isEmpty)
+                  if (_files == null && data.photos.isEmpty)
                     const Text('Henüz bakım fotoğrafı kaydedilmedi.'),
-                  for (final photo in data.photos)
+                  for (final photo
+                      in _files?.where((f) => !document(f)) ?? data.photos)
                     Text(
                       '${_photoCategories[photo['category']] ?? 'Fotoğraf'} · ${photo['name']}',
                     ),
-                  const Text('Fotoğraf ekleme henüz kullanılamıyor.'),
+                  if (_files != null)
+                    Text(
+                      '${_files!.where((f) => !document(f)).length} fotoğraf · ${_files!.where(document).length} belge',
+                    ),
+                  if (widget.repository is TaskResources)
+                    TextButton.icon(
+                      onPressed: _openFiles,
+                      icon: const Icon(Icons.collections_outlined),
+                      label: const Text('Fotoğraf ve Belgeler'),
+                    ),
                 ]),
                 TaskOperationCard('Kullanılan malzemeler', [
-                  if (data.materials.isEmpty)
-                    const Text('Henüz kullanılan malzeme kaydedilmedi.'),
-                  for (final material in data.materials)
-                    Text(
-                      '${material['name']} · ${material['quantity']} ${material['unit']}',
+                  if (_materialSummary != null) Text(_materialSummary!),
+                  if (widget.repository is TaskResources)
+                    TextButton.icon(
+                      onPressed: _openMaterials,
+                      icon: const Icon(Icons.inventory_2_outlined),
+                      label: const Text('Malzeme ve Parçalar'),
                     ),
+                  if (_materialSummary == null && data.materials.isEmpty)
+                    const Text('Henüz kullanılan malzeme kaydedilmedi.'),
+                  if (_materialSummary == null)
+                    for (final material in data.materials)
+                      Text(
+                        '${material['name']} · ${material['quantity']} ${material['unit']}',
+                      ),
                 ]),
                 TaskOperationCard('Genel bakım değerlendirmesi', [
                   _choice(
@@ -547,7 +603,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
               ),
             ],
             Text(
-              'Göreve ait uygunsuzluk fotoğrafları · ${_form.data!.photos.where((photo) => photo['category'] == 'ARIZA').length}',
+              'Göreve ait uygunsuzluk fotoğrafları · ${(_files ?? _form.data!.photos).where((photo) => const {'ARIZA', 'UYGUNSUZLUK'}.contains(photo['category'])).length}',
             ),
           ],
         ],

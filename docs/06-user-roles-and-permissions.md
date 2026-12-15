@@ -18,3 +18,7 @@
 Yöneticinin mobilde personel hesabı oluşturma, silme ve mobil erişim ayarlarını değiştirme yetkileri henüz kararlaştırılmamıştır.
 
 PDD-005 ile `COMPANY_ADMIN` saha yetkisi de alır. Kendi tamamladığı işi onaylama kuralı açık karardır. [Mobil rol ve yetki matrisi](modules/authentication/04-role-permission-matrix.md)
+
+## PDD-013 ve PDD-014
+
+Aktif oturumun organizasyonu ve görev ataması zorunludur. FIELD_PERSONNEL bakım, arıza ve servis kapsamında çalışır. COMPANY_ADMIN kendi arıza ve servis görevlerinde yetkilidir. Bakım, şirket geneli listeleme, katalog düzenleme ve stok hareketi yetkisi eklenmedi. Okuma ve içerik aynı kapsamda denetlenir. Yazmada görev kilidi ve formun düzenlenebilirliği kontrol edilir.

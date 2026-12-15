@@ -65,6 +65,7 @@ class AuthenticationIntegrationTests {
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
         registry.add("mobile.auth.crm-base-url", () -> "");
         registry.add("mobile.auth.crm-service-token", () -> "");
+        registry.add("mobile.files.root", () -> System.getProperty("java.io.tmpdir") + "/elevora-test-" + java.util.UUID.randomUUID());
     }
 
     private static String testSigningKey() {
@@ -76,8 +77,12 @@ class AuthenticationIntegrationTests {
     @BeforeEach
     void setup() {
         sql.update("delete from bildirimler");
+        for(String table : java.util.List.of("malzeme_gecmisi","parca_fotograflari","parca_serileri",
+                "parca_degisimleri","malzeme_ihtiyaclari","kullanilan_malzemeler","gorev_malzeme_durumu","malzeme_katalogu"))
+            sql.update("delete from "+table);
         sql.update("delete from gorev_islem_gecmisi");
         sql.update("delete from saha_fotograflari");
+        sql.update("delete from saha_belgeleri");
         sql.update("delete from onay_islemleri");
         sql.update("delete from bakim_formlari");
         sql.update("delete from ariza_mudahale_formlari");
@@ -733,6 +738,276 @@ class AuthenticationIntegrationTests {
         }
     }
 
+    @ParameterizedTest
+    @ValueSource(strings={"bakim","ariza","kontrol"})
+    void taskFilesAreScopedAndRetrySafe(String type) throws Exception {
+        var person = allow(MobileRole.FIELD_PERSONNEL);
+        String auth = bearer(login(person,"file-device"));
+        long org = organizationOf(person);
+        task(org, person.userId(), 901, "atandi", "orta", type, null);
+        long id = taskId(org,901);
+        long item = maintenanceItem(org, maintenanceList(org,id), "Kontrol", true);
+        String base = "/api/tasks/" + id;
+        String path = base + "/attachments";
+        startMaintenance(id,auth);
+        mvc.perform(post(base + (type.equals("bakim") ? "/maintenance" : "/fault-service"))
+                .header("Authorization",auth)).andExpect(status().isOk());
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        var bytes = new java.io.ByteArrayOutputStream();
+        boolean pdf = type.equals("kontrol");
+        if (pdf) {
+            try (var doc = new org.apache.pdfbox.pdmodel.PDDocument()) {
+                doc.addPage(new org.apache.pdfbox.pdmodel.PDPage());
+                doc.save(bytes);
+            }
+        } else javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(4,4,1),"png",bytes);
+        String key = java.util.UUID.randomUUID().toString();
+        String file = null;
+        for (int i=0;i<2;i++) {
+            var response = mvc.perform(multipart(path).file(new org.springframework.mock.web.MockMultipartFile(
+                    "file",pdf?"a.pdf":"a.png",pdf?"application/pdf":"image/png",bytes.toByteArray()))
+                    .param("requestId",key).param("category","DIGER").param("itemId",Long.toString(item))
+                    .header("Authorization",auth)).andExpect(status().isOk()).andReturn().getResponse();
+            file = path + "/" + json.readTree(response.getContentAsByteArray()).get("id").asString();
+        }
+        mvc.perform(get(path).header("Authorization",auth)).andExpect(jsonPath("$.files.length()").value(1));
+        mvc.perform(get(file+"/content").header("Authorization",auth)).andExpect(content().bytes(bytes.toByteArray()));
+        var foreign = bearer(login(allow(MobileRole.FIELD_PERSONNEL),"external-files"));
+        for (var req : java.util.List.of(get(path),get(file+"/content"),delete(file),
+                patch(file).contentType(MediaType.APPLICATION_JSON).content("{\"category\":\"DIGER\"}"))) {
+            mvc.perform(req.header("Authorization",foreign)).andExpect(status().isNotFound());
+        }
+        mvc.perform(get(file+"/preview").header("Authorization",auth)).andExpect(content().contentType("image/png"));
+        mvc.perform(patch(file).header("Authorization",auth).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"category\":\"DIGER\",\"description\":\"test\",\"itemId\":"+item+"}"))
+                .andExpect(status().isNoContent());
+        if (!pdf) {
+            sql.update("update kontrol_listesi_maddeleri set kanit_zorunlu=true where id=?",item);
+            mvc.perform(delete(file).header("Authorization",auth)).andExpect(status().isConflict());
+            sql.update("update kontrol_listesi_maddeleri set kanit_zorunlu=false where id=?",item);
+        }
+        mvc.perform(delete(file).header("Authorization",auth)).andExpect(status().isNoContent());
+        mvc.perform(get(file+"/content").header("Authorization",auth)).andExpect(status().isNotFound());
+        var cleanup = application.getBean(com.elevora.mobile.service.impl.AttachmentCleanup.class);
+        cleanup.purge();
+        String table = pdf ? "saha_belgeleri" : "saha_fotograflari";
+        assertEquals(0,sql.queryForObject("select count(*) from "+table+" where temizleme is not null",Integer.class));
+        sql.update("update "+table+" set silinme=now()-interval '31 days' where gorev_id=?",id);
+        cleanup.purge();
+        assertEquals(1,sql.queryForObject("select count(*) from "+table+" where temizleme is not null",Integer.class));
+    }
+
+    private ResultActions material(String path,String auth,String body) throws Exception {
+        return mvc.perform(put(path).header("Authorization",auth).contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    @Test void concurrentSerialInstallAndRetry() throws Exception {
+        var person=allow(MobileRole.FIELD_PERSONNEL);
+        var auth=bearer(login(person,"material-device"));
+        long org=organizationOf(person);
+        long cat=sql.queryForObject("""
+            insert into malzeme_katalogu(organizasyon_id,kod,ad,kategori,birim,bolunebilir,seri_takibi)
+            values(?,'TEST','Röle','Elektrik','Adet',false,true) returning id
+            """,Long.class,org);
+        String[] paths=new String[2];
+        for(int i=0;i<2;i++){
+            long task=nativeTask(org,person.userId(),"bakim","MAT-"+i);
+            sql.update("update gorevler set crm_asansor_id=? where id=?",i+1,task);
+            startMaintenance(task,auth);
+            paths[i]="/api/tasks/"+task+"/materials";
+            mvc.perform(post("/api/tasks/"+task+"/maintenance").header("Authorization",auth)).andExpect(status().isOk());
+            mvc.perform(get(paths[i]).header("Authorization",auth)).andExpect(jsonPath("$.catalog[0].id").value(cat));
+        }
+        String command="""
+            {"requestId":"%s","kind":"PART","version":0,"catalogId":%d,"quantity":1,"unit":"Adet",
+             "condition":"Arızalı","oldName":"Röle","reason":"Arıza","disposition":"İade edilecek","serials":["A1"]}
+            """.formatted(java.util.UUID.randomUUID(),cat);
+        var next=new java.util.concurrent.atomic.AtomicInteger();
+        var results=runConcurrently(()->material(paths[next.getAndIncrement()],auth,command).andReturn().getResponse().getStatus());
+        assertEquals(java.util.List.of(200,409),results.stream().sorted().toList());
+        assertEquals(1,sql.queryForObject("select count(*) from kullanilan_malzemeler",Integer.class));
+        long task=sql.queryForObject("select gorev_id from parca_serileri",Long.class);
+        long id=sql.queryForObject("select kullanim_id from parca_serileri",Long.class);
+        String path="/api/tasks/"+task+"/materials";
+        material(path,auth,command).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(1))
+                .andExpect(jsonPath("$.rows.length()").value(1));
+        var outsider=bearer(login(allow(MobileRole.FIELD_PERSONNEL),"material-outsider"));
+        mvc.perform(get(path).header("Authorization",outsider)).andExpect(status().isNotFound());
+        material(path,outsider,command).andExpect(status().isNotFound());
+        String no="""
+            {"requestId":"%s","version":1,"kind":"STATUS","used":false}
+            """.formatted(java.util.UUID.randomUUID());
+        material(path,auth,no).andExpect(status().isConflict());
+        String remove="""
+            {"requestId":"%s","kind":"PART","version":1,"id":%d,"catalogId":%d,"remove":true}
+            """.formatted(java.util.UUID.randomUUID(),id,cat);
+        material(path,auth,remove).andExpect(status().isOk()).andExpect(jsonPath("$.rows.length()").value(0));
+        material(paths[0].equals(path)?paths[1]:paths[0],auth,command).andExpect(status().isOk());
+        assertEquals(2,sql.queryForObject("select count(*) from parca_serileri",Integer.class));
+        assertEquals(1,sql.queryForObject("select count(*) from parca_serileri where sokulme is null",Integer.class));
+        assertEquals(3,sql.queryForObject("select count(*) from malzeme_gecmisi",Integer.class));
+    }
+
+    @Test void materialStatusNeedsAndDecimals() throws Exception {
+        var person=allow(MobileRole.FIELD_PERSONNEL);
+        long org=organizationOf(person);
+        String auth=bearer(login(person,"usage-device"));
+        long task=nativeTask(org,person.userId(),"ariza","MAT-FAULT");
+        startMaintenance(task,auth);
+        String base="/api/tasks/"+task;
+        mvc.perform(post(base+"/fault-service").header("Authorization",auth)).andExpect(status().isOk());
+        String path=base+"/materials";
+        long cat=sql.queryForObject("""
+            insert into malzeme_katalogu(organizasyon_id,kod,ad,kategori,birim,bolunebilir,seri_takibi)
+            values(?,'C','Kablo','Elektrik','Metre',true,false) returning id
+            """,Long.class,org);
+        String usage="""
+            {"requestId":"%s","version":0,"catalogId":%d,"quantity":"1.125","unit":"Metre","kind":"USE"}
+            """.formatted(java.util.UUID.randomUUID(),cat);
+        material(path,auth,usage.replace("Metre","Adet")).andExpect(status().isBadRequest());
+        material(path,auth,usage.replace("1.125","0")).andExpect(status().isBadRequest());
+        var same=runConcurrently(()->material(path,auth,usage).andReturn().getResponse().getStatus());
+        assertEquals(java.util.List.of(200,200),same);
+        long id=sql.queryForObject("select id from kullanilan_malzemeler",Long.class);
+        String need="""
+            {"requestId":"%s","version":1,"catalogId":%d,"quantity":2,"unit":"Metre","kind":"NEED",
+             "reason":"Kablo gerekli","priority":"Normal"}
+            """.formatted(java.util.UUID.randomUUID(),cat);
+        material(path,auth,need).andExpect(status().isOk()).andExpect(jsonPath("$.rows.length()").value(2));
+        assertEquals(1,sql.queryForObject("select count(*) from kullanilan_malzemeler",Integer.class));
+        String remove="""
+            {"requestId":"%s","version":2,"catalogId":%d,"id":%d,"kind":"USE","remove":true}
+            """.formatted(java.util.UUID.randomUUID(),cat,id);
+        material(path,auth,remove).andExpect(status().isOk());
+        String no="""
+            {"requestId":"%s","version":3,"kind":"STATUS","used":false}
+            """.formatted(java.util.UUID.randomUUID());
+        material(path,auth,no).andExpect(status().isOk()).andExpect(jsonPath("$.used").value(false));
+        material(path,auth,usage.replaceFirst("[a-f0-9-]{36}",java.util.UUID.randomUUID().toString())
+                .replace("\"version\":0","\"version\":4")).andExpect(status().isConflict());
+    }
+
+    @Test void replacementPhotosAndVersionStayScoped() throws Exception {
+        var person=allow(MobileRole.FIELD_PERSONNEL);
+        long org=organizationOf(person);
+        var auth=bearer(login(person,"parts-device"));
+        long task=nativeTask(org,person.userId(),"kontrol","PART-PHOTO");
+        long other=nativeTask(org,person.userId(),"kontrol","OTHER-PHOTO");
+        startMaintenance(task,auth);
+        String path="/api/tasks/"+task+"/materials";
+        mvc.perform(post("/api/tasks/"+task+"/fault-service").header("Authorization",auth)).andExpect(status().isOk());
+        long cat=sql.queryForObject("""
+            insert into malzeme_katalogu(organizasyon_id,kod,ad,kategori,birim,bolunebilir,seri_takibi)
+            values(?,'S','Sensör','Kapı','Adet',false,true) returning id
+            """,Long.class,org);
+        String addPhoto="""
+            insert into saha_fotograflari(organizasyon_id,gorev_id,kullanici_id,fotograf_kategorisi,dosya_adi,
+              mime_type,dosya_boyutu,depolama_referansi,dosya_checksum)
+            values(?,?,?,'PARCA','test.png','image/png',40,'fixture',repeat('a',64)) returning dosya_id::text
+            """;
+        var own=sql.queryForObject(addPhoto,String.class,org,task,person.userId());
+        var foreign=sql.queryForObject(addPhoto,String.class,org,other,person.userId());
+        String part="""
+            {"requestId":"%s","version":0,"kind":"PART","catalogId":%d,"unit":"Adet","quantity":2,
+             "oldName":"Sensör","condition":"Diğer","other":"Hasar","disposition":"İade edilecek",
+             "newPhoto":"%s","reason":"Test","serials":["A","B"]}
+            """.formatted(java.util.UUID.randomUUID(),cat,own);
+        material(path,auth,part.replace(own,foreign)).andExpect(status().isBadRequest());
+        material(path,auth,part.replace("Hasar"," ")).andExpect(status().isBadRequest());
+        material(path,auth,part.replace("Test"," ")).andExpect(status().isBadRequest());
+        material(path,auth,part.replace("\"B\"","\"a\"")).andExpect(status().isConflict());
+        material(path,auth,part.replace(",\"B\"","")).andExpect(status().isBadRequest());
+        material(path,auth,part).andExpect(status().isOk()).andExpect(jsonPath("$.rows[0].part.newPhoto").value(own));
+        long id=sql.queryForObject("select id from kullanilan_malzemeler",Long.class);
+        String edit=part.replaceFirst("[a-f0-9-]{36}",java.util.UUID.randomUUID().toString())
+                .replace("\"version\":0","\"version\":1,\"id\":"+id).replace("Test","Yeni");
+        material(path,auth,edit).andExpect(status().isOk()).andExpect(jsonPath("$.rows[0].part.reason").value("Yeni"));
+        material(path,auth,edit.replaceFirst("[a-f0-9-]{36}",java.util.UUID.randomUUID().toString()))
+                .andExpect(status().isConflict());
+        assertEquals(2,sql.queryForObject("select count(*) from parca_serileri",Integer.class));
+        assertEquals(1,sql.queryForObject("select count(*) from parca_fotograflari",Integer.class));
+        String remove="""
+            {"requestId":"%s","kind":"PART","version":2,"id":%d,"catalogId":%d,"remove":true}
+            """.formatted(java.util.UUID.randomUUID(),id,cat);
+        material(path,auth,remove).andExpect(status().isOk());
+        assertEquals(2,sql.queryForObject("select count(*) from saha_fotograflari where silinme is null",Integer.class));
+    }
+
+    @Test void concurrentUploadsRespectTaskLimit() throws Exception {
+        var person=allow(MobileRole.FIELD_PERSONNEL);
+        var auth=bearer(login(person,"quota-device"));
+        long org=organizationOf(person);
+        long task=nativeTask(org,person.userId(),"bakim","FILE-LIMIT");
+        startMaintenance(task,auth);
+        String base="/api/tasks/"+task;
+        mvc.perform(post(base+"/maintenance").header("Authorization",auth)).andExpect(status().isOk());
+        sql.update("""
+            insert into saha_fotograflari(organizasyon_id,gorev_id,kullanici_id,fotograf_kategorisi,dosya_adi,
+              mime_type,dosya_boyutu,depolama_referansi,dosya_checksum)
+            select ?,?,?,'DIGER','a.png','image/png',40,'fixture-'||n,repeat('a',64) from generate_series(1,49) n
+            """,org,task,person.userId());
+        var bytes=new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(2,2,1),"png",bytes);
+        var results=runConcurrently(()->mvc.perform(multipart(base+"/attachments").file(
+                new org.springframework.mock.web.MockMultipartFile("file","a.png","image/png",bytes.toByteArray()))
+                .param("requestId",java.util.UUID.randomUUID().toString()).param("category","DIGER")
+                .header("Authorization",auth)).andReturn().getResponse().getStatus());
+        assertEquals(java.util.List.of(200,413),results.stream().sorted().toList());
+        assertEquals(50,sql.queryForObject("select count(*) from saha_fotograflari",Integer.class));
+    }
+
+    @Test void fileLinksAndClosedFormsAreCheckedAtWriteTime() throws Exception {
+        var person=allow(MobileRole.FIELD_PERSONNEL);
+        var auth=bearer(login(person,"file-checks"));
+        long org=organizationOf(person);
+        long first=nativeTask(org,person.userId(),"bakim","CHECK-1");
+        long second=nativeTask(org,person.userId(),"bakim","CHECK-2");
+        long item=maintenanceItem(org,maintenanceList(org,second),"Başka görev",false);
+        for(long task:new long[]{first,second}){
+            startMaintenance(task,auth);
+            mvc.perform(post("/api/tasks/"+task+"/maintenance").header("Authorization",auth)).andExpect(status().isOk());
+        }
+        var out=new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(2,2,1),"png",out);
+        String base="/api/tasks/"+first;
+        String path=base+"/attachments";
+        var image=new org.springframework.mock.web.MockMultipartFile("file","a.png","image/png",out.toByteArray());
+        String key=java.util.UUID.randomUUID().toString();
+        for(String wrong:new String[]{"PARCA","INVALID"})
+            mvc.perform(multipart(path).file(image).param("requestId",key).param("category",wrong)
+                    .header("Authorization",auth)).andExpect(status().isBadRequest());
+        mvc.perform(multipart(path).file(image).param("requestId",key).param("category","BAKIM")
+                .param("itemId",Long.toString(item)).header("Authorization",auth)).andExpect(status().isBadRequest());
+        var manager=application.getBean(org.springframework.transaction.PlatformTransactionManager.class);
+        var rolledBack=new org.springframework.transaction.support.TransactionTemplate(manager).execute(tx->{
+            try {
+                var upload=mvc.perform(multipart(path).file(image).param("requestId",key).param("category","BAKIM")
+                        .header("Authorization",auth)).andExpect(status().isOk()).andReturn().getResponse();
+                tx.setRollbackOnly();
+                return java.util.UUID.fromString(json.readTree(upload.getContentAsByteArray()).get("id").asString());
+            } catch(Exception failure){throw new IllegalStateException(failure);}
+        });
+        var store=application.getBean(com.elevora.mobile.service.AttachmentStorage.class);
+        assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                ()->store.read(rolledBack,com.elevora.mobile.validation.FileContent.hash(out.toByteArray())));
+        assertEquals(0,sql.queryForObject("select count(*) from saha_fotograflari",Integer.class));
+        var response=mvc.perform(multipart(path).file(image).param("requestId",key).param("category","BAKIM")
+                .header("Authorization",auth)).andExpect(status().isOk()).andReturn().getResponse();
+        String id=json.readTree(response.getContentAsByteArray()).get("id").asString();
+        mvc.perform(get("/api/tasks/"+second+"/attachments/"+id+"/content").header("Authorization",auth))
+                .andExpect(status().isNotFound());
+        sql.update("update gorevler set crm_durumu='onay_bekliyor' where id=?",first);
+        mvc.perform(get(path).header("Authorization",auth)).andExpect(jsonPath("$.editable").value(false));
+        mvc.perform(multipart(path).file(image).param("requestId",key).param("category","BAKIM")
+                .header("Authorization",auth)).andExpect(status().isConflict());
+        mvc.perform(delete(path+"/"+id).header("Authorization",auth)).andExpect(status().isConflict());
+        mvc.perform(patch(path+"/"+id).header("Authorization",auth).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"category\":\"DIGER\"}")).andExpect(status().isConflict());
+        material(base+"/materials",auth,"{\"requestId\":\""+key+"\",\"kind\":\"STATUS\",\"version\":0,\"used\":false}")
+                .andExpect(status().isConflict());
+        assertEquals(1,sql.queryForObject("select count(*) from saha_fotograflari where silinme is null",Integer.class));
+    }
+
     private void startMaintenance(long id, String authorization) throws Exception {
         mvc.perform(post("/api/tasks/" + id + "/start").header("Authorization", authorization))
                 .andExpect(status().isOk());
@@ -909,6 +1184,18 @@ class AuthenticationIntegrationTests {
         }
 
         mvc.perform(post(endpoint).header("Authorization", adminToken)).andExpect(status().isOk());
+        mvc.perform(get("/api/tasks/"+own+"/attachments").header("Authorization",adminToken)).andExpect(status().isOk());
+        mvc.perform(get("/api/tasks/"+maintenance+"/attachments").header("Authorization",adminToken)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/tasks/"+sameCompany+"/attachments").header("Authorization",adminToken)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/tasks/"+own+"/materials").header("Authorization",adminToken)).andExpect(status().isOk());
+        mvc.perform(get("/api/tasks/"+maintenance+"/materials").header("Authorization",adminToken)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/tasks/"+sameCompany+"/materials").header("Authorization",adminToken)).andExpect(status().isNotFound());
+        String choice="""
+            {"requestId":"%s","version":0,"kind":"STATUS","used":true}
+            """.formatted(java.util.UUID.randomUUID());
+        material("/api/tasks/"+own+"/materials",adminToken,choice).andExpect(status().isOk());
+        material("/api/tasks/"+sameCompany+"/materials",adminToken,choice).andExpect(status().isNotFound());
+        material("/api/tasks/"+otherCompany+"/materials",adminToken,choice).andExpect(status().isNotFound());
         mvc.perform(get("/api/tasks/field-operations/" + own).header("Authorization", adminToken)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.action").value("CONTINUE"));
         String draft = """

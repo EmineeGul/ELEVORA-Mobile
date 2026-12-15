@@ -1,4 +1,6 @@
 import '../models/task_detail.dart';
+import 'attachment_repository.dart';
+import 'material_repository.dart';
 import '../services/task_api.dart';
 import 'auth_repository.dart';
 import 'fault_service_repository.dart';
@@ -12,8 +14,14 @@ abstract interface class TaskDetailRepository {
   Future<TaskHistoryPage> history(int id, int page);
 }
 
+abstract interface class TaskResources {
+  MaterialRepository materials(int task);
+  AttachmentRepository attachments(int task);
+}
+
 class MobileTaskDetailRepository
     implements
+        TaskResources,
         TaskDetailRepository,
         MaintenanceRepository,
         FaultServiceRepository {
@@ -25,6 +33,12 @@ class MobileTaskDetailRepository
   final bool adminFieldOperations;
   final TaskApi _api;
   final MobileAuthRepository _auth;
+  @override
+  MaterialRepository materials(int task) =>
+      MobileMaterials(_api.client, _auth, task);
+  @override
+  AttachmentRepository attachments(int task) =>
+      TaskAttachments(_api.attachments, _auth, task);
 
   @override
   Future<MaintenanceOperation> openMaintenance(int id) =>

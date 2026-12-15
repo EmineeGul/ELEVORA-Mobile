@@ -370,3 +370,24 @@ erDiagram
         timestamptz islem_tarihi
     }
 ```
+
+## V6 ve V7 görev ilişkileri
+
+```mermaid
+erDiagram
+ gorevler ||--o{ saha_fotograflari : fotograf
+ gorevler ||--o{ saha_belgeleri : belge
+ kontrol_listesi_maddeleri o|--o{ saha_fotograflari : kanit
+ kontrol_listesi_maddeleri o|--o{ saha_belgeleri : belge
+ gorevler ||--o| gorev_malzeme_durumu : surum
+ gorevler ||--o{ malzeme_gecmisi : istek
+ organizasyonlar ||--o{ malzeme_katalogu : katalog
+ gorevler ||--o{ kullanilan_malzemeler : kullanim
+ malzeme_katalogu o|--o{ kullanilan_malzemeler : urun
+ kullanilan_malzemeler ||--o| parca_degisimleri : degisim
+ kullanilan_malzemeler ||--o{ parca_serileri : seri
+ parca_degisimleri ||--o{ parca_fotograflari : taraf
+ saha_fotograflari ||--o{ parca_fotograflari : dosya
+ gorevler ||--o{ malzeme_ihtiyaclari : ihtiyac
+ malzeme_katalogu ||--o{ malzeme_ihtiyaclari : urun
+```

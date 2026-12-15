@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'attachment_screen.dart';
+import 'material_management_screen.dart';
+import '../../repositories/task_detail_repository.dart';
+import '../../providers/attachment_provider.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../models/fault_service_operation.dart';
@@ -48,6 +52,8 @@ const _operations = {
   'OTHER': 'Diğer teknik müdahaleler',
 };
 const _photoTypes = {
+  ...interventionCategories,
+  'GENEL': 'Genel Durum',
   'ONCESI': 'Müdahale öncesi',
   'ARIZA': 'Arıza tespiti',
   'BAKIM': 'Müdahale sırasında',
@@ -74,6 +80,41 @@ class FaultServiceScreen extends StatefulWidget {
 }
 
 class _FaultServiceScreenState extends State<FaultServiceScreen> {
+  String? _materialSummary;
+  Future<void> _openMaterials() async {
+    final Object repo = widget.repository;
+    if (repo is! TaskResources) return;
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MaterialManagementScreen(
+          _form.data!.task,
+          repo.materials(widget.taskId),
+          repo.attachments(widget.taskId),
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    setState(() => _materialSummary = result.summary);
+    if (result.target != null) await _leave(result.target);
+  }
+
+  List<Map<String, dynamic>>? _files;
+  Future<void> _openFiles() async {
+    final Object repo = widget.repository;
+    if (repo is! TaskResources) return;
+    final result = await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            AttachmentScreen(_form.data!.task, repo.attachments(widget.taskId)),
+      ),
+    );
+    if (!mounted || result == null) return;
+    setState(() => _files = result.files);
+    if (result.target != null) await _leave(result.target);
+  }
+
   late final FaultServiceProvider _form;
   bool _leaving = false;
   bool _checking = false;
@@ -387,21 +428,39 @@ class _FaultServiceScreenState extends State<FaultServiceScreen> {
                   ),
               ]),
               TaskOperationCard('Kullanılan ve değiştirilen malzemeler', [
-                Text('${data.materials.length} kayıt'),
-                for (final material in data.materials)
-                  Text(
-                    '${material['name']} · ${material['quantity']} ${material['unit']}',
+                if (_materialSummary != null) Text(_materialSummary!),
+                if (widget.repository is TaskResources)
+                  TextButton.icon(
+                    onPressed: _openMaterials,
+                    icon: const Icon(Icons.inventory_2_outlined),
+                    label: const Text('Malzeme ve Parçalar'),
                   ),
-                const Text('Malzeme ekleme henüz kullanılamıyor.'),
+                if (_materialSummary == null)
+                  Text('${data.materials.length} kayıt'),
+                if (_materialSummary == null)
+                  for (final material in data.materials)
+                    Text(
+                      '${material['name']} · ${material['quantity']} ${material['unit']}',
+                    ),
               ]),
               TaskOperationCard('Arıza ve servis fotoğrafları', [
-                if (data.photos.isEmpty)
+                if (_files == null && data.photos.isEmpty)
                   const Text('Henüz fotoğraf kaydedilmedi.'),
-                for (final photo in data.photos)
+                for (final photo
+                    in _files?.where((f) => !document(f)) ?? data.photos)
                   Text(
                     '${_photoTypes[photo['category']] ?? 'Fotoğraf'} · ${photo['name']}',
                   ),
-                const Text('Fotoğraf ekleme henüz kullanılamıyor.'),
+                if (_files != null)
+                  Text(
+                    '${_files!.where((f) => !document(f)).length} fotoğraf · ${_files!.where(document).length} belge',
+                  ),
+                if (widget.repository is TaskResources)
+                  TextButton.icon(
+                    onPressed: _openFiles,
+                    icon: const Icon(Icons.collections_outlined),
+                    label: const Text('Fotoğraf ve Belgeler'),
+                  ),
               ]),
               TaskOperationCard('Teknisyen açıklamaları', [
                 _field('Ek gözlemler', 'notes'),

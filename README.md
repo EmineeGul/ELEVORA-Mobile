@@ -101,3 +101,9 @@ Saha personeli aktif bakım görevinin kontrol listesini doldurur, uygunsuzlukla
 ## Arıza ve Servis İşlemi
 
 Saha personeli arıza ve servis kontrolü görevlerinde ilk inceleme, teşhis veya servis değerlendirmesi, müdahale, son kontroller ve takip bilgilerini taslak olarak kaydeder. Yerel doğrulama kodları **PDD-012-TEST** ve **PDD-012-SERVICE-TEST**. [PDD-012 modülü](docs/modules/fault-service/01-fault-service-overview.md) · [Test sonuçları](docs/modules/fault-service/06-fault-service-test-results.md)
+
+## Görev ekleri ve kullanılan malzemeler
+
+Bakım ve arıza/servis formlarından [Fotoğraf ve Belgeler](docs/modules/photo-document-management/01-photo-document-management-overview.md) ve [Malzeme ve Parçalar](docs/modules/material-management/01-material-management-overview.md) açılır. [PDD-015 doğrulama raporu](docs/modules/015-validation.md) test kapsamı ve manuel kabul adımlarını açıklar.
+
+Flyway V6 ve V7 gerekir. Backend özel dosya deposu varsayılan olarak kullanıcı ev dizinindeki .elevora-mobile/files altındadır. Üretimde mobile.files.root ile projeden ayrı, yalnız uygulama hesabına açık kalıcı bir dizin seçin. Veritabanı ve içeriği birlikte yedekleyin. Yerel katalog için backend/scripts/pdd014-local-materials.sql yalnız yerel test organizasyonunu hedefler.

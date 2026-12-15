@@ -1,4 +1,8 @@
 import 'dart:async';
+import 'package:elevora_mobile/repositories/task_detail_repository.dart';
+import 'package:elevora_mobile/widgets/task_operation_widgets.dart';
+import 'attachments_test.dart' show FakeFiles;
+import 'material_management_test.dart' show FakeMaterials;
 
 import 'package:elevora_mobile/core/errors/auth_failure.dart';
 import 'package:elevora_mobile/models/maintenance_operation.dart';
@@ -78,7 +82,51 @@ class _Repository implements MaintenanceRepository {
   Future<List<String>> maintenanceReadiness(int id) async => [];
 }
 
+class _WithResources extends _Repository implements TaskResources {
+  @override
+  FakeFiles attachments(int task) => FakeFiles();
+  @override
+  FakeMaterials materials(int task) => FakeMaterials();
+}
+
 void main() {
+  testWidgets(
+    'Dosya ve malzeme ekranları Maintenance taslağını ve başlangıcını korur',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(420, 4200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final repo = _WithResources();
+      repo.pending.complete(repo.operation());
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MaintenanceScreen(taskId: 4, repository: repo, unread: 0),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final start = tester
+          .widget<TaskElapsedTime>(find.byType(TaskElapsedTime))
+          .startedAt;
+      final notes = find.widgetWithText(TextFormField, 'Açıklamalar');
+      await tester.ensureVisible(notes);
+      await tester.enterText(notes, 'Korunan not');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      for (final label in ['Fotoğraf ve Belgeler', 'Malzeme ve Parçalar']) {
+        await tester.ensureVisible(find.text(label));
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Kaydet ve Göreve Dön'));
+        await tester.pumpAndSettle();
+        expect(find.text('Korunan not'), findsOneWidget);
+        expect(
+          tester
+              .widget<TaskElapsedTime>(find.byType(TaskElapsedTime))
+              .startedAt,
+          start,
+        );
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
   test(
     'valid exemption, critical resolution, save retry and rehydration',
     () async {

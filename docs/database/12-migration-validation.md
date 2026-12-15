@@ -43,3 +43,17 @@ V4, formun CRM bakım kimliğini nullable yaptı. Form taslak verisi ve yazma s�
 ## V5 Arıza ve Servis İşlemi
 
 V5, yerel görev ve arıza formuna boş CRM kimliği izni, arıza taslak sütunları ve üç durumlu güvenlik sınıflandırması ekledi. V1–V5 izole PostgreSQL 17 üzerinde doğrulandı. Yerel `elevora_mobile_db` Flyway geçmişinde sürüm 5 başarıyla uygulandı. İki örnek görev aynı betik ikinci kez çalıştırıldığında çoğalmadı. [Arıza ve servis veritabanı eşlemesi](../modules/fault-service/05-fault-service-database-mapping.md)
+
+## 15 Aralık 2026 · PDD-015
+
+PostgreSQL 17 üzerinde boş izole kümelerle V1–V6 ve V1–V7 zincirleri sınandı. Yerel elevora_mobile_db için Flyway migrate ve validate sırasıyla V5 → V6 → V7 geçti. Önceki migration dosyalarına dokunulmadı.
+
+| public ölçümü | V5 | V6 | V7 |
+|---|---:|---:|---:|
+| Tablo ve görünüm | 23 | 25 | 32 |
+| İndeks | 69 | 77 | 91 |
+| information_schema.table_constraints | 351 | 381 | 458 |
+| Görev | 3 | 3 | 3 |
+| Fotoğraf ve kullanım | 0 | 0 | 0 |
+
+Yerel katalog iki çalıştırmada da altı kayıt içerdi. Betik otomatik migration zincirinin dışındadır.

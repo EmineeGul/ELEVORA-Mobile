@@ -1,4 +1,8 @@
 import 'dart:async';
+import 'package:elevora_mobile/repositories/task_detail_repository.dart';
+import 'package:elevora_mobile/widgets/task_operation_widgets.dart';
+import 'attachments_test.dart' show FakeFiles;
+import 'material_management_test.dart' show FakeMaterials;
 
 import 'package:elevora_mobile/core/errors/auth_failure.dart';
 import 'package:elevora_mobile/models/fault_service_operation.dart';
@@ -76,7 +80,56 @@ class _Repository implements FaultServiceRepository {
   Future<List<String>> faultServiceReadiness(int id) async => [];
 }
 
+class _WithResources extends _Repository implements TaskResources {
+  @override
+  FakeFiles attachments(int task) => FakeFiles();
+  @override
+  FakeMaterials materials(int task) => FakeMaterials();
+}
+
 void main() {
+  testWidgets(
+    'Dosya ve malzeme ekranları FaultService taslağını ve başlangıcını korur',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(420, 4200));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final repo = _WithResources();
+      repo.pending.complete(repo.response());
+      await tester.pumpWidget(
+        MaterialApp(
+          home: FaultServiceScreen(
+            taskId: 12,
+            repository: repo,
+            unread: 0,
+            service: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final start = tester
+          .widget<TaskElapsedTime>(find.byType(TaskElapsedTime))
+          .startedAt;
+      final notes = find.widgetWithText(TextFormField, 'Ek gözlemler');
+      await tester.ensureVisible(notes);
+      await tester.enterText(notes, 'Korunan not');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      for (final label in ['Fotoğraf ve Belgeler', 'Malzeme ve Parçalar']) {
+        await tester.ensureVisible(find.text(label));
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Kaydet ve Göreve Dön'));
+        await tester.pumpAndSettle();
+        expect(find.text('Korunan not'), findsOneWidget);
+        expect(
+          tester
+              .widget<TaskElapsedTime>(find.byType(TaskElapsedTime))
+              .startedAt,
+          start,
+        );
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
   test(
     'unperformed safety check requires reasons and prevents reopening',
     () async {
