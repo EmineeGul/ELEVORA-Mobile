@@ -139,7 +139,9 @@ public class TaskRepository {
     }
 
     private static String normalize(String expression) {
-        return "lower(translate(" + expression + ", 'İIıÇĞÖŞÜ', 'iiiçğöşü') collate \"C\")";
+        // NFC composes Turkish base letters and marks before ASCII case folding.
+        return "lower(translate(replace(normalize(" + expression + ", NFC), 'i\u0307', 'i'), "
+                + "'İIıÇçĞğÖöŞşÜü', 'iiiccggoossuu') collate \"C\")";
     }
 
     private static String statuses(TaskQuery.Status status) {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/config/app_config.dart';
 import 'core/constants/mobile_role.dart';
@@ -102,6 +103,9 @@ class _ElevoraAppState extends State<ElevoraApp> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
+    locale: const Locale('tr', 'TR'),
+    supportedLocales: const [Locale('tr', 'TR')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
     title: 'ELEVORA Mobile',
     debugShowCheckedModeBanner: false,
     theme: AppTheme.light(),

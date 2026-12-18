@@ -273,3 +273,18 @@ CRM kapalıyken iki kalıcı yerel test hesabıyla giriş, profil ve çıkış A
 | 014 §40–47 | MaterialManagementProvider ve iki işlem formu | Görev görünümü | material_management_test.dart, manuel dönüş kabulü |
 
 [Doğrulama sınırları](modules/015-validation.md)
+
+## PDD-016
+
+| Senaryo | Kod | Doğrulama |
+|---|---|---|
+| 1–3 Türkçe giriş ve dil | main.dart, TaskListScreen | login_screen_test.dart, task_list_test.dart, manuel klavye |
+| 4–7, 12–14 Görev ve Unicode araması | TaskServiceImpl, TaskRepository.normalize, turkish_search.dart | TaskServiceTests, AuthenticationIntegrationTests, turkish_search_test.dart |
+| 8–10, 20 Özgün açıklamalar | ApiClient, AttachmentApi, AttachmentProvider, AttachmentRepository | AuthenticationIntegrationTests, attachments_test.dart, manuel PDF ve form kabulü |
+| 11 Malzeme ve seçici | MaterialManagementProvider, MaterialManagementScreen | material_management_test.dart, manuel katalog |
+| 15 Boş sonuç | TaskListScreen | task_list_test.dart |
+| 16–17 Özel biçimler | LoginValidators, material_management_provider.dart | login_screen_test.dart, material_management_test.dart, MaterialQuantityTests |
+| 18 Yetki | DashboardRepository.ASSIGNED, TaskRepository | AuthenticationIntegrationTests |
+| 19 Regresyon | Görev, bakım, arıza ve yönetici ekranları | task_detail_test.dart, maintenance_screen_test.dart, fault_service_screen_test.dart, admin_field_operations_test.dart |
+
+[Veritabanı ve test sonuçları](modules/turkish-language-support/04-test-results.md) · [Manuel kabul](modules/turkish-language-support/05-manual-acceptance.md)

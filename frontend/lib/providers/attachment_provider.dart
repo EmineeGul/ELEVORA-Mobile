@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/utils/turkish_search.dart';
 import '../repositories/attachment_repository.dart';
 import '../core/errors/auth_failure.dart';
 
@@ -90,9 +91,9 @@ class AttachmentProvider extends ChangeNotifier {
       (category.isEmpty || category == f['category']) &&
       (date == null ||
           DateUtils.isSameDay(date, DateTime.parse(f['created']).toLocal())) &&
-      "${f['name']} ${f['description'] ?? ''}".toLowerCase().contains(
-        query.trim().toLowerCase(),
-      );
+      turkishSearchKey(
+        "${f['name']} ${f['description'] ?? ''}",
+      ).contains(turkishSearchKey(query));
   List<Fields> get visible {
     final list = files.where(match).toList();
     if (sort == 2) list.sort((a, b) => a['name'].compareTo(b['name']));

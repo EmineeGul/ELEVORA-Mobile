@@ -8,6 +8,7 @@ import 'package:elevora_mobile/main.dart';
 import 'package:elevora_mobile/repositories/auth_repository.dart';
 import 'package:elevora_mobile/services/auth_api.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart' show CupertinoLocalizations;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'auth_test_fixtures.dart';
@@ -38,6 +39,19 @@ void main() {
     );
     await tester.pumpAndSettle();
   }
+
+  testWidgets('Türkçe uygulama yerelleştirmeleri yüklenir', (tester) async {
+    await open(
+      tester,
+      ControlledClient((_) async => null),
+      MemorySecureStore(),
+    );
+    final context = tester.element(find.byType(Scaffold).first);
+    expect(Localizations.localeOf(context), const Locale('tr', 'TR'));
+    expect(MaterialLocalizations.of(context).cancelButtonLabel, 'İptal');
+    expect(CupertinoLocalizations.of(context).cancelButtonLabel, 'İptal');
+    expect(WidgetsLocalizations.of(context).textDirection, TextDirection.ltr);
+  });
 
   Future<void> makeVisible(WidgetTester tester, Finder field) async {
     await tester.scrollUntilVisible(

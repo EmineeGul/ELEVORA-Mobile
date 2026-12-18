@@ -113,6 +113,8 @@ void main() {
     expect(p.replacements, 1);
     expect(p.needs, hasLength(1));
     expect(p.totals, '1,35 Metre · 1 Adet');
+    p.query = '  ROLE ';
+    expect(p.visible, hasLength(1));
     p.query = 'R2';
     expect(p.visible, hasLength(1));
     p.category = 'Elektrik';

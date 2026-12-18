@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/utils/turkish_search.dart';
 import '../../models/task_detail.dart';
 import '../../providers/material_management_provider.dart';
 import '../../repositories/material_repository.dart';
@@ -91,7 +92,7 @@ class _MaterialManagementScreenState extends State<MaterialManagementScreen> {
                 decoration: const InputDecoration(
                   hintText: 'Malzeme adı veya stok kodu ara...',
                 ),
-                onChanged: (v) => change(() => term = v.toLowerCase()),
+                onChanged: (v) => change(() => term = turkishSearchKey(v)),
               ),
               DropdownButtonFormField<String>(
                 isExpanded: true,
@@ -111,7 +112,9 @@ class _MaterialManagementScreenState extends State<MaterialManagementScreen> {
               if (list.isEmpty) const Text('Aktif malzeme bulunamadı.'),
               for (final r in list)
                 if ((category.isEmpty || category == r['category']) &&
-                    "${r['name']} ${r['code']}".toLowerCase().contains(term))
+                    turkishSearchKey(
+                      "${r['name']} ${r['code']}",
+                    ).contains(term))
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(r['name']),

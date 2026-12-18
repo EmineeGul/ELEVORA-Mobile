@@ -45,6 +45,20 @@ class TaskServiceTests {
     }
 
     @Test
+    void searchKeepsOriginalTurkishLettersUntilSqlComparison() {
+        var tasks = mock(TaskRepository.class);
+        var dashboard = mock(DashboardRepository.class);
+        var tenant = mock(TenantContext.class);
+        when(tenant.identity()).thenReturn(new AccessIdentity(5, 7, MobileRole.FIELD_PERSONNEL, UUID.randomUUID()));
+        when(dashboard.zone(7)).thenReturn("Europe/Istanbul");
+        when(tasks.list(any())).thenReturn(new TaskRepository.Result(List.of(), 0, new TaskPage.Counts(0, 0, 0, 0, 0)));
+        var service = new TaskServiceImpl(tasks, dashboard, tenant, new TaskMapper(), Clock.systemUTC());
+        service.list(new TaskQuery("  İğne Işık ÇÖŞÜ  ", null, null, null, null, null,
+                null, null, null, null, null, null, null));
+        verify(tasks).list(argThat(c -> c.search().equals("İğne Işık ÇÖŞÜ")));
+    }
+
+    @Test
     void companyDateAndWeeklyRangeUseLocalMidnight() {
         var tasks = mock(TaskRepository.class);
         var dashboard = mock(DashboardRepository.class);

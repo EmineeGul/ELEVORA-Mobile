@@ -106,4 +106,8 @@ Saha personeli arıza ve servis kontrolü görevlerinde ilk inceleme, teşhis ve
 
 Bakım ve arıza/servis formlarından [Fotoğraf ve Belgeler](docs/modules/photo-document-management/01-photo-document-management-overview.md) ve [Malzeme ve Parçalar](docs/modules/material-management/01-material-management-overview.md) açılır. [PDD-015 doğrulama raporu](docs/modules/015-validation.md) test kapsamı ve manuel kabul adımlarını açıklar.
 
+[PDD-016 Türkçe karakter ve arama desteği](docs/modules/turkish-language-support/01-requirements.md) görev, malzeme ve dosya aramalarını kapsar. [Android klavye ve manuel kabul](docs/modules/turkish-language-support/05-manual-acceptance.md) adımlarını cihazda uygulayın.
+
+[PDD-016 Türkçe karakter ve arama desteği](docs/modules/turkish-language-support/01-requirements.md) görev, malzeme ve dosya aramalarını kapsar. [Android klavye ve manuel kabul](docs/modules/turkish-language-support/05-manual-acceptance.md) adımlarını cihazda uygulayın.
+
 Flyway V6 ve V7 gerekir. Backend özel dosya deposu varsayılan olarak kullanıcı ev dizinindeki .elevora-mobile/files altındadır. Üretimde mobile.files.root ile projeden ayrı, yalnız uygulama hesabına açık kalıcı bir dizin seçin. Veritabanı ve içeriği birlikte yedekleyin. Yerel katalog için backend/scripts/pdd014-local-materials.sql yalnız yerel test organizasyonunu hedefler.

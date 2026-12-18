@@ -30,6 +30,7 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-014 | Kullanılan Malzemeler ve Parça Yönetimi Modülünün Geliştirilmesi | — | Malzemeler ve parçalar | Cihaz kabulü bekleniyor | [014-material-and-part-management.md](014-material-and-part-management.md) |
 | PDD-014-A | Miktar, seri ve kayıt ilişkileri | A | Malzemeler ve parçalar | Onaylandı | [Kararlar](014-A-decisions.md) |
 | PDD-015 | Önceki Modüllerin Durum Doğrulaması ve Eksik Geliştirmelerin Tamamlanması | — | PDD-013 ve PDD-014 | [Doğrulama raporu](../modules/015-validation.md) | [015-pending-module-completion.md](015-pending-module-completion.md) |
+| PDD-016 | Türkçe karakter, klavye ve arama | [PDD-016-A](016-A-decisions.md) | PDD-015 | [Gereksinimler](../modules/turkish-language-support/01-requirements.md) | [Prompt](016-turkish-character-and-keyboard-support.md) |
 
 PDD-009 çıktıları [Görevlerim dokümanlarında](../modules/tasks/01-task-list-requirements.md) yer alır.
 

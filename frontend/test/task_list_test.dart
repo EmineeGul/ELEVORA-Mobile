@@ -53,6 +53,30 @@ TaskPage _page(int index, List<int> ids, {bool hasNext = false}) =>
     });
 
 void main() {
+  testWidgets('Türkçe görev sorgusu korunur ve boş sonuç gösterilir', (
+    tester,
+  ) async {
+    final repository = _Tasks();
+    final provider = TaskListProvider(repository);
+    addTearDown(provider.dispose);
+    provider.refresh();
+    repository.responses.first.complete(_page(0, [1]));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TaskListScreen(tasks: provider, onTask: (_) {}),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    const query = 'bakım çÇğĞıIiİöÖşŞüÜ';
+    await tester.enterText(find.byType(TextField).first, query);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(repository.requests.last['search'], query);
+    repository.responses.last.complete(_page(0, []));
+    await tester.pumpAndSettle();
+    expect(find.text('Görev bulunamadı'), findsOneWidget);
+  });
   testWidgets('debounces search and ignores older responses', (tester) async {
     final repository = _Tasks();
     final provider = TaskListProvider(repository);

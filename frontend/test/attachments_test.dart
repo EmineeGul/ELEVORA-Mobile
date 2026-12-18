@@ -63,6 +63,19 @@ class FakeFiles implements AttachmentRepository, AttachmentPicker {
 }
 
 void main() {
+  test('Dosya ve açıklama araması özgün metni korur', () {
+    final provider = AttachmentProvider(FakeFiles())
+      ..files = [
+        {'name': 'Ölçüm.pdf', 'description': 'Bakım İşlemi'},
+        {'name': 'Çığ.jpg', 'description': 'Işık ölçümü'},
+      ];
+    provider.query = '  BAKIM ISL ';
+    expect(provider.visible.single['description'], 'Bakım İşlemi');
+    provider.query = 'isik';
+    expect(provider.visible.single['name'], 'Çığ.jpg');
+    provider.query = 'olcum';
+    expect(provider.visible, hasLength(2));
+  });
   test('Çoklu seçimde onay, başarısız durum ve tekrar bağımsızdır', () async {
     final repo = FakeFiles()
       ..selection = [

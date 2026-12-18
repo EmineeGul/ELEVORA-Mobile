@@ -353,10 +353,12 @@ class AuthenticationIntegrationTests {
         task(organizationOf(outsider), outsider.userId(), 8, "acik", "kritik", "bakim", morning);
         sql.update("""
                 update gorevler set baslik = 'İŞİK Çağrı', crm_musteri_id = 42, crm_asansor_id = 987,
+                    aciklama = 'Bakım Arıza Güvenlik Değişim Ölçüm Şirket Çalışma İstanbul',
                     son_tarih = now() - interval '1 day'
                 where organizasyon_id = ? and gorev_no = 'TEST-3'
                 """, organization);
         sql.update("update gorevler set crm_musteri_id = 43 where gorev_no in ('TEST-7','TEST-8')");
+        sql.update("update gorevler set aciklama = 'Bakım' where gorev_no in ('TEST-7','TEST-8')");
         var auth = bearer(session);
         mvc.perform(get("/api/tasks").header("Authorization", auth).param("size", "1")
                     .param("search", "   ").param("userId", String.valueOf(colleague)))
@@ -368,7 +370,9 @@ class AuthenticationIntegrationTests {
                 .andExpect(jsonPath("$.items[0].progress").doesNotExist());
         mvc.perform(get("/api/tasks").header("Authorization", auth).param("size", "1").param("page", "1"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].number").value("TEST-2"));
-        for (String search : new String[]{"test-3", "ışık çağrı", "987", "42"}) {
+        for (String search : new String[]{"test-3", "ışık çağrı", "987", "42", " bakım ", "bakim", "BAKIM",
+                "ariza", "ARIZA", "guvenlik", "degisim", "olcum", "sirket", "calisma", "istanbul",
+                "isik", "ISIK CAGRI", "güven", "degis", "O\u0308lc\u0327u\u0308m"}) {
             mvc.perform(get("/api/tasks").header("Authorization", auth).param("search", search))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1))
                     .andExpect(jsonPath("$.items[0].number").value("TEST-3"));
@@ -992,7 +996,10 @@ class AuthenticationIntegrationTests {
                 ()->store.read(rolledBack,com.elevora.mobile.validation.FileContent.hash(out.toByteArray())));
         assertEquals(0,sql.queryForObject("select count(*) from saha_fotograflari",Integer.class));
         var response=mvc.perform(multipart(path).file(image).param("requestId",key).param("category","BAKIM")
+                .param("description", "Işık ölçümü – Çığ Şİ")
                 .header("Authorization",auth)).andExpect(status().isOk()).andReturn().getResponse();
+        mvc.perform(get(path).header("Authorization",auth))
+                .andExpect(jsonPath("$.files[0].description").value("Işık ölçümü – Çığ Şİ"));
         String id=json.readTree(response.getContentAsByteArray()).get("id").asString();
         mvc.perform(get("/api/tasks/"+second+"/attachments/"+id+"/content").header("Authorization",auth))
                 .andExpect(status().isNotFound());

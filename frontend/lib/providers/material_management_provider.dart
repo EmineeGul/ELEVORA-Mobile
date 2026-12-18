@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/utils/turkish_search.dart';
 import '../core/errors/auth_failure.dart';
 import '../repositories/material_repository.dart';
 import '../repositories/attachment_repository.dart';
@@ -66,7 +67,7 @@ class MaterialManagementProvider extends ChangeNotifier {
           "${c['name']} ${c['code']} ${r['kind'] == 'PART' ? 'Parça Değişimi' : 'Malzeme'}";
       return (kind.isEmpty || kind == r['kind']) &&
           (category.isEmpty || category == c['category']) &&
-          text.toLowerCase().contains(query.toLowerCase()) &&
+          turkishSearchKey(text).contains(turkishSearchKey(query)) &&
           (day == null ||
               DateUtils.isSameDay(day, DateTime.parse(r['created']).toLocal()));
     }).toList();
