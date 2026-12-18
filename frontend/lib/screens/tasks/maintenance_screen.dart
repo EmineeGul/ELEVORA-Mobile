@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'operation_summary_screen.dart';
 import 'attachment_screen.dart';
 import 'material_management_screen.dart';
 import '../../repositories/task_detail_repository.dart';
@@ -130,6 +131,12 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
   Future<void> _loadForm() async {
     await _form.load();
     if (mounted &&
+        _form.data?.editable == false &&
+        widget.repository is ReportRepository) {
+      await _verify();
+      return;
+    }
+    if (mounted &&
         widget.finishOnOpen &&
         _form.data?.editable == true &&
         _form.data?.task.paused != true) {
@@ -192,6 +199,24 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
     if (_checking) return;
     setState(() => _checking = true);
     try {
+      final Object repo = widget.repository;
+      if (repo is ReportRepository) {
+        if (_form.dirty && !await _form.save()) return;
+        if (!mounted) return;
+        final result = await Navigator.push<Object>(
+          context,
+          MaterialPageRoute<Object>(
+            builder: (_) => OperationSummaryScreen(widget.taskId, repo),
+          ),
+        );
+        if (!mounted) return;
+        if (result != null && result != 'technical') {
+          Navigator.pop(context, result);
+        } else {
+          await _form.load();
+        }
+        return;
+      }
       final errors = await _form.verify();
       if (!mounted || errors == null) return;
       final confirmed = await confirmTaskSubmission(context, errors);
@@ -496,7 +521,10 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: FilledButton(
-                      onPressed: _canEdit && readinessIssues.isEmpty
+                      onPressed:
+                          _canEdit &&
+                              (widget.repository is ReportRepository ||
+                                  readinessIssues.isEmpty)
                           ? _verify
                           : null,
                       child: const Text(

@@ -1,5 +1,22 @@
 # Gereksinim izlenebilirliği
 
+## PDD-018
+
+[İş kuralları](modules/operation-summary-report/04-business-rules.md) · [Otomatik testler](modules/operation-summary-report/08-test-results.md) · [Manuel kabul](modules/operation-summary-report/09-manual-acceptance.md)
+
+| Kimlik ve gereksinim | Kaynak | Kural | Backend | Flutter | Veritabanı | Test | Durum |
+|---|---|---|---|---|---|---|---|
+| RPT-018-01 Ortak ekran | 018, 008–010 | Üç görev türü | ReportController | OperationSummaryScreen | gorevler | service_report_test | Widget geçti, görsel kabul bekliyor |
+| RPT-018-02 Teknik değerlendirme | 018, 011, 012 | Kaynak form geçerliliği | MaintenanceRules, FaultServiceRules | ReportSections | bakim_formlari, ariza_mudahale_formlari | Bakım ve kritik arıza | Uygulandı |
+| RPT-018-03 Kanıt | 018, 013 | Aktif ve ilgili dosyalar | AttachmentRepository | FileImageView | gorev_dosyalari | taskFilesAreScopedAndRetrySafe | Geçti |
+| RPT-018-04 Malzeme | 018, 014, 015 | Tek kullanım, ayrı ihtiyaç | MaterialRepository | ServiceReport.uses | kullanilan_malzemeler | Karma birimler | Geçti |
+| RPT-018-05 Taslak | 018, 016 | Unicode ve sürüm | ReportRepository | ReportProvider | servis_raporlari | Eşzamanlı kayıt | Geçti |
+| RPT-018-06 Beyan | 018 | Kaynak değişince yeniden doğrulama | ReportServiceImpl | ReportProvider | beyan_icerik_ozeti | Teknik form değişikliği | Geçti |
+| RPT-018-07 Süre ve gönderim | 018, 017, 017-R01 | Tek transaction | WorkflowServiceImpl | Görevi Bitir | gorevler, onay_islemleri | workflowLocksSnapshotsAndPreservesWorkingTime | Geçti |
+| RPT-018-08 Erişim | 018, 012-B | Atama ve organizasyon | TenantContext, TaskRepository | ReportProvider | organizasyon_id | Yönetici ve yabancı görev | Geçti |
+| RPT-018-09 Ön izleme | 018 | Salt okunur | ReportService | OperationSummaryScreen | gonderim_icerigi | Ön izleme ve revizyon | Geçti |
+| RPT-018-10 Çıkış ve yenileme | 018 | Kaydet veya vazgeç | ReportService | PopScope, AppShell | servis_raporlari | Kaynak ekranlarından dönüş | Widget geçti, cihaz kabulü bekliyor |
+
 ## PDD-017
 
 | Gereksinim | Uygulama | Doğrulama |

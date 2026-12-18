@@ -1,4 +1,5 @@
 import '../models/task_detail.dart';
+import '../models/service_report.dart';
 import 'attachment_repository.dart';
 import 'material_repository.dart';
 import '../services/task_api.dart';
@@ -23,8 +24,18 @@ abstract interface class TaskWorkflow {
   Future<TaskDetail> transition(int id, String action, {int? version});
 }
 
+abstract interface class ReportRepository {
+  Future<ServiceReport> report(
+    int id, {
+    Map<String, Object>? draft,
+    bool preview = false,
+  });
+  Future<TaskDetail> submitReport(int id, Map<String, Object> version);
+}
+
 class MobileTaskDetailRepository
     implements
+        ReportRepository,
         TaskWorkflow,
         TaskResources,
         TaskDetailRepository,
@@ -41,6 +52,17 @@ class MobileTaskDetailRepository
 
   final bool adminFieldOperations;
   final TaskApi _api;
+  @override
+  Future<ServiceReport> report(
+    int id, {
+    Map<String, Object>? draft,
+    bool preview = false,
+  }) => _auth.authorized(
+    (token) => _api.report(token, id, draft: draft, preview: preview),
+  );
+  @override
+  Future<TaskDetail> submitReport(int id, Map<String, Object> version) =>
+      _auth.authorized((token) => _api.submitReport(token, id, version));
   final MobileAuthRepository _auth;
   @override
   MaterialRepository materials(int task) =>

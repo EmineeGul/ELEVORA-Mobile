@@ -1,5 +1,20 @@
 # Veri sözlüğü
 
+## V9 servis_raporlari
+
+| Sütun | Tip | Anlam |
+|---|---|---|
+| id | bigint identity | Birincil anahtar |
+| organizasyon_id, gorev_id | bigint | Bileşik görev ilişkisi ve benzersiz güncel rapor |
+| rapor_no | text unique | İstanbul yılı ve servis_rapor_no_seq |
+| hazirlayan_kullanici_id | bigint | Son kaydı yapan organizasyon kullanıcısı |
+| rapor_aciklamasi, musteri_onerileri | varchar(2000) | Özgün metin |
+| oneri_turleri | jsonb | Öneri dizisi |
+| rapor_surumu, kilit_surumu | bigint | Pozitif içerik ve yazma sürümleri |
+| icerik_ozeti | varchar(64) | Son kayıt SHA-256 |
+| beyan_kullanici_id, beyan_tarihi, beyan_icerik_ozeti | bigint, timestamptz, varchar(64) | Birlikte boş veya birlikte dolu. Doluysa özet kayıtla aynı |
+| olusturulma_tarihi, guncellenme_tarihi | timestamptz | Oluşturma ve son kayıt |
+
 ## PDD-017 · V8
 
 | Alan | Anlamı |

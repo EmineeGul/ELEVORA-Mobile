@@ -4,12 +4,48 @@ import '../models/task_list.dart';
 import '../models/fault_service_operation.dart';
 import '../models/maintenance_operation.dart';
 import '../models/task_detail.dart';
+import '../models/service_report.dart';
 
 class TaskApi {
   const TaskApi(this._client);
   final ApiClient _client;
   ApiClient get client => _client;
   AttachmentApi get attachments => AttachmentApi(_client.baseUrl);
+
+  Future<ServiceReport> report(
+    String bearer,
+    int id, {
+    Map<String, Object>? draft,
+    bool preview = false,
+  }) async => ServiceReport(
+    await _client.send(
+          draft == null ? 'GET' : 'PUT',
+          '/api/tasks/$id/report${draft != null
+              ? '/draft'
+              : preview
+              ? '/preview'
+              : ''}',
+          expectedStatus: 200,
+          bearer: bearer,
+          json: draft,
+          maxResponseBytes: 8 * 1024 * 1024,
+        )
+        as Map<String, dynamic>,
+  );
+
+  Future<TaskDetail> submitReport(
+    String bearer,
+    int id,
+    Map<String, Object> version,
+  ) async => TaskDetail.fromJson(
+    await _client.send(
+      'POST',
+      '/api/tasks/$id/submit',
+      expectedStatus: 200,
+      bearer: bearer,
+      json: version,
+    ),
+  );
 
   Future<TaskDetail> transition(
     String bearer,

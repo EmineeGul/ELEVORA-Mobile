@@ -6,7 +6,7 @@ import java.util.List;
 
 public interface WorkflowService {
     enum Action { PAUSE, RESUME, SUBMIT, REVISE }
-    TaskDetail transition(long id, Action action, Long version);
+    TaskDetail transition(long id, Action action, com.elevora.mobile.dto.request.Submission request);
     List<Approval> pending();
     void decide(long approval, String revision);
 }

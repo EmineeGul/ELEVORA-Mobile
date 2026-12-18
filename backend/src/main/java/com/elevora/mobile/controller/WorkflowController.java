@@ -22,7 +22,7 @@ public class WorkflowController {
 
     @PostMapping("/{id}/submit")
     public TaskDetail submit(@PathVariable long id, @Valid @RequestBody Submission body) {
-        return workflow.transition(id, Action.SUBMIT, body.version());
+        return workflow.transition(id, Action.SUBMIT, body);
     }
 
     @PostMapping("/{id}/pause")

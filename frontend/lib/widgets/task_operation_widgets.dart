@@ -30,11 +30,13 @@ class TaskOperationCard extends StatelessWidget {
 class TaskElapsedTime extends StatefulWidget {
   const TaskElapsedTime({
     required this.startedAt,
+    this.style,
     this.milliseconds = 0,
     this.running = false,
     super.key,
   });
   final DateTime startedAt;
+  final TextStyle? style;
   final int milliseconds;
   final bool running;
 
@@ -104,7 +106,10 @@ class _TaskElapsedTimeState extends State<TaskElapsedTime> {
       elapsed ~/ 60 % 60,
       elapsed % 60,
     ].map((part) => part.toString().padLeft(2, '0')).join(':');
-    return Text(label, style: Theme.of(context).textTheme.headlineSmall);
+    return Text(
+      label,
+      style: widget.style ?? Theme.of(context).textTheme.headlineSmall,
+    );
   }
 }
 

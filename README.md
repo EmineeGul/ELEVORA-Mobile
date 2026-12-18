@@ -1,5 +1,17 @@
 # ELEVORA Mobile
 
+## PDD-018 İşlem Özeti ve Servis Raporu
+
+[Modül](docs/modules/operation-summary-report/01-overview.md) · [API](docs/modules/operation-summary-report/05-api-contract.md) · [Testler](docs/modules/operation-summary-report/08-test-results.md) · [Manuel kabul](docs/modules/operation-summary-report/09-manual-acceptance.md)
+
+V9 yalnız izole test veritabanında doğrulandı. Yerel geliştirme veritabanında Flyway etkin backend başlatılmadan önce V9 uygulama onayı gerekir. Yeni gönderimler güncel teknik ve rapor sürümlerini gerektirir.
+
+## PDD-018 İşlem Özeti ve Servis Raporu
+
+[Modül](docs/modules/operation-summary-report/01-overview.md) · [API](docs/modules/operation-summary-report/05-api-contract.md) · [Testler](docs/modules/operation-summary-report/08-test-results.md) · [Manuel kabul](docs/modules/operation-summary-report/09-manual-acceptance.md)
+
+V9 yalnız izole test veritabanında doğrulandı. Yerel geliştirme veritabanında Flyway etkin backend başlatılmadan önce V9 uygulama onayı gerekir. Yeni gönderimler güncel teknik ve rapor sürümlerini gerektirir.
+
 ## PDD-017 Görev tamamlama ve onay
 
 [İş akışı](docs/modules/task-completion-workflow/01-requirements.md) · [REST API](docs/modules/task-completion-workflow/06-api-contract.md) · [Manuel kabul](docs/modules/task-completion-workflow/09-manual-acceptance.md)

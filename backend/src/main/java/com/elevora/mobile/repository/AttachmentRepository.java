@@ -19,7 +19,7 @@ public class AttachmentRepository {
     public List<Entry> entries(Scope s) {
         return sql.query("""
             select * from gorev_dosyalari where organizasyon_id=? and gorev_id=?
-            order by yuklenme_tarihi desc
+            order by yuklenme_tarihi desc,dosya_id
             """, (r,i) -> new Entry(new Attachment(r.getObject("dosya_id", UUID.class), r.getString("dosya_adi"),
                 r.getString("mime_type"), r.getLong("dosya_boyutu"), r.getTimestamp("yuklenme_tarihi").toInstant(),
                 r.getString("kategori"), r.getString("aciklama"), r.getObject("madde_id", Long.class)),

@@ -47,7 +47,7 @@ public class MaterialRepository {
             union all
             select n.id,n.katalog_id,c.ad,c.birim,n.miktar::text,n.aciklama,null,n.tarih,'NEED',null,n.neden,n.oncelik
             from malzeme_ihtiyaclari n join malzeme_katalogu c on n.katalog_id=c.id
-            where n.organizasyon_id=:organization and n.gorev_id=:task and n.silinme is null order by created desc
+            where n.organizasyon_id=:organization and n.gorev_id=:task and n.silinme is null order by created desc,kind,id
             """,s.parameters());
         for(var row:rows){
             var details=(String)row.remove("details");

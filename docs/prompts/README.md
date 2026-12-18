@@ -33,6 +33,8 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-016 | Türkçe karakter, klavye ve arama | [PDD-016-A](016-A-decisions.md) | PDD-015 | [Gereksinimler](../modules/turkish-language-support/01-requirements.md) | [Prompt](016-turkish-character-and-keyboard-support.md) |
 | PDD-017 | Görev tamamlama ve sayaç | [PDD-017-A](017-A-decisions.md) | PDD-016 | [Gereksinimler](../modules/task-completion-workflow/01-requirements.md) | [Prompt](017-task-completion-timer-and-approval-workflow.md) |
 | PDD-017-R01 | Görevi Bitir işleminin görünürlüğü | PDD-017-A | PDD-017 | [Revizyon](../modules/task-completion-workflow/11-action-revision.md) | [Prompt](017-R01-task-completion-action-revision.md) |
+| PDD-018 | İşlem Özeti ve Servis Raporu Yönetimi | 018-A | PDD-008–017, PDD-012-B ve PDD-017-R01 | [İzole testler geçti, manuel kabul bekliyor](../modules/operation-summary-report/08-test-results.md) | [Prompt](018-operation-summary-and-service-report.md) |
+| PDD-018-A | Teknik kararlar ve uygulama onayı | A | PDD-018 | Yerel V9 uygulaması ayrı onaya tabi | [Onay](018-A-decisions.md) |
 
 PDD-009 çıktıları [Görevlerim dokümanlarında](../modules/tasks/01-task-list-requirements.md) yer alır.
 

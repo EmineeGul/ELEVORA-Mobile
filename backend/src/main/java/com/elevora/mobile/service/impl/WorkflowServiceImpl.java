@@ -5,8 +5,6 @@ import com.elevora.mobile.dto.response.TaskDetail;
 import com.elevora.mobile.enums.MobileRole;
 import com.elevora.mobile.repository.MaintenanceRepository.Scope;
 import com.elevora.mobile.repository.TaskRepository;
-import com.elevora.mobile.repository.AttachmentRepository;
-import com.elevora.mobile.repository.MaterialRepository;
 import com.elevora.mobile.repository.WorkflowRepository;
 import com.elevora.mobile.security.TenantContext;
 import com.elevora.mobile.service.*;
@@ -28,24 +26,17 @@ public class WorkflowServiceImpl implements WorkflowService {
     private final TenantContext tenant;
     private final TaskRepository tasks;
     private final WorkflowRepository workflow;
-    private final MaintenanceService maintenance;
-    private final FaultService faults;
     private final TaskService details;
-    private final AttachmentRepository attachments;
-    private final MaterialRepository materials;
     private final ObjectMapper json;
     private final Clock clock;
+    private final ReportService reports;
 
     public WorkflowServiceImpl(TenantContext tenant, TaskRepository tasks, WorkflowRepository workflow,
-            MaintenanceService maintenance, FaultService faults, TaskService details, ObjectMapper json, Clock clock,
-            AttachmentRepository attachments, MaterialRepository materials) {
-        this.attachments = attachments;
-        this.materials = materials;
+            TaskService details, ObjectMapper json, Clock clock, ReportService reports) {
+        this.reports = reports;
         this.tenant = tenant;
         this.tasks = tasks;
         this.workflow = workflow;
-        this.maintenance = maintenance;
-        this.faults = faults;
         this.details = details;
         this.json = json;
         this.clock = clock;
@@ -53,7 +44,7 @@ public class WorkflowServiceImpl implements WorkflowService {
 
     @Override
     @PreAuthorize("hasAnyRole('FIELD_PERSONNEL','COMPANY_ADMIN')")
-    public TaskDetail transition(long id, Action action, Long version) {
+    public TaskDetail transition(long id, Action action, com.elevora.mobile.dto.request.Submission request) {
         var user = tenant.identity();
         var s = new Scope(user.organizationId(), user.userId(), id);
         if (!tasks.lockAssignedTask(s.organization(), s.person(), id)) throw missing();
@@ -78,8 +69,9 @@ public class WorkflowServiceImpl implements WorkflowService {
                 event = "GOREVE_DEVAM_EDILDI";
             }
             case SUBMIT -> {
+                Long version = request.version();
                 if (!timer.running() || version == null || version < 0) throw conflict();
-                String snapshot = snapshot(s, upkeep, timer.milliseconds());
+                String snapshot = reports.snapshot(id, request, timer.milliseconds());
                 var form = workflow.freeze(s, upkeep, true, version);
                 if (form == null || !workflow.submit(s, upkeep, form, snapshot, now)) throw conflict();
                 after = "onay_bekliyor";
@@ -103,29 +95,6 @@ public class WorkflowServiceImpl implements WorkflowService {
         return admin ? details.assignedFaultDetail(id) : details.detail(id);
     }
 
-    private String snapshot(Scope s, boolean upkeep, long milliseconds) {
-        var content = new java.util.LinkedHashMap<String,Object>();
-        if (upkeep) {
-            var form = maintenance.read(s.task());
-            if (!form.editable() || !form.readiness().ready()) throw invalid();
-            content.put("draft", form.draft());
-            content.put("categories", form.categories());
-            content.put("task", form.task().task());
-        } else {
-            var form = faults.read(s.task());
-            if (!form.editable() || !form.readiness().errors().isEmpty()) throw invalid();
-            content.put("draft", form.draft());
-            content.put("categories", form.categories());
-            content.put("report", form.report());
-            content.put("task", form.task().task());
-        }
-        content.put("milliseconds", milliseconds);
-        content.put("attachments", attachments.entries(s).stream().filter(e -> !e.deleted())
-                .map(AttachmentRepository.Entry::file).toList());
-        content.put("materialState", materials.state(s));
-        content.put("materials", materials.rows(s));
-        return json.writeValueAsString(content);
-    }
 
     @Override
     @PreAuthorize("hasRole('COMPANY_ADMIN')")

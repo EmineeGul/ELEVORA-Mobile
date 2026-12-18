@@ -1,5 +1,17 @@
 # Mobil veritabanı ER diyagramı
 
+## V9 servis raporu ilişkileri
+
+```mermaid
+erDiagram
+    gorevler ||--o| servis_raporlari : rapor
+    kullanicilar ||--o{ servis_raporlari : hazirlayan
+    kullanicilar o|--o{ servis_raporlari : beyan
+    gorevler ||--o{ onay_islemleri : gonderimler
+```
+
+Görev ve kullanıcı anahtarları organizasyon kimliğiyle birlikte doğrulanır. Gönderimler o andaki servis raporunu JSONB içinde korur.
+
 Üst uç her alt kaydın bağlanabildiği üst kayıt sayısını, alt uç ters yönü gösterir. UK yalnızca tek sütunlu UNIQUE için gösterilir. [Bileşik anahtarlar](04-database-relationships.md)
 
 ```mermaid

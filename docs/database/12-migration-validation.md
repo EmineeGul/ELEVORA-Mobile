@@ -1,5 +1,9 @@
 # V1 migration doğrulaması
 
+## V9 ek doğrulaması
+
+19 Aralık 2026 tarihinde geçici PostgreSQL 17 elevora_auth_test üzerinde Maven verify ile V1–V9 uygulandı. flyway_schema_history son satırı 9 ve success=true döndürdü. Test kümesi kapatıldı. V1–V8 değişmedi. Yerel elevora_mobile_db üzerinde V9 çalıştırılmadı. [Testler](../modules/operation-summary-report/08-test-results.md)
+
 12 Aralık 2026 tarihinde yerel PostgreSQL 17.9 sunucusunda `elevora_mobile_db` ve `elevora_mobile_user` kullanıldı. Hedef veritabanı UTF8 kodlamalıydı. Ön kontrolde kullanıcı şemalarında ilişki ve Flyway geçmişi bulunmadı.
 
 V1 dosyası PDD-003 ile karşılaştırıldı. Tablo ve sütun adları, veri tipleri, varsayılanlar, NULL ve identity tanımları eşleşti. PK ve UNIQUE anahtarları, FK kaynak ve hedef alanları, CHECK ifadeleri, indeks sütunları ve kısmi indeks koşulları eşleşti. SQL yalnızca `CREATE TABLE`, `ALTER TABLE` ve `CREATE INDEX` komutları içeriyor. Transaction yönetimini Flyway gerçekleştirdi. V1 dosyası değişiklik gerektirmedi.
