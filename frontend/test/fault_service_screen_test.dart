@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:elevora_mobile/models/task_detail.dart';
 import 'package:elevora_mobile/repositories/task_detail_repository.dart';
 import 'package:elevora_mobile/widgets/task_operation_widgets.dart';
 import 'attachments_test.dart' show FakeFiles;
@@ -19,6 +20,7 @@ class _Repository implements FaultServiceRepository {
   final pending = Completer<FaultServiceOperation>();
   int? opened;
   bool fail = false;
+  bool submitted = false;
 
   FaultServiceOperation response([Map<String, Object?>? draft]) =>
       FaultServiceOperation.fromJson({
@@ -28,17 +30,17 @@ class _Repository implements FaultServiceRepository {
             'title': 'Yerel saha görevi',
             'number': 'PDD-012-TEST',
             'type': service ? 'kontrol' : 'ariza',
-            'status': 'devam_ediyor',
+            'status': submitted ? 'onay_bekliyor' : 'devam_ediyor',
             'priority': 'kritik',
             'overdue': false,
           },
           'planning': {'startedAt': '2026-12-14T09:00:00'},
           'checklist': [],
           'history': {'items': [], 'hasNext': false, 'page': 0},
-          'action': 'CONTINUE',
+          'action': submitted ? 'REPORT' : 'CONTINUE',
           'unread': 0,
         },
-        'editable': true,
+        'editable': !submitted,
         'startedAt': '2026-12-14T06:00:00Z',
         'report': {'description': 'Kayıtlı servis talebi'},
         'draft': draft ?? {'version': 0, 'checks': [], 'operations': []},
@@ -87,7 +89,67 @@ class _WithResources extends _Repository implements TaskResources {
   FakeMaterials materials(int task) => FakeMaterials();
 }
 
+class _SubmissionRepository extends _Repository implements TaskWorkflow {
+  _SubmissionRepository({required super.service});
+  int submissions = 0;
+  final confirmed = Completer<void>();
+
+  @override
+  Future<TaskDetail> transition(int id, String action, {int? version}) async {
+    expect(action, 'submit');
+    expect(version, 0);
+    submissions++;
+    await confirmed.future;
+    submitted = true;
+    return response().task;
+  }
+}
+
 void main() {
+  for (final service in [true, false]) {
+    testWidgets(
+      'direct finish waits for server approval-pending state, service=$service',
+      (tester) async {
+        final repo = _SubmissionRepository(service: service);
+        repo.pending.complete(repo.response());
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<Object>(
+                      builder: (_) => FaultServiceScreen(
+                        taskId: 12,
+                        repository: repo,
+                        unread: 0,
+                        service: service,
+                        finishOnOpen: true,
+                      ),
+                    ),
+                  ),
+                  child: const Text('Detay'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Detay'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Onaya Gönder'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(repo.submissions, 1);
+        expect(find.text('Görev yönetici onayına gönderildi.'), findsNothing);
+        repo.confirmed.complete();
+        await tester.pumpAndSettle();
+        expect(find.text('Detay'), findsOneWidget);
+        expect(find.text('Görev yönetici onayına gönderildi.'), findsOneWidget);
+        expect(repo.submissions, 1);
+      },
+    );
+  }
   testWidgets(
     'Dosya ve malzeme ekranları FaultService taslağını ve başlangıcını korur',
     (tester) async {

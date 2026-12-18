@@ -1,5 +1,13 @@
 # Veri sözlüğü
 
+## PDD-017 · V8
+
+| Alan | Anlamı |
+|---|---|
+| gorevler.birikmis_sure_ms | BIGINT, negatif olamaz. Kapalı çalışma aralıklarının toplamı. Eski kayıtlarda boş olabilir. |
+| gorevler.aktif_baslangic | TIMESTAMPTZ, açık çalışma aralığının başlangıcı. Duraklatma ve gönderimde temizlenir. |
+| onay_islemleri.onay_durumu | YEREL_ONAY ve YEREL_IADE sonuçlarında degerlendirme_tarihi zorunludur. CRM değerleri korunur. |
+
 `—` tanım bulunmadığını gösterir. Nullable alan verilmezse varsayılanı yokken NULL oluşur. Bileşik kısıtlamalar aynı kimlikle birden çok satırda görünür. UUID’leri ve güncelleme zamanlarını backend yazar. Zamanlar şirket bölgesinde görüntülenir. CRM kimliklerinin kapsamı [CRM veri eşlemesinde](07-crm-data-mapping.md) açıklanır.
 
 ## organizasyonlar

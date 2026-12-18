@@ -20,7 +20,7 @@ class TaskListCard extends StatelessWidget {
     final info = switch ((task.status, item.approval)) {
       ('onay_bekliyor', 'YEREL_BEKLIYOR' || 'CRM_BEKLIYOR') =>
         'İşlem yönetici onayına gönderildi.',
-      ('tamamlandi' || 'kapatildi', 'CRM_ONAY') =>
+      ('tamamlandi' || 'kapatildi', 'CRM_ONAY' || 'YEREL_ONAY') =>
         'Yönetici tarafından onaylandı.',
       _ => null,
     };

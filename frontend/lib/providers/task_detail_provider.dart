@@ -99,6 +99,40 @@ class TaskDetailProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> transition(String action) async {
+    final workflow = _repository;
+    if (workflow is! TaskWorkflow ||
+        starting ||
+        loading ||
+        loadingHistory ||
+        _disposed) {
+      return;
+    }
+    starting = true;
+    startFailure = null;
+    _notify();
+    try {
+      final result = await (workflow as TaskWorkflow).transition(id, action);
+      if (!_disposed) _use(result);
+    } catch (error) {
+      if (_disposed) return;
+      startFailure = _error(error);
+      try {
+        final current = await _repository.detail(id);
+        if (!_disposed) _use(current);
+      } catch (failure) {
+        if (!_disposed) {
+          data = null;
+          this.failure = _error(failure);
+        }
+      }
+    } finally {
+      starting = false;
+      if (!_disposed) _onChanged();
+      _notify();
+    }
+  }
+
   Future<void> moreHistory() async {
     final page = _historyPage;
     if (_disposed ||

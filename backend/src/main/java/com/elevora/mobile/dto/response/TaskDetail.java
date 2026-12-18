@@ -4,7 +4,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public record TaskDetail(TaskPage.Task task, String technician, Planning planning, String correction,
-                         List<String> checklist, List<Photo> photos, HistoryPage history, Action action, long unread) {
+                         List<String> checklist, List<Photo> photos, HistoryPage history, Action action, long unread,
+                         WorkTime workTime) {
+    public record WorkTime(long milliseconds, boolean running, boolean paused) {}
     public enum Action { START, CONTINUE, CONTINUE_INTERVENTION, REPORT, CORRECT, COMPLETED, RECORDS, NONE }
     public record Planning(LocalDateTime createdAt, LocalDateTime startedAt) {}
     public record Photo(long id, String name, String mimeType, long bytes) {}

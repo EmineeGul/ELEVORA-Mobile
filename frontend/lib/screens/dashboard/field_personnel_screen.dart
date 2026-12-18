@@ -151,7 +151,10 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
     if (_tasksOpened) _tasks.reloadAfterMutation();
   }
 
-  Future<void> _openMaintenance(TaskDetail detail) async {
+  Future<void> _openMaintenance(
+    TaskDetail detail, {
+    bool finish = false,
+  }) async {
     final repository = widget.taskDetailRepository;
     if (repository is! MaintenanceRepository) return;
     final destination = await Navigator.of(context).push<Object>(
@@ -161,6 +164,7 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
           arguments: detail.item.task.id,
         ),
         builder: (_) => MaintenanceScreen(
+          finishOnOpen: finish,
           taskId: detail.item.task.id,
           repository: repository as MaintenanceRepository,
           unread: detail.unread,
@@ -178,12 +182,16 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
     if (destination == 'notifications') _openPending('Bildirimler');
   }
 
-  Future<void> _openFaultService(TaskDetail detail) async {
+  Future<void> _openFaultService(
+    TaskDetail detail, {
+    bool finish = false,
+  }) async {
     final repository = widget.taskDetailRepository;
     if (repository is! FaultServiceRepository) return;
     final destination = await Navigator.of(context).push<Object>(
       MaterialPageRoute<Object>(
         builder: (_) => FaultServiceScreen(
+          finishOnOpen: finish,
           taskId: detail.item.task.id,
           repository: repository as FaultServiceRepository,
           unread: detail.unread,
@@ -213,6 +221,12 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
   }
 
   void _taskAction(TaskDetail detail) {
+    if ((detail.action == TaskAction.report ||
+            detail.action == TaskAction.completed) &&
+        const {'YEREL_BEKLIYOR', 'YEREL_ONAY'}.contains(detail.item.approval)) {
+      _operationStarted(detail);
+      return;
+    }
     if (const {'ariza', 'kontrol'}.contains(detail.item.task.type) &&
         (detail.action == TaskAction.resume ||
             detail.action == TaskAction.intervention) &&
@@ -284,6 +298,9 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
                   key: ValueKey(_detail!.id),
                   provider: _detail!,
                   onAction: _taskAction,
+                  onFinish: (detail) => detail.item.task.type == 'bakim'
+                      ? _openMaintenance(detail, finish: true)
+                      : _openFaultService(detail, finish: true),
                   onStarted: _operationStarted,
                   onReference: (title, id) => _openPending(title, taskId: id),
                 ),

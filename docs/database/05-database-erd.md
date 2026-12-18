@@ -148,6 +148,8 @@ erDiagram
         timestamptz planlanan_baslangic
         timestamptz son_tarih
         timestamptz baslama_tarihi
+        bigint birikmis_sure_ms "V8 nullable"
+        timestamptz aktif_baslangic "V8 nullable"
         timestamptz bitis_tarihi
         timestamptz son_senkronizasyon_tarihi
         timestamptz olusturulma_tarihi

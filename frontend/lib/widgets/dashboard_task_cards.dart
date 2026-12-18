@@ -50,7 +50,7 @@ const taskStatusLabels = {
   'atandi': 'Atandı',
   'devam_ediyor': 'Devam Ediyor',
   'sorun_devam_ediyor': 'Sorun Devam Ediyor',
-  'onay_bekliyor': 'Onay Bekliyor',
+  'onay_bekliyor': 'Yönetici Onayı Bekleniyor',
   'duzeltme_bekliyor': 'Düzeltme Bekliyor',
   'tamamlandi': 'Tamamlandı',
   'kapatildi': 'Kapatıldı',

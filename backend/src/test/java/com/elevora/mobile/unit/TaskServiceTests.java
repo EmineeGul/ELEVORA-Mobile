@@ -23,6 +23,26 @@ import static org.mockito.Mockito.*;
 
 class TaskServiceTests {
     @Test
+    void clockUsesOnlyActiveIntervalAndNeverSubtractsTime() {
+        var tasks = mock(TaskRepository.class);
+        var dashboard = mock(DashboardRepository.class);
+        var tenant = mock(TenantContext.class);
+        var now = Instant.parse("2026-12-13T22:00:00Z");
+        when(tenant.identity()).thenReturn(new AccessIdentity(5,7,MobileRole.FIELD_PERSONNEL,UUID.randomUUID()));
+        when(dashboard.zone(7)).thenReturn("Europe/Istanbul");
+        var service = new TaskServiceImpl(tasks,dashboard,tenant,new TaskMapper(),Clock.fixed(now,ZoneOffset.UTC));
+        for (String status : List.of("devam_ediyor","onay_bekliyor","duzeltme_bekliyor","tamamlandi")) {
+            var row = new TaskRepository.Row(9,"T","Bakım","bakim",status,"orta",null,null,null,null,null,null,0,0,null);
+            for (long offset : new long[]{-5000,5000}) {
+                when(tasks.detail(7,5,9)).thenReturn(Optional.of(new TaskRepository.DetailRow(row,null,"CALISILIYOR",
+                        now,now.minusSeconds(86400),null,2500L,now.plusMillis(offset))));
+                var timer = service.detail(9).workTime();
+                assertEquals("devam_ediyor".equals(status),timer.running());
+                assertEquals(timer.running() && offset < 0 ? 7500L : 2500L,timer.milliseconds());
+            }
+        }
+    }
+    @Test
     void closedAndApprovalStatesNeverOfferStartOrAnOverdueBadge() {
         var tasks = mock(TaskRepository.class);
         var dashboard = mock(DashboardRepository.class);

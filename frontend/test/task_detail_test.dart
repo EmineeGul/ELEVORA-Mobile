@@ -8,7 +8,13 @@ import 'package:elevora_mobile/screens/tasks/task_detail_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-TaskDetail fixture(String action, String status) => TaskDetail.fromJson({
+TaskDetail fixture(
+  String action,
+  String status, {
+  bool running = false,
+  bool paused = false,
+}) => TaskDetail.fromJson({
+  'workTime': {'running': running, 'paused': paused, 'milliseconds': 4000},
   'task': {
     'id': 1,
     'title': 'Bakım görevi',
@@ -52,6 +58,43 @@ class _Repository implements TaskDetailRepository {
 }
 
 void main() {
+  testWidgets('active, paused and submitted actions follow server state', (
+    tester,
+  ) async {
+    final repo = _Repository()
+      ..current = fixture('CONTINUE', 'devam_ediyor', running: true);
+    final provider = TaskDetailProvider(1, repo, () {});
+    addTearDown(provider.dispose);
+    await provider.load();
+    var finishes = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TaskDetailScreen(
+            provider: provider,
+            onAction: (_) {},
+            onReference: (_, _) {},
+            onFinish: (_) => finishes++,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Ara Ver'), findsOneWidget);
+    await tester.tap(find.text('Görevi Bitir'));
+    expect(finishes, 1);
+    repo.current = fixture('CONTINUE', 'devam_ediyor', paused: true);
+    await provider.load();
+    await tester.pumpAndSettle();
+    expect(find.text('Ara Ver'), findsNothing);
+    expect(find.text('Göreve Devam Et'), findsOneWidget);
+    repo.current = fixture('REPORT', 'onay_bekliyor');
+    await provider.load();
+    await tester.pumpAndSettle();
+    expect(find.text('Yönetici Onayı Bekleniyor'), findsOneWidget);
+    for (final label in ['Göreve Devam Et', 'Ara Ver', 'Görevi Bitir']) {
+      expect(find.text(label), findsNothing);
+    }
+  });
   test(
     'a lost start response is reconciled with the server without a second write',
     () async {

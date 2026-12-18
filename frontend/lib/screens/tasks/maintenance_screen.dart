@@ -63,11 +63,13 @@ class MaintenanceScreen extends StatefulWidget {
   const MaintenanceScreen({
     super.key,
     required this.taskId,
+    this.finishOnOpen = false,
     required this.repository,
     required this.unread,
   });
 
   final int taskId;
+  final bool finishOnOpen;
   final MaintenanceRepository repository;
   final int unread;
 
@@ -122,7 +124,17 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
     super.initState();
     _form = MaintenanceProvider(widget.taskId, widget.repository);
     _form.addListener(_sessionChanged);
-    _form.load();
+    _loadForm();
+  }
+
+  Future<void> _loadForm() async {
+    await _form.load();
+    if (mounted &&
+        widget.finishOnOpen &&
+        _form.data?.editable == true &&
+        _form.data?.task.paused != true) {
+      await _verify();
+    }
   }
 
   void _sessionChanged() {
@@ -182,27 +194,13 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
     try {
       final errors = await _form.verify();
       if (!mounted || errors == null) return;
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(
-            errors.isEmpty ? 'Bakım formu hazır' : 'Eksik bakım bilgileri',
-          ),
-          content: SingleChildScrollView(
-            child: Text(
-              errors.isEmpty
-                  ? 'İşlem Özeti ekranı sonraki aşamada kullanılabilecek.'
-                  : errors.join('\n'),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Kapat'),
-            ),
-          ],
-        ),
-      );
+      final confirmed = await confirmTaskSubmission(context, errors);
+      if (confirmed && mounted && await _form.submit() && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Görev yönetici onayına gönderildi.')),
+        );
+        Navigator.pop(context, 'submitted');
+      }
     } finally {
       if (mounted) setState(() => _checking = false);
     }
@@ -298,7 +296,17 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                 ]),
                 TaskOperationCard('Bakım süresi', [
                   if (data.startedAt case final startedAt?)
-                    TaskElapsedTime(startedAt: startedAt),
+                    TaskElapsedTime(
+                      milliseconds: data.task.milliseconds,
+                      running: data.task.running,
+                      startedAt: startedAt,
+                    ),
+                  if (data.editable && !data.task.paused)
+                    FilledButton.icon(
+                      onPressed: _canEdit ? _verify : null,
+                      icon: const Icon(Icons.task_alt),
+                      label: const Text('Görevi Bitir'),
+                    ),
                   if (data.task.planning.startedAt case final startedAt?)
                     Text('Başlangıç ${formatTaskDate(startedAt)}'),
                 ]),
@@ -469,7 +477,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
               ),
             ),
           ),
-        if (data.editable)
+        if (data.editable && !data.task.paused)
           Material(
             color: AppColors.white,
             child: Padding(

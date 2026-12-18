@@ -1,5 +1,7 @@
 # PDD-010 — Görev detayı API sözleşmesi
 
+[PDD-017 ek sözleşmesi](../task-completion-workflow/06-api-contract.md) workTime alanını, ara verme, devam, gönderim, onay ve revizyon isteklerini tanımlar.
+
 | Uç | Yanıt |
 | --- | --- |
 | `GET /api/tasks/{taskId}` | `task`, `technician`, `planning`, `correction`, `checklist`, `photos`, `history`, `action`, `unread` |

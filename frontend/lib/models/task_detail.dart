@@ -22,6 +22,9 @@ class TaskDetail {
 
   TaskDetail._(Map<String, dynamic> json)
     : item = TaskListItem.fromJson(json['task'] as Map<String, dynamic>),
+      milliseconds = (json['workTime'] as Map?)?['milliseconds'] as int? ?? 0,
+      running = (json['workTime'] as Map?)?['running'] == true,
+      paused = (json['workTime'] as Map?)?['paused'] == true,
       technician = json['technician'] as String?,
       planning = TaskPlanning.fromJson(
         json['planning'] as Map<String, dynamic>,
@@ -38,6 +41,8 @@ class TaskDetail {
         orElse: () => TaskAction.none,
       );
 
+  final int milliseconds;
+  final bool running, paused;
   final TaskListItem item;
   final String? technician;
   final TaskPlanning planning;

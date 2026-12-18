@@ -227,12 +227,16 @@ class TaskHistorySection extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      entry.operation == 'GOREV_BASLATILDI'
-                          ? 'Görev Başlatıldı'
-                          : 'Görev işlemi',
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
+                    Text(switch (entry.operation) {
+                      'GOREV_BASLATILDI' => 'Görev Başlatıldı',
+                      'ARA_VERILDI' => 'Ara verildi',
+                      'GOREVE_DEVAM_EDILDI' => 'Göreve devam edildi',
+                      'ONAYA_GONDERILDI' => 'Yönetici onayına gönderildi',
+                      'DUZELTME_ISTENDI' => 'Revizyon istendi',
+                      'REVIZYON_BASLATILDI' => 'Revizyona başlandı',
+                      'GOREV_ONAYLANDI' => 'Görev onaylandı',
+                      _ => 'Görev işlemi',
+                    }, style: Theme.of(context).textTheme.titleSmall),
                     Text(formatTaskDate(entry.occurredAt)),
                     if (entry.actor case final actor? when actor.isNotEmpty)
                       Text(actor),

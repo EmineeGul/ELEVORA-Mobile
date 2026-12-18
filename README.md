@@ -1,5 +1,11 @@
 # ELEVORA Mobile
 
+## PDD-017 Görev tamamlama ve onay
+
+[İş akışı](docs/modules/task-completion-workflow/01-requirements.md) · [REST API](docs/modules/task-completion-workflow/06-api-contract.md) · [Manuel kabul](docs/modules/task-completion-workflow/09-manual-acceptance.md)
+
+Mobil backend Flyway V8 gerektirir. Aktif görev detayında veya formda [Görevi Bitir](docs/modules/task-completion-workflow/11-action-revision.md) ile doğrulamayı başlatın. Yönetici kararları REST API üzerinden verilir.
+
 ELEVORA Mobile, asansör bakım ve teknik servis süreçlerini mobil cihazlardan yönetmek için geliştirilen bir Android uygulaması ve REST API projesidir. Mevcut ELEVORA CRM ile entegrasyon planlanmaktadır.
 
 - `frontend/` Flutter ve Dart ile geliştirilen Android uygulamasını içerir. Sunum, durum yönetimi ve veri erişimi ayrı katmanlara ayrılır.

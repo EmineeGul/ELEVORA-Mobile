@@ -31,6 +31,8 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-014-A | Miktar, seri ve kayıt ilişkileri | A | Malzemeler ve parçalar | Onaylandı | [Kararlar](014-A-decisions.md) |
 | PDD-015 | Önceki Modüllerin Durum Doğrulaması ve Eksik Geliştirmelerin Tamamlanması | — | PDD-013 ve PDD-014 | [Doğrulama raporu](../modules/015-validation.md) | [015-pending-module-completion.md](015-pending-module-completion.md) |
 | PDD-016 | Türkçe karakter, klavye ve arama | [PDD-016-A](016-A-decisions.md) | PDD-015 | [Gereksinimler](../modules/turkish-language-support/01-requirements.md) | [Prompt](016-turkish-character-and-keyboard-support.md) |
+| PDD-017 | Görev tamamlama ve sayaç | [PDD-017-A](017-A-decisions.md) | PDD-016 | [Gereksinimler](../modules/task-completion-workflow/01-requirements.md) | [Prompt](017-task-completion-timer-and-approval-workflow.md) |
+| PDD-017-R01 | Görevi Bitir işleminin görünürlüğü | PDD-017-A | PDD-017 | [Revizyon](../modules/task-completion-workflow/11-action-revision.md) | [Prompt](017-R01-task-completion-action-revision.md) |
 
 PDD-009 çıktıları [Görevlerim dokümanlarında](../modules/tasks/01-task-list-requirements.md) yer alır.
 

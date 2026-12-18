@@ -97,13 +97,18 @@ class _AdminFieldOperationsScreenState
     old?.dispose();
   }
 
-  Future<void> _openOperation(TaskDetail detail) async {
+  Future<void> _openOperation(TaskDetail detail, {bool finish = false}) async {
     if (_operationOpen ||
         widget.auth.profile?.role != MobileRole.companyAdmin ||
         !const {'ariza', 'kontrol'}.contains(detail.item.task.type)) {
       return;
     }
-    if (detail.action != TaskAction.resume &&
+    final submitted =
+        (detail.action == TaskAction.report ||
+            detail.action == TaskAction.completed) &&
+        const {'YEREL_BEKLIYOR', 'YEREL_ONAY'}.contains(detail.item.approval);
+    if (!submitted &&
+        detail.action != TaskAction.resume &&
         detail.action != TaskAction.intervention) {
       _showUnavailable();
       return;
@@ -113,6 +118,7 @@ class _AdminFieldOperationsScreenState
       final destination = await Navigator.of(context).push<Object>(
         MaterialPageRoute<Object>(
           builder: (_) => FaultServiceScreen(
+            finishOnOpen: finish,
             taskId: detail.item.task.id,
             repository: widget.faultRepository,
             unread: detail.unread,
@@ -181,6 +187,7 @@ class _AdminFieldOperationsScreenState
               : TaskDetailScreen(
                   provider: detail,
                   onAction: _openOperation,
+                  onFinish: (detail) => _openOperation(detail, finish: true),
                   onStarted: _openOperation,
                   onReference: (_, _) => _showUnavailable(),
                 ),

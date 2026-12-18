@@ -27,7 +27,7 @@ public class TaskRepository {
     private static final String DETAILS = """
         select g.*, coalesce(c.total, 0) as item_count, coalesce(c.answered, 0) as answered,
                a.onay_durumu as approval,
-               case when g.task_status = 'duzeltme_bekliyor' and a.onay_durumu = 'CRM_IADE'
+               case when g.task_status = 'duzeltme_bekliyor' and a.onay_durumu in ('CRM_IADE','YEREL_IADE')
                     then a.degerlendirme_aciklamasi end as correction
         from (%s) g
         left join lateral (
@@ -169,7 +169,12 @@ public class TaskRepository {
             rs.getString("approval"));
 
     public record DetailRow(Row task, String technician, String workStatus, Instant createdAt,
-                            Instant startedAt, String correction) {}
+                            Instant startedAt, String correction, Long accumulated, Instant activeSince) {
+        public DetailRow(Row task, String technician, String workStatus, Instant createdAt,
+                         Instant startedAt, String correction) {
+            this(task, technician, workStatus, createdAt, startedAt, correction, null, null);
+        }
+    }
 
     public record HistoryRow(long id, String operation, String actor, Instant occurredAt,
                              String fromStatus, String toStatus, String description) {}
@@ -186,7 +191,7 @@ public class TaskRepository {
             tenant(organization, person).addValue("id", taskId),
             (rs, index) -> new DetailRow(ROW.mapRow(rs, index), rs.getString("technician"),
                     rs.getString("mobil_durumu"), instant(rs, "olusturulma_tarihi"), instant(rs, "baslama_tarihi"),
-                    rs.getString("correction"))).stream().findFirst();
+                    rs.getString("correction"), rs.getObject("birikmis_sure_ms", Long.class), instant(rs, "aktif_baslangic"))).stream().findFirst();
     }
 
     public List<String> checklistTitles(long organization, long taskId) {
@@ -233,7 +238,8 @@ public class TaskRepository {
         var params = tenant(organization, person).addValue("id", taskId)
                 .addValue("previous", previousStatus).addValue("now", now.atOffset(java.time.ZoneOffset.UTC));
         int updated = sql.update("""
-            update gorevler set mobil_durumu = 'CALISILIYOR', baslama_tarihi = :now, guncellenme_tarihi = :now
+            update gorevler set mobil_durumu = 'CALISILIYOR', baslama_tarihi = :now,
+                aktif_baslangic = :now, birikmis_sure_ms = 0, guncellenme_tarihi = :now
             where organizasyon_id = :organization and atanan_kullanici_id = :person and id = :id
                 and crm_durumu = :previous and mobil_durumu = 'TASLAK' and baslama_tarihi is null
             """, params);

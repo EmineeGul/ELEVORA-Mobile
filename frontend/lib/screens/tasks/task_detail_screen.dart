@@ -1,3 +1,4 @@
+import '../../widgets/task_operation_widgets.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -13,11 +14,13 @@ class TaskDetailScreen extends StatelessWidget {
     required this.onAction,
     required this.onReference,
     this.onStarted,
+    this.onFinish,
   });
 
   final TaskDetailProvider provider;
   final ValueChanged<TaskDetail> onAction;
   final ValueChanged<TaskDetail>? onStarted;
+  final ValueChanged<TaskDetail>? onFinish;
   final void Function(String, int) onReference;
 
   Future<void> _confirm(BuildContext context) async {
@@ -83,6 +86,11 @@ class TaskDetailScreen extends StatelessWidget {
           ),
         );
       }
+      final active =
+          detail.running &&
+          const {'bakim', 'ariza', 'kontrol'}.contains(detail.item.task.type);
+      final busy =
+          provider.loading || provider.starting || provider.loadingHistory;
       return Column(
         children: [
           if (provider.loading) const LinearProgressIndicator(),
@@ -94,6 +102,12 @@ class TaskDetailScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 children: [
                   TaskDetailSummary(detail),
+                  if (detail.planning.startedAt case final started?)
+                    TaskElapsedTime(
+                      startedAt: started,
+                      milliseconds: detail.milliseconds,
+                      running: detail.running,
+                    ),
                   const SizedBox(height: 12),
                   TaskDetailSections(detail, onReference: onReference),
                   TaskHistorySection(provider),
@@ -112,6 +126,34 @@ class TaskDetailScreen extends StatelessWidget {
                       : 'Görevin başlatıldığı doğrulanamadı. Güncel durumu kontrol edin.',
                   style: const TextStyle(color: AppColors.error),
                 ),
+              ),
+            ),
+          if (active)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: busy
+                          ? null
+                          : () => provider.transition('pause'),
+                      child: const Text('Ara Ver'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: busy
+                          ? null
+                          : () => (onFinish ?? onAction)(detail),
+                      child: const Text(
+                        'Görevi Bitir',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           if (detail.action != TaskAction.none)
@@ -137,6 +179,11 @@ class TaskDetailScreen extends StatelessWidget {
                     ? null
                     : () => detail.action == TaskAction.start
                           ? _confirm(context)
+                          : detail.paused
+                          ? provider.transition('resume')
+                          : detail.action == TaskAction.correct &&
+                                detail.item.approval == 'YEREL_IADE'
+                          ? provider.transition('revision/start')
                           : onAction(detail),
                 icon: provider.starting
                     ? const SizedBox.square(
@@ -147,6 +194,13 @@ class TaskDetailScreen extends StatelessWidget {
                 label: Text(
                   provider.starting
                       ? 'Görev başlatılıyor'
+                      : detail.paused
+                      ? 'Göreve Devam Et'
+                      : detail.item.approval == 'YEREL_IADE' &&
+                            detail.action == TaskAction.correct
+                      ? 'Revizyona Başla'
+                      : active
+                      ? 'İşlem Formunu Aç'
                       : detail.action.label,
                 ),
               ),

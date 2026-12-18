@@ -1,3 +1,4 @@
+import 'package:elevora_mobile/models/task_detail.dart';
 import 'dart:async';
 import 'package:elevora_mobile/repositories/task_detail_repository.dart';
 import 'package:elevora_mobile/widgets/task_operation_widgets.dart';
@@ -89,7 +90,90 @@ class _WithResources extends _Repository implements TaskResources {
   FakeMaterials materials(int task) => FakeMaterials();
 }
 
+class _Workflow extends _Repository implements TaskWorkflow {
+  List<String> issues = [];
+  @override
+  Future<List<String>> maintenanceReadiness(int id) async => issues;
+  int? submittedVersion;
+  @override
+  Future<TaskDetail> transition(int id, String action, {int? version}) async {
+    expect(action, 'submit');
+    submittedVersion = version;
+    throw AuthFailure.timeout;
+  }
+}
+
 void main() {
+  testWidgets(
+    'direct finish validates, allows cancellation and reports no false success',
+    (tester) async {
+      final repo = _Workflow()..issues = ['Kapı kontrolü eksik'];
+      repo.pending.complete(repo.operation());
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MaintenanceScreen(
+            taskId: 4,
+            repository: repo,
+            unread: 0,
+            finishOnOpen: true,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Kapı kontrolü eksik'), findsOneWidget);
+      expect(find.text('Onaya Gönder'), findsNothing);
+      await tester.tap(find.text('Forma Dön'));
+      await tester.pumpAndSettle();
+      repo.issues = [];
+      for (final choice in ['Vazgeç', 'Onaya Gönder']) {
+        final finish = find.text('Görevi Bitir');
+        await tester.ensureVisible(finish);
+        await tester.tap(finish);
+        await tester.pumpAndSettle();
+        expect(find.text('Görevi Bitir ve Onaya Gönder'), findsOneWidget);
+        await tester.tap(find.text(choice));
+        await tester.pumpAndSettle();
+        expect(repo.submittedVersion, choice == 'Vazgeç' ? null : 0);
+        expect(find.text('Görev yönetici onayına gönderildi.'), findsNothing);
+      }
+    },
+  );
+  test(
+    'submission checks the saved version and reloads after a timeout',
+    () async {
+      final repository = _Workflow();
+      final form = MaintenanceProvider(4, repository);
+      repository.pending.complete(repository.operation());
+      await form.load();
+      form.dirty = true;
+      expect(await form.submit(), isFalse);
+      expect(repository.submittedVersion, isNull);
+      expect(await form.verify(), isEmpty);
+      repository.openedTask = null;
+      expect(await form.submit(), isFalse);
+      expect(repository.submittedVersion, 1);
+      expect(repository.openedTask, 4);
+      form.dispose();
+    },
+  );
+
+  testWidgets(
+    'stopped clock displays server time and cancels the active timer',
+    (tester) async {
+      Widget clock(bool running) => MaterialApp(
+        home: TaskElapsedTime(
+          startedAt: DateTime.utc(2001),
+          milliseconds: 3723000,
+          running: running,
+        ),
+      );
+      await tester.pumpWidget(clock(true));
+      await tester.pumpWidget(clock(false));
+      await tester.pump(const Duration(hours: 3));
+      expect(find.text('01:02:03'), findsOneWidget);
+    },
+  );
+
   testWidgets(
     'Dosya ve malzeme ekranları Maintenance taslağını ve başlangıcını korur',
     (tester) async {

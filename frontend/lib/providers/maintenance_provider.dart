@@ -1,3 +1,4 @@
+import '../repositories/task_detail_repository.dart';
 import 'package:flutter/foundation.dart';
 
 import '../core/errors/auth_failure.dart';
@@ -77,6 +78,39 @@ class MaintenanceProvider extends ChangeNotifier {
       saving = false;
       _notify();
     }
+  }
+
+  Future<bool> submit() async {
+    final workflow = repository;
+    if (workflow is! TaskWorkflow ||
+        dirty ||
+        saving ||
+        data?.editable != true) {
+      return false;
+    }
+    saving = true;
+    _notify();
+    try {
+      final result = await (workflow as TaskWorkflow).transition(
+        id,
+        'submit',
+        version: fields['version'] as int,
+      );
+      return result.item.task.status == 'onay_bekliyor';
+    } catch (failure) {
+      _error(failure, 'Gönderim doğrulanamadı. Görev durumunu kontrol edin.');
+    } finally {
+      saving = false;
+      _notify();
+    }
+    if (!_disposed && !sessionExpired) {
+      final message = error;
+      await load();
+      if (data?.task.item.task.status == 'onay_bekliyor') return true;
+      error ??= message;
+      _notify();
+    }
+    return false;
   }
 
   Future<List<String>?> verify() async {

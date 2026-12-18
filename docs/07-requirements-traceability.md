@@ -1,5 +1,13 @@
 # Gereksinim izlenebilirliği
 
+## PDD-017
+
+| Gereksinim | Uygulama | Doğrulama |
+|---|---|---|
+| §5–12 Gönderim, süre ve kilit | WorkflowServiceImpl, WorkTimer, TaskElapsedTime, V8 | TaskServiceTests, maintenance_screen_test, workflowLocksSnapshotsAndPreservesWorkingTime |
+| §13–19 Onay, revizyon, bildirim ve atomiklik | WorkflowController, WorkflowRepository, onay_islemleri ve bildirimler | [Entegrasyon sonuçları](modules/task-completion-workflow/08-test-results.md) |
+| §20–22 Ekran, rol ve regresyon | TaskDetailProvider, bakım ve müdahale ekranları | [Android kabulü](modules/task-completion-workflow/09-manual-acceptance.md) |
+
 [PDD-002 arşivi](prompts/002-requirements-analysis.md) başlangıç satırlarının kaynağıdır. Senaryonun beklenen sonucu kabul kriterinde yer alır. İlişki sütununda — işareti, doğrudan ilişki bulunmadığını veya sütunun kayıt türüne uygulanmadığını gösterir.
 
 PDD-005, FR-001–FR-004, FR-006, FR-007 ve BR-001–BR-007 için mobil backend kapsamını ve test eşlemesini belgeler. Gerçek CRM girişi ve mobil istemci davranışı ayrı kabul adımlarıdır. Adminin saha yetkisi, mevcut görev ve saha gereksinimlerine bağlanmıştır. [PDD-005 gereksinim eşlemesi](modules/authentication/01-authentication-requirements.md) · [Test sonuçları](modules/authentication/07-test-scenarios-and-results.md)

@@ -11,6 +11,21 @@ class TaskApi {
   ApiClient get client => _client;
   AttachmentApi get attachments => AttachmentApi(_client.baseUrl);
 
+  Future<TaskDetail> transition(
+    String bearer,
+    int id,
+    String action,
+    int? version,
+  ) async => TaskDetail.fromJson(
+    await _client.send(
+      'POST',
+      '/api/tasks/$id/$action',
+      bearer: bearer,
+      expectedStatus: 200,
+      json: version == null ? null : {'version': version},
+    ),
+  );
+
   Future<MaintenanceOperation> maintenance(
     String bearer,
     int id, {

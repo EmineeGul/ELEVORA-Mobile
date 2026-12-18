@@ -154,7 +154,7 @@ public class TaskServiceImpl implements TaskService {
         return new TaskDetail(mapper.toTask(task, zone, overdue(task, clock.instant())), row.technician(),
                 mapper.planning(row, zone), row.correction(), tasks.checklistTitles(organization, taskId),
                 tasks.photos(organization, person, taskId).stream().map(mapper::photo).toList(),
-                history(organization, taskId, 0, zone), action(row), dashboard.unread(organization, person));
+                history(organization, taskId, 0, zone), action(row), dashboard.unread(organization, person), WorkTimer.at(row, clock.instant()));
     }
 
     @Override

@@ -19,8 +19,13 @@ abstract interface class TaskResources {
   AttachmentRepository attachments(int task);
 }
 
+abstract interface class TaskWorkflow {
+  Future<TaskDetail> transition(int id, String action, {int? version});
+}
+
 class MobileTaskDetailRepository
     implements
+        TaskWorkflow,
         TaskResources,
         TaskDetailRepository,
         MaintenanceRepository,
@@ -30,6 +35,10 @@ class MobileTaskDetailRepository
     this._auth, {
     this.adminFieldOperations = false,
   });
+  @override
+  Future<TaskDetail> transition(int id, String action, {int? version}) => _auth
+      .authorized((bearer) => _api.transition(bearer, id, action, version));
+
   final bool adminFieldOperations;
   final TaskApi _api;
   final MobileAuthRepository _auth;

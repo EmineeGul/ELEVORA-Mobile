@@ -1020,6 +1020,89 @@ class AuthenticationIntegrationTests {
                 .andExpect(status().isOk());
     }
 
+    private ResultActions submit(long task, String token, int version) throws Exception {
+        return mvc.perform(post("/api/tasks/" + task + "/submit").header("Authorization", token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"version\":" + version + "}"));
+    }
+
+    @Test
+    void workflowLocksSnapshotsAndPreservesWorkingTime() throws Exception {
+        var tech = allow(MobileRole.FIELD_PERSONNEL);
+        long org = organizationOf(tech);
+        var token = bearer(login(tech, "workflow-field"));
+        var manager = bearer(login(createUserInOrganization(org,true,true,"COMPANY_ADMIN"), "workflow-admin"));
+        var outside = bearer(login(allow(MobileRole.COMPANY_ADMIN), "outside"));
+        var colleague = bearer(login(createUserInOrganization(org,true,true,"FIELD_PERSONNEL"), "colleague"));
+        long id = nativeTask(org,tech.userId(),"bakim","WORKFLOW");
+        sql.update("update gorevler set planlanan_baslangic=now() where id=?",id);
+        long item = maintenanceItem(org,maintenanceList(org,id),"Kapı",true);
+        String url = "/api/tasks/" + id;
+        startMaintenance(id,token);
+        sql.update("update gorevler set aktif_baslangic=now()-interval '2 minutes' where id=?",id);
+        mvc.perform(post(url+"/pause").header("Authorization",token)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.workTime.paused").value(true));
+        long paused = sql.queryForObject("select birikmis_sure_ms from gorevler where id=?",Long.class,id);
+        assertTrue(paused >= 119000);
+        assertEquals(0, sql.queryForObject("select count(*) from onay_islemleri where gorev_id=?", Integer.class, id));
+        submit(id,token,0).andExpect(status().isConflict());
+        mvc.perform(get(url).header("Authorization",token)).andExpect(jsonPath("$.workTime.paused").value(true))
+                .andExpect(jsonPath("$.workTime.milliseconds").value((int) paused));
+        mvc.perform(post(url+"/pause").header("Authorization",token)).andExpect(status().isConflict());
+        mvc.perform(post(url+"/resume").header("Authorization",token)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.workTime.running").value(true));
+        mvc.perform(post(url+"/maintenance").header("Authorization",token)).andExpect(status().isOk());
+        submit(id,token,0).andExpect(status().is(422));
+        String draft = maintenanceDraft(0,item,"SUITABLE","").replace("\"operations\"", "\"assessment\":\"SUITABLE\",\"operations\"");
+        mvc.perform(put(url+"/maintenance/draft").header("Authorization",token)
+                .contentType(MediaType.APPLICATION_JSON).content(draft)).andExpect(status().isOk());
+        submit(id,colleague,1).andExpect(status().isNotFound());
+        submit(id,outside,1).andExpect(status().isNotFound());
+        submit(id,token,0).andExpect(status().isConflict());
+        sql.execute("alter table bildirimler add constraint reject_workflow_fixture check (bildirim_turu <> 'ONAY_BEKLIYOR')");
+        try {
+            submit(id,token,1).andExpect(status().isInternalServerError());
+            assertEquals(0,sql.queryForObject("select count(*) from onay_islemleri where gorev_id=?",Integer.class,id));
+            mvc.perform(get(url).header("Authorization",token)).andExpect(jsonPath("$.workTime.running").value(true));
+        } finally {
+            sql.execute("alter table bildirimler drop constraint reject_workflow_fixture");
+        }
+        var results = runConcurrently(() -> submit(id,token,1).andReturn().getResponse().getStatus());
+        assertEquals(java.util.List.of(200,409),results.stream().sorted().toList());
+        assertEquals(1,sql.queryForObject("select count(*) from bildirimler where gorev_id=?",Integer.class,id));
+        mvc.perform(get("/api/dashboard/summary").header("Authorization",token))
+                .andExpect(jsonPath("$.pending").value(1)).andExpect(jsonPath("$.inProgress").value(0))
+                .andExpect(jsonPath("$.completed").value(0));
+        mvc.perform(get(url+"/materials").header("Authorization",token)).andExpect(jsonPath("$.editable").value(false));
+        mvc.perform(get(url+"/attachments").header("Authorization",token)).andExpect(jsonPath("$.editable").value(false));
+        String approvals = "/api/tasks/approvals";
+        mvc.perform(get(approvals).header("Authorization",manager)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].content.draft.version").value(1));
+        mvc.perform(get(approvals).header("Authorization",token)).andExpect(status().isForbidden());
+        long first = sql.queryForObject("select id from onay_islemleri where gorev_id=?",Long.class,id);
+        mvc.perform(post(approvals+"/"+first+"/approve").header("Authorization",outside)).andExpect(status().isNotFound());
+        mvc.perform(post(approvals+"/"+first+"/revision").header("Authorization",manager)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"explanation\":\" \"}")).andExpect(status().isBadRequest());
+        mvc.perform(post(approvals+"/"+first+"/revision").header("Authorization",manager)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"explanation\":\"Kontrol\"}")).andExpect(status().isNoContent());
+        mvc.perform(get(url).header("Authorization",token)).andExpect(jsonPath("$.workTime.running").value(false))
+                .andExpect(jsonPath("$.correction").value("Kontrol"));
+        mvc.perform(post(url+"/revision/start").header("Authorization",token)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.workTime.running").value(true));
+        submit(id,token,3).andExpect(status().isOk()).andExpect(jsonPath("$.workTime.running").value(false));
+        long second = sql.queryForObject("select max(id) from onay_islemleri where gorev_id=?",Long.class,id);
+        assertTrue(second > first);
+        long elapsed = sql.queryForObject("select birikmis_sure_ms from gorevler where id=?",Long.class,id);
+        assertTrue(elapsed >= paused);
+        mvc.perform(post(approvals+"/"+first+"/approve").header("Authorization",manager)).andExpect(status().isNotFound());
+        mvc.perform(post(approvals+"/"+second+"/approve").header("Authorization",manager)).andExpect(status().isNoContent());
+        mvc.perform(get(url).header("Authorization",token)).andExpect(jsonPath("$.task.status").value("tamamlandi"))
+                .andExpect(jsonPath("$.workTime.milliseconds").value((int) elapsed));
+        mvc.perform(post(url+"/start").header("Authorization",token)).andExpect(status().isConflict());
+        assertEquals(4,sql.queryForObject("select count(*) from bildirimler where gorev_id=?",Integer.class,id));
+        mvc.perform(get("/api/dashboard/summary").header("Authorization",token))
+                .andExpect(jsonPath("$.pending").value(0)).andExpect(jsonPath("$.completed").value(1));
+    }
+
     private long maintenanceList(long org, long task) {
         return sql.queryForObject("""
                 insert into kontrol_listeleri (organizasyon_id, gorev_id, baslik, liste_turu, sablon_surumu)
@@ -1093,6 +1176,9 @@ class AuthenticationIntegrationTests {
         assertEquals(1, sql.queryForObject("select count(*) from gorev_islem_gecmisi where gorev_id = ? and islem_turu = 'SERVIS_KONTROL_GECMISI'", Integer.class, task));
         assertEquals(started, sql.queryForObject("select baslama_tarihi from gorevler where id = ?", java.time.OffsetDateTime.class, task));
         assertEquals("CALISILIYOR", sql.queryForObject("select mobil_durumu from gorevler where id = ?", String.class, task));
+        submit(task,authorization,2).andExpect(status().isOk()).andExpect(jsonPath("$.task.status").value("onay_bekliyor"));
+        mvc.perform(get("/api/tasks/"+service).header("Authorization",authorization))
+                .andExpect(jsonPath("$.workTime.running").value(true));
     }
 
     @Test
@@ -1124,7 +1210,8 @@ class AuthenticationIntegrationTests {
                 .andExpect(jsonPath("$.readiness.errors").isEmpty());
         assertNull(sql.queryForObject("select guvenlik_kontrolu from kontrol_listesi_maddeleri where id = ?", Boolean.class, item));
         assertEquals(12012L, sql.queryForObject("select crm_gorev_id from gorevler where id = ?", Long.class, maintenance));
-        sql.update("update gorevler set crm_durumu='onay_bekliyor' where id = ?", service);
+        submit(service,authorization,1).andExpect(status().isOk()).andExpect(jsonPath("$.workTime.running").value(false));
+        assertEquals("onay_bekliyor", sql.queryForObject("select crm_durumu from gorevler where id=?",String.class,service));
         faultSave(endpoint, authorization, draft.replace("\"version\":0", "\"version\":1")).andExpect(status().isConflict());
     }
 
@@ -1219,7 +1306,10 @@ class AuthenticationIntegrationTests {
                 .andExpect(jsonPath("$.draft.checks[0].result").value("FAILED"));
         mvc.perform(get(endpoint + "/readiness").header("Authorization", adminToken))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.errors").isEmpty());
-        sql.update("update gorevler set crm_durumu = 'onay_bekliyor' where id = ?", own);
+        submit(own,adminToken,1).andExpect(status().isOk()).andExpect(jsonPath("$.task.status").value("onay_bekliyor"));
+        long approval = sql.queryForObject("select id from onay_islemleri where gorev_id=?",Long.class,own);
+        mvc.perform(post("/api/tasks/approvals/"+approval+"/approve").header("Authorization",adminToken))
+                .andExpect(status().isNotFound());
         faultSave(endpoint, adminToken, draft.replace("\"version\":0", "\"version\":1")).andExpect(status().isConflict());
         assertEquals(admin.userId(), sql.queryForObject(
                 "select kullanici_id from ariza_mudahale_formlari where gorev_id = ?", Long.class, own));

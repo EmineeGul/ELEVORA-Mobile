@@ -65,12 +65,14 @@ class FaultServiceScreen extends StatefulWidget {
   const FaultServiceScreen({
     super.key,
     required this.taskId,
+    this.finishOnOpen = false,
     required this.repository,
     required this.unread,
     required this.service,
   });
 
   final int taskId;
+  final bool finishOnOpen;
   final FaultServiceRepository repository;
   final int unread;
   final bool service;
@@ -124,7 +126,17 @@ class _FaultServiceScreenState extends State<FaultServiceScreen> {
     super.initState();
     _form = FaultServiceProvider(widget.taskId, widget.repository);
     _form.addListener(_sessionChanged);
-    _form.load();
+    _loadForm();
+  }
+
+  Future<void> _loadForm() async {
+    await _form.load();
+    if (mounted &&
+        widget.finishOnOpen &&
+        _form.data?.editable == true &&
+        _form.data?.task.paused != true) {
+      await _verify();
+    }
   }
 
   void _sessionChanged() {
@@ -181,28 +193,13 @@ class _FaultServiceScreenState extends State<FaultServiceScreen> {
     try {
       final errors = await _form.verify();
       if (!mounted || errors == null) return;
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          scrollable: true,
-          title: Text(
-            errors.isEmpty
-                ? 'Servis raporu hazırlığa uygun'
-                : 'Eksik işlem bilgileri',
-          ),
-          content: Text(
-            errors.isEmpty
-                ? 'İşlem Özeti ekranı sonraki aşamada kullanılabilecek.'
-                : errors.join('\n'),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Kapat'),
-            ),
-          ],
-        ),
-      );
+      final confirmed = await confirmTaskSubmission(context, errors);
+      if (confirmed && mounted && await _form.submit() && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Görev yönetici onayına gönderildi.')),
+        );
+        Navigator.pop(context, 'submitted');
+      }
     } finally {
       if (mounted) setState(() => _checking = false);
     }
@@ -302,7 +299,17 @@ class _FaultServiceScreenState extends State<FaultServiceScreen> {
                 ),
               TaskOperationCard('Müdahale süresi', [
                 if (data.startedAt case final started?)
-                  TaskElapsedTime(startedAt: started),
+                  TaskElapsedTime(
+                    milliseconds: data.task.milliseconds,
+                    running: data.task.running,
+                    startedAt: started,
+                  ),
+                if (data.editable && !data.task.paused)
+                  FilledButton.icon(
+                    onPressed: _editable ? _verify : null,
+                    icon: const Icon(Icons.task_alt),
+                    label: const Text('Görevi Bitir'),
+                  ),
                 if (data.task.planning.startedAt case final started?)
                   Text('Başlangıç ${formatTaskDate(started)}'),
               ]),
@@ -554,7 +561,7 @@ class _FaultServiceScreenState extends State<FaultServiceScreen> {
             padding: const EdgeInsets.all(6),
             child: Text(error, style: const TextStyle(color: AppColors.error)),
           ),
-        if (data.editable)
+        if (data.editable && !data.task.paused)
           Padding(
             padding: const EdgeInsets.all(8),
             child: Row(
