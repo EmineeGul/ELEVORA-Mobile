@@ -32,7 +32,8 @@ public class WorkflowServiceImpl implements WorkflowService {
     private final ReportService reports;
 
     public WorkflowServiceImpl(TenantContext tenant, TaskRepository tasks, WorkflowRepository workflow,
-            TaskService details, ObjectMapper json, Clock clock, ReportService reports) {
+            TaskService details, ObjectMapper json, Clock clock, ReportService reports, DeliveryService deliveries) {
+        this.deliveries = deliveries;
         this.reports = reports;
         this.tenant = tenant;
         this.tasks = tasks;
@@ -41,6 +42,8 @@ public class WorkflowServiceImpl implements WorkflowService {
         this.json = json;
         this.clock = clock;
     }
+
+    private final DeliveryService deliveries;
 
     @Override
     @PreAuthorize("hasAnyRole('FIELD_PERSONNEL','COMPANY_ADMIN')")
@@ -72,6 +75,7 @@ public class WorkflowServiceImpl implements WorkflowService {
                 Long version = request.version();
                 if (!timer.running() || version == null || version < 0) throw conflict();
                 String snapshot = reports.snapshot(id, request, timer.milliseconds());
+                snapshot = deliveries.bind(id, request, snapshot);
                 var form = workflow.freeze(s, upkeep, true, version);
                 if (form == null || !workflow.submit(s, upkeep, form, snapshot, now)) throw conflict();
                 after = "onay_bekliyor";

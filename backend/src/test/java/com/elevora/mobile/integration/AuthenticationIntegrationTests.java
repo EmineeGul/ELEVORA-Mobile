@@ -52,6 +52,8 @@ class AuthenticationIntegrationTests {
     @Autowired Clock clock;
 
     private MockMvc mvc;
+    private static final java.nio.file.Path fileRoot=java.nio.file.Path.of(System.getProperty("java.io.tmpdir"),
+            "elevora-test-"+java.util.UUID.randomUUID());
 
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
@@ -66,7 +68,7 @@ class AuthenticationIntegrationTests {
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
         registry.add("mobile.auth.crm-base-url", () -> "");
         registry.add("mobile.auth.crm-service-token", () -> "");
-        registry.add("mobile.files.root", () -> System.getProperty("java.io.tmpdir") + "/elevora-test-" + java.util.UUID.randomUUID());
+        registry.add("mobile.files.root", fileRoot::toString);
     }
 
     private static String testSigningKey() {
@@ -85,6 +87,7 @@ class AuthenticationIntegrationTests {
         sql.update("delete from saha_fotograflari");
         sql.update("delete from saha_belgeleri");
         sql.update("delete from onay_islemleri");
+        sql.update("delete from musteri_imzalari");
         sql.update("delete from servis_raporlari");
         sql.update("delete from bakim_formlari");
         sql.update("delete from ariza_mudahale_formlari");
@@ -1092,11 +1095,166 @@ class AuthenticationIntegrationTests {
         var draft = sql.queryForList("select rapor_surumu,kilit_surumu,icerik_ozeti from servis_raporlari where gorev_id=?",task);
         String extra = draft.isEmpty() ? "" : ",\"reportVersion\":"+draft.get(0).get("rapor_surumu")
                 +",\"lockVersion\":"+draft.get(0).get("kilit_surumu")+",\"contentHash\":\""+draft.get(0).get("icerik_ozeti")+"\"";
+        extra+=",\"deliveryVersion\":"+sql.queryForObject("select coalesce(max(kayit_surumu),0) from musteri_imzalari where gorev_id=?",Long.class,task);
         return mvc.perform(post("/api/tasks/" + task + "/submit").header("Authorization", token)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"version\":" + version + extra + "}"));
     }
 
+    private Map<String,Object> deliveryInput(long task,String token) throws Exception {
+        var r=json.readTree(mvc.perform(get("/api/tasks/"+task+"/report").header("Authorization",token))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray());
+        var d=r.get("draft");
+        var input=new HashMap<String,Object>();
+        input.put("accepted",false);
+        input.put("report",Map.of("version",r.get("content").get("formVersion"),"reportVersion",d.get("version"),
+                "lockVersion",d.get("lockVersion"),"contentHash",d.get("contentHash"),"deliveryVersion",
+                sql.queryForObject("select coalesce(max(kayit_surumu),0) from musteri_imzalari where gorev_id=?",Long.class,task)));
+        input.put("fields",Map.of("unsigned",true,"reason","Müşteri adreste bulunamadı","explanation","İkinci girişim"));
+        return input;
+    }
+
+    private ResultActions deliver(long task,String token,String action,Map<String,Object> input) throws Exception {
+        String url="/api/tasks/"+task+"/delivery/"+action;
+        return mvc.perform(("draft".equals(action)?put(url):post(url)).header("Authorization",token)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsBytes(input)));
+    }
+
+    private String testImage(boolean ink,int width) throws Exception {
+        var image=new java.awt.image.BufferedImage(width,160,java.awt.image.BufferedImage.TYPE_INT_RGB);
+        var g=image.createGraphics();
+        g.setColor(java.awt.Color.WHITE);
+        g.fillRect(0,0,width,160);
+        if (ink) {
+            g.setColor(java.awt.Color.BLUE.darker());
+            g.drawPolyline(new int[]{10,85,120,175},new int[]{60,100,40,80},4);
+        }
+        g.dispose();
+        var bytes=new java.io.ByteArrayOutputStream();
+        javax.imageio.ImageIO.write(image,"png",bytes);
+        return java.util.Base64.getEncoder().encodeToString(bytes.toByteArray());
+    }
+
+    @Test
+    void deliveryValidatesSignatureAccessAndReportHistory() throws Exception {
+        var tech=allow(MobileRole.FIELD_PERSONNEL);
+        var token=bearer(login(tech,"delivery"));
+        var org=organizationOf(tech);
+        var other=bearer(login(createUserInOrganization(org,true,true,"FIELD_PERSONNEL"),"other"));
+        var outside=bearer(login(allow(MobileRole.COMPANY_ADMIN),"external"));
+        long id=nativeTask(org,tech.userId(),"bakim","DELIVERY");
+        long item=maintenanceItem(org,maintenanceList(org,id),"Kapı",true);
+        String path="/api/tasks/"+id;
+        startMaintenance(id,token);
+        mvc.perform(post(path+"/maintenance").header("Authorization",token)).andExpect(status().isOk());
+        var draft=maintenanceDraft(0,item,"SUITABLE","").replace("\"operations\"","\"assessment\":\"SUITABLE\",\"operations\"");
+        mvc.perform(put(path+"/maintenance/draft").header("Authorization",token)
+                .contentType(MediaType.APPLICATION_JSON).content(draft)).andExpect(status().isOk());
+        prepareReport(id,token);
+        submit(id,token,1).andExpect(status().is(422));
+        var input=deliveryInput(id,token);
+        deliver(id,other,"draft",input).andExpect(status().isNotFound());
+        deliver(id,outside,"draft",input).andExpect(status().isNotFound());
+        input.put("fields",Map.of("unsigned",true,"reason","Diğer"));
+        deliver(id,token,"unsigned",input).andExpect(status().is(422));
+        deliver(id,token,"draft",input).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(1));
+        deliver(id,token,"draft",input).andExpect(status().isConflict());
+        input=deliveryInput(id,token);
+        deliver(id,token,"draft",input).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(2));
+        submit(id,token,1).andExpect(status().is(422));
+        input=deliveryInput(id,token);
+        input.put("declarationVersion","1.0");
+        input.put("png",testImage(true,300));
+        input.put("fields",Map.of("unsigned",false,"authority","Bina Yöneticisi"));
+        input.put("accepted",true);
+        deliver(id,token,"signature",input).andExpect(status().is(422));
+        input.put("fields",Map.of("unsigned",false,"name","Çığ ŞĞÜ","authority","Bina Yöneticisi","comment","İşlem görüldü"));
+        input.put("accepted",false);
+        deliver(id,token,"signature",input).andExpect(status().is(422));
+        input.put("accepted",true);
+        for (String bad:java.util.List.of("", "bm90LXBuZw==",testImage(false,300),testImage(true,2049),
+                java.util.Base64.getEncoder().encodeToString(new byte[524289]))) {
+            input.put("png",bad);
+            deliver(id,token,"signature",input).andExpect(status().is(422));
+        }
+        input.put("png",testImage(true,300));
+        var rollbackRequest=Map.copyOf(input);
+        var transaction=new org.springframework.transaction.support.TransactionTemplate(
+                application.getBean(org.springframework.transaction.PlatformTransactionManager.class));
+        transaction.executeWithoutResult(tx->{
+            try {
+                deliver(id,token,"signature",rollbackRequest).andExpect(status().isOk());
+                tx.setRollbackOnly();
+            } catch (Exception ex) { throw new AssertionError(ex); }
+        });
+        try (var files=java.nio.file.Files.list(fileRoot.resolve("signatures"))) {
+            assertEquals(0L,files.count());
+        }
+        assertEquals(0,sql.queryForObject("select count(*) from musteri_imzalari where durum='SIGNED'",Integer.class));
+        var response=deliver(id,token,"signature",input).andExpect(status().isOk())
+                .andExpect(jsonPath("$.fields.name").value("Çığ ŞĞÜ"))
+                .andExpect(jsonPath("$.ready").value(true)).andReturn().getResponse();
+        long key=json.readTree(response.getContentAsByteArray()).get("id").asLong();
+        String image=path+"/delivery/signatures/"+key+"/image";
+        mvc.perform(get(image).header("Authorization",token)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.png").value(input.get("png")));
+        for (String denied:java.util.List.of(other,outside))
+            mvc.perform(get(image).header("Authorization",denied)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/tasks/"+(id+1)+"/delivery/signatures/"+key+"/image").header("Authorization",token))
+                .andExpect(status().isNotFound());
+        var hash=sql.queryForObject("select imza_checksum from musteri_imzalari where id=?",String.class,key);
+        sql.update("update musteri_imzalari set imza_checksum=repeat('0',64) where id=?",key);
+        mvc.perform(get(image).header("Authorization",token)).andExpect(status().isServiceUnavailable());
+        submit(id,token,1).andExpect(status().isServiceUnavailable());
+        sql.update("update musteri_imzalari set imza_checksum=? where id=?",hash,key);
+        var r=json.readTree(mvc.perform(get(path+"/report").header("Authorization",token)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.detail.workTime.running").value(true)).andReturn().getResponse().getContentAsByteArray());
+        var update=Map.of("sourceHash",r.get("sourceHash"),"lockVersion",r.get("draft").get("lockVersion"),
+            "description","Güncel açıklama","suggestions",java.util.List.of(),"recommendations","","declared",true);
+        var once=new java.util.concurrent.atomic.AtomicBoolean();
+        var raceInput=new HashMap<>(input);
+        raceInput.put("report",deliveryInput(id,token).get("report"));
+        raceInput.put("png",testImage(true,310));
+        var results=runConcurrently(()->once.compareAndSet(false,true)?
+                mvc.perform(put(path+"/report/draft").header("Authorization",token).contentType(MediaType.APPLICATION_JSON)
+                    .content(json.writeValueAsBytes(update))).andExpect(status().isOk()).andReturn().getResponse().getStatus():
+                deliver(id,token,"signature",raceInput).andReturn().getResponse().getStatus());
+        assertTrue(results.stream().allMatch(code->code==200 || code==409));
+        mvc.perform(get(path+"/delivery/readiness").header("Authorization",token)).andExpect(jsonPath("$.changed").value(true))
+                .andExpect(jsonPath("$.ready").value(false));
+        assertEquals("İşlem ölçüldü. Çığ ŞĞÜ",sql.queryForObject(
+                "select rapor_kopyasi->'serviceReport'->>'description' from musteri_imzalari where id=? and gecersiz_zamani is not null",String.class,key));
+        submit(id,token,1).andExpect(status().is(422));
+        input.put("report",deliveryInput(id,token).get("report"));
+        deliver(id,token,"signature",input).andExpect(status().is(422));
+        input.put("png",testImage(true,320));
+        var saved=deliver(id,token,"signature",input).andExpect(status().isOk()).andReturn().getResponse();
+        long newId=json.readTree(saved.getContentAsByteArray()).get("id").asLong();
+        var manager=bearer(login(createUserInOrganization(org,true,true,"COMPANY_ADMIN"),"delivery-manager"));
+        String signedPath=path+"/delivery/signatures/"+newId+"/image";
+        mvc.perform(get(signedPath).header("Authorization",manager)).andExpect(status().isNotFound());
+        submit(id,token,1).andExpect(status().isOk()).andExpect(jsonPath("$.workTime.running").value(false));
+        mvc.perform(get(signedPath).header("Authorization",manager)).andExpect(status().isOk());
+        mvc.perform(get(path+"/delivery").header("Authorization",token)).andExpect(jsonPath("$.status").value("SIGNED"))
+                .andExpect(jsonPath("$.ready").value(false));
+        deliver(id,token,"draft",deliveryInput(id,token)).andExpect(status().isConflict());
+        long approval=sql.queryForObject("select id from onay_islemleri where gorev_id=?",Long.class,id);
+        mvc.perform(post("/api/tasks/approvals/"+approval+"/revision").header("Authorization",manager)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"explanation\":\"Kontrol\"}")).andExpect(status().isNoContent());
+        mvc.perform(post(path+"/revision/start").header("Authorization",token)).andExpect(status().isOk());
+        prepareReport(id,token);
+        submit(id,token,3).andExpect(status().is(422));
+        assertEquals("REPORT_CHANGED",sql.queryForObject("select gecersiz_nedeni from musteri_imzalari where id=?",String.class,newId));
+        deliver(id,token,"draft",input).andExpect(status().isConflict());
+    }
+
     private void declareReport(long task, String token) throws Exception {
+        prepareReport(task,token);
+        deliver(task,token,"unsigned",deliveryInput(task,token)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.ready").value(true)).andExpect(jsonPath("$.signedAt").doesNotExist())
+                .andExpect(jsonPath("$.deliveredAt").doesNotExist());
+    }
+
+    private void prepareReport(long task, String token) throws Exception {
         String path="/api/tasks/"+task+"/report";
         var response=mvc.perform(get(path).header("Authorization",token)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.editable").value(true)).andExpect(jsonPath("$.draft.declaredAt").doesNotExist())
@@ -1201,6 +1359,7 @@ class AuthenticationIntegrationTests {
         mvc.perform(get(url).header("Authorization",token)).andExpect(jsonPath("$.task.status").value("tamamlandi"))
                 .andExpect(jsonPath("$.workTime.milliseconds").value((int) elapsed));
         mvc.perform(get(url+"/report").header("Authorization",token)).andExpect(jsonPath("$.editable").value(false));
+        deliver(id,token,"draft",deliveryInput(id,token)).andExpect(status().isConflict());
         material(url+"/report/draft",token,"""
             {"lockVersion":2,"sourceHash":"stale","description":"","recommendations":"","suggestions":[],"declared":false}
             """).andExpect(status().isConflict());

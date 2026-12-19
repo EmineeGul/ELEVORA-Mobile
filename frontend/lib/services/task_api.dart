@@ -12,6 +12,26 @@ class TaskApi {
   ApiClient get client => _client;
   AttachmentApi get attachments => AttachmentApi(_client.baseUrl);
 
+  Future<ReportMap> delivery(
+    String bearer,
+    int id,
+    String path,
+    Map<String, Object>? body,
+  ) async =>
+      await _client.send(
+            body == null
+                ? 'GET'
+                : path == '/draft'
+                ? 'PUT'
+                : 'POST',
+            '/api/tasks/$id/delivery$path',
+            expectedStatus: 200,
+            bearer: bearer,
+            json: body,
+            maxResponseBytes: 1024 * 1024,
+          )
+          as ReportMap;
+
   Future<ServiceReport> report(
     String bearer,
     int id, {

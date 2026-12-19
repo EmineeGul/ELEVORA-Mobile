@@ -7,11 +7,13 @@ import '../../widgets/app_shell.dart';
 import '../../widgets/report_sections.dart';
 import '../../widgets/task_operation_widgets.dart';
 import 'attachment_screen.dart';
+import 'delivery_screen.dart';
 import 'material_management_screen.dart';
 import 'task_detail_sections.dart';
 
 class OperationSummaryScreen extends StatefulWidget {
-  const OperationSummaryScreen(this.id, this.repository, {super.key});
+  const OperationSummaryScreen(this.id, this.repository, {super.key,this.finish=false});
+  final bool finish;
   final int id;
   final ReportRepository repository;
   @override
@@ -24,7 +26,13 @@ class _SummaryState extends State<OperationSummaryScreen> {
   void initState() {
     super.initState();
     p.addListener(_session);
-    p.load();
+    p.load().then((ok){
+      if(mounted && ok && widget.finish && p.data!.ready){
+        WidgetsBinding.instance.addPostFrameCallback((_){
+          if(mounted && ModalRoute.of(context)?.isCurrent==true) _delivery();
+        });
+      }
+    });
   }
 
   final validation = GlobalKey(),
@@ -114,13 +122,24 @@ class _SummaryState extends State<OperationSummaryScreen> {
       _scroll(validation);
       return;
     }
-    if (!await confirmTaskSubmission(context, []) || !mounted) return;
-    if (await p.submit() && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Görev yönetici onayına gönderildi.')),
-      );
-      Navigator.pop(context, 'submitted');
+    await _delivery();
+  }
+
+  Future<void> _delivery() async {
+    final repo = widget.repository;
+    if (repo is! DeliveryRepository) return;
+    final result = await Navigator.push<Object>(
+      context,
+      MaterialPageRoute<Object>(
+        builder: (_) => DeliveryScreen(widget.id, repo, p.data!),
+      ),
+    );
+    if (!mounted) return;
+    if (result != null) {
+      Navigator.pop(context, result);
+      return;
     }
+    await p.load();
   }
 
   Future<void> _preview() async {
@@ -166,7 +185,11 @@ class _SummaryState extends State<OperationSummaryScreen> {
                         ? 'Teknisyen beyanı kaydedildi'
                         : 'Teknisyen beyanı yok',
                   ),
-                  const Text('Müşteri imzası bulunmuyor.'),
+                  Text(switch (r.content['deliveryStatus']) {
+                    'SIGNED' => 'Müşteri imzası kaydedildi.',
+                    'UNSIGNED' => 'İmzasız girişim • Teslim onaylanmadı',
+                    _ => 'Geçerli müşteri imzası yok.',
+                  }),
                   Text(
                     r.detail.item.approval == 'YEREL_ONAY'
                         ? 'Yönetici onayladı'
@@ -258,6 +281,16 @@ class _SummaryState extends State<OperationSummaryScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   ReportSteps(r),
+                  if (r.historical && r.content['deliveryStatus'] != null)
+                    OutlinedButton(
+                      onPressed: _delivery,
+                      child: const Text('Teslim Kaydı'),
+                    ),
+                  if (r.content['deliveryStatus'] == 'INVALID')
+                    const Text(
+                      'Rapor değişti. Yeniden imza alın.',
+                      style: TextStyle(color: AppColors.warning),
+                    ),
                   TaskDetailSummary(r.detail),
                   if (percent != null)
                     TaskOperationCard('Rapor Hazırlık Durumu', [
@@ -476,7 +509,7 @@ class _SummaryState extends State<OperationSummaryScreen> {
                     child: FilledButton(
                       onPressed: p.busy ? null : _send,
                       child: const Text(
-                        'Onaya Gönder',
+                        'Müşteri İmzası',
                         textAlign: TextAlign.center,
                       ),
                     ),

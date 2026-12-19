@@ -33,9 +33,13 @@ abstract interface class ReportRepository {
   Future<TaskDetail> submitReport(int id, Map<String, Object> version);
 }
 
+abstract interface class DeliveryRepository implements ReportRepository {
+  Future<ReportMap> delivery(int id, {String path, Map<String, Object>? body});
+}
+
 class MobileTaskDetailRepository
     implements
-        ReportRepository,
+        DeliveryRepository,
         TaskWorkflow,
         TaskResources,
         TaskDetailRepository,
@@ -52,6 +56,12 @@ class MobileTaskDetailRepository
 
   final bool adminFieldOperations;
   final TaskApi _api;
+  @override
+  Future<ReportMap> delivery(
+    int id, {
+    String path = '',
+    Map<String, Object>? body,
+  }) => _auth.authorized((token) => _api.delivery(token, id, path, body));
   @override
   Future<ServiceReport> report(
     int id, {

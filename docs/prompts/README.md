@@ -35,6 +35,8 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-017-R01 | Görevi Bitir işleminin görünürlüğü | PDD-017-A | PDD-017 | [Revizyon](../modules/task-completion-workflow/11-action-revision.md) | [Prompt](017-R01-task-completion-action-revision.md) |
 | PDD-018 | İşlem Özeti ve Servis Raporu Yönetimi | 018-A | PDD-008–017, PDD-012-B ve PDD-017-R01 | [İzole testler geçti, manuel kabul bekliyor](../modules/operation-summary-report/08-test-results.md) | [Prompt](018-operation-summary-and-service-report.md) |
 | PDD-018-A | Teknik kararlar ve uygulama onayı | A | PDD-018 | Yerel V9 uygulaması ayrı onaya tabi | [Onay](018-A-decisions.md) |
+| PDD-019 | Müşteri İmzası ve Teslim Onayı | 019 | PDD-010–018, PDD-012-B ve PDD-017-R01 | Paylaşılan ekran görseli tasarım referansı olarak kullanıldı. Teknik kararlar onaylandı. | [Prompt](019-customer-signature-and-delivery-approval.md) |
+| PDD-019-A | Teknik karar onayı | A | PDD-019 | Yerel V9 ve V10 ayrı onaya tabi | [Onay](019-A-decisions.md) |
 
 PDD-009 çıktıları [Görevlerim dokümanlarında](../modules/tasks/01-task-list-requirements.md) yer alır.
 

@@ -17,14 +17,20 @@ String _duration(int value) =>
     Duration(milliseconds: value).toString().split('.').first;
 
 class ReportSteps extends StatelessWidget {
-  const ReportSteps(this.r, {super.key});
+  const ReportSteps(
+    this.r, {
+    super.key,
+    this.signed = false,
+    this.delivery = false,
+  });
+  final bool signed, delivery;
   final ServiceReport r;
   @override
   Widget build(BuildContext context) {
     final stages = {
       'İşlem': r.historical || (r.readiness.isNotEmpty && r.errors.isEmpty),
       'Rapor': r.historical && r.draft.isNotEmpty || r.ready,
-      'İmza': false,
+      'İmza': signed || r.content['deliveryStatus'] == 'SIGNED',
       'Onay': r.detail.item.approval == 'YEREL_ONAY',
     };
     return Card(
@@ -40,12 +46,14 @@ class ReportSteps extends StatelessWidget {
                     Icon(
                       e.value
                           ? Icons.check_circle
-                          : e.key == 'Rapor'
+                          : delivery && e.key == 'İmza'
+                          ? Icons.draw
+                          : !delivery && e.key == 'Rapor'
                           ? Icons.description
                           : Icons.radio_button_unchecked,
                       color: e.value
                           ? AppColors.success
-                          : e.key == 'Rapor'
+                          : e.key == (delivery ? 'İmza' : 'Rapor')
                           ? AppColors.navy
                           : AppColors.muted,
                     ),

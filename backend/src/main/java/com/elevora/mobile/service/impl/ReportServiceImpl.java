@@ -119,6 +119,7 @@ public class ReportServiceImpl implements ReportService {
                         "attachments","milliseconds","savedAt","technician","assessment","formVersion","evidenceItems",
                         "quantitiesByUnit"))
                     if (tree.has(key)) content.put(key,tree.get(key));
+                if (tree.has("delivery")) content.put("deliveryStatus",tree.path("delivery").path("status").asString());
                 if (tree.has("serviceReport")) {
                     if (tree.has("breakMilliseconds")) breaks=tree.get("breakMilliseconds").asLong();
                     return new ServiceReport(detail,false,true,content,json.treeToValue(tree.get("serviceReport"),Draft.class),
@@ -222,6 +223,8 @@ public class ReportServiceImpl implements ReportService {
                 d.suggestions(),d.author(),null,null,d.contentHash(),d.savedAt());
         sections.put("Servis raporu açıklaması",!d.description().isBlank());
         sections.put("Teknisyen beyanı",valid);
+        String delivery=reports.deliveryStatus(s);
+        if (delivery!=null) content.put("deliveryStatus",!valid && !"DRAFT".equals(delivery)?"INVALID":delivery);
         int percent=(int)Math.round(100.0*sections.values().stream().filter(Boolean.TRUE::equals).count()/sections.size());
         return new ServiceReport(detail,editable && detail.workTime().running(),false,content,d,sourceHash,
                 new Readiness(percent,sections,errors),null,breaks,events);

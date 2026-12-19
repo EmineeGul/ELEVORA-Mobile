@@ -140,7 +140,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
         widget.finishOnOpen &&
         _form.data?.editable == true &&
         _form.data?.task.paused != true) {
-      await _verify();
+      await _verify(finish: true);
     }
   }
 
@@ -195,18 +195,27 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
     }
   }
 
-  Future<void> _verify() async {
+  Future<void> _verify({bool finish = false}) async {
     if (_checking) return;
     setState(() => _checking = true);
     try {
       final Object repo = widget.repository;
       if (repo is ReportRepository) {
-        if (_form.dirty && !await _form.save()) return;
+        if (finish && repo is DeliveryRepository) {
+          final issues=await _form.verify();
+          if(!mounted || issues==null)return;
+          if(issues.isNotEmpty){
+            await confirmTaskSubmission(context,issues);
+            return;
+          }
+        } else if (_form.dirty && !await _form.save()) {
+          return;
+        }
         if (!mounted) return;
         final result = await Navigator.push<Object>(
           context,
           MaterialPageRoute<Object>(
-            builder: (_) => OperationSummaryScreen(widget.taskId, repo),
+            builder: (_) => OperationSummaryScreen(widget.taskId, repo,finish:finish),
           ),
         );
         if (!mounted) return;
@@ -328,7 +337,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                     ),
                   if (data.editable && !data.task.paused)
                     FilledButton.icon(
-                      onPressed: _canEdit ? _verify : null,
+                      onPressed: _canEdit ? ()=>_verify(finish:true) : null,
                       icon: const Icon(Icons.task_alt),
                       label: const Text('Görevi Bitir'),
                     ),

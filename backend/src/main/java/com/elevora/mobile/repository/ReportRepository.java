@@ -21,6 +21,14 @@ public class ReportRepository {
         this.json = json;
     }
 
+    public String deliveryStatus(Scope s) {
+        return sql.query("""
+            select case when gecersiz_zamani is null then durum else 'INVALID' end
+            from musteri_imzalari where organizasyon_id=:organization and gorev_id=:task
+              and kullanici_id=:person and kayit_surumu is not null order by kayit_surumu desc limit 1
+            """,s.parameters(),(r,i)->r.getString(1)).stream().findFirst().orElse(null);
+    }
+
     public Draft find(Scope s) {
         return sql.query("""
             select * from servis_raporlari where organizasyon_id=:organization and gorev_id=:task
