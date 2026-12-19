@@ -1,5 +1,25 @@
 # Gereksinim izlenebilirliği
 
+## PDD-020
+
+| Gereksinim | Katmanlar | Kaynak ve kanıt |
+| --- | --- | --- |
+| Kişisel liste, sayaçlar, filtreler | ApprovalHistoryScreen, ApprovalHistoryProvider, ApprovalHistoryRepository | gorevler, personalHistoryFiltersCountsAndPages |
+| Değerlendirmeler ve revizyon | ApprovalHistoryServiceImpl, WorkflowServiceImpl | onay_islemleri, gorev_islem_gecmisi, workflowLocksSnapshotsAndPreservesWorkingTime |
+| Geçmiş rapor ve PDF | ReportSections, ReportPdf, ApprovalHistoryApi | gonderim_icerigi, ReportPdfTests, approval_history_test.dart |
+
+[İzlenebilirlik](modules/task-approval-history/02-requirements.md) · [38 backend ve 28 Flutter senaryosu](modules/task-approval-history/08-test-results.md)
+
+## PDD-019
+
+[Bölüm bazında durumlar](modules/customer-signature-delivery/02-requirements.md) · [Test karşılıkları](modules/customer-signature-delivery/08-test-results.md)
+
+| Gereksinim | Uygulama | Kalıcı kayıt | Kanıt |
+| --- | --- | --- | --- |
+| Teslim ve imza | DeliveryScreen, DeliveryProvider, DeliveryController | musteri_imzalari | service_report_test.dart ve AuthenticationIntegrationTests |
+| Raporla bağ ve geçmiş | ReportServiceImpl, DeliveryRepository | servis_raporlari ve rapor_kopyasi | DeliveryMigrationTests ve eşzamanlı değişiklik testi |
+| Atomik gönderim | WorkflowServiceImpl, DeliveryServiceImpl.bind | gorevler, onay_islemleri, bildirimler | workflowLocksSnapshotsAndPreservesWorkingTime |
+
 ## PDD-018
 
 [İş kuralları](modules/operation-summary-report/04-business-rules.md) · [Otomatik testler](modules/operation-summary-report/08-test-results.md) · [Manuel kabul](modules/operation-summary-report/09-manual-acceptance.md)

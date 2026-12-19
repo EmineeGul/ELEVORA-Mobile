@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:elevora_mobile/core/errors/auth_failure.dart';
 import 'package:elevora_mobile/models/service_report.dart';
 import 'package:elevora_mobile/models/task_detail.dart';
@@ -147,6 +149,48 @@ void main() {
   _Reports readyRepo() =>
       _Reports()..saved = {'declared': true, 'description': 'Ölçüm'};
   test(
+    'İmzalı kayıt beyan sürümünü ve çizimi yollar, yeniden onay ister',
+    () async {
+      final repo = readyRepo();
+      final p = DeliveryProvider(4, repo, await repo.report(4));
+      addTearDown(p.dispose);
+      await p.load();
+      p.edit('name', 'Çağrı Örnek');
+      p.edit('authority', 'Bina Yöneticisi');
+      p.edit('accepted', true);
+      expect(await p.save(), isFalse);
+      p.edit('ink', true);
+      expect(
+        await p.save(draw: () async => Uint8List.fromList([137, 80, 78, 71])),
+        isTrue,
+      );
+      expect(repo.deliveryBody!['png'], 'iVBORw==');
+      expect(repo.deliveryBody!['accepted'], true);
+      expect(repo.deliveryBody!['declarationVersion'], '1.0');
+      expect(p.canSubmit, isTrue);
+      expect(p.data!.signed, isTrue);
+      expect(p.accepted, isFalse);
+      expect(p.ink, isFalse);
+      p.edit('ink', true);
+      expect(p.canSave, isFalse);
+      expect(p.canSubmit, isFalse);
+    },
+  );
+
+  testWidgets('Beyan tek başına da taslak uyarısı gerektirir', (t) async {
+    final repo = readyRepo();
+    await _open(t, repo);
+    await tap(t, 'Müşteri İmzası');
+    await tap(t, 'Yukarıdaki teslim beyanını okudum ve onaylıyorum.');
+    await tap(t, 'Taslak Kaydet');
+    expect(
+      find.textContaining('Çizim ve müşteri beyanı kaydedilmez'),
+      findsOneWidget,
+    );
+    await tap(t, 'Vazgeç');
+    expect(repo.deliveryBody, isNull);
+  });
+  test(
     'Teslim kaydı, zorunlu gerekçe, ağ hatası ve sürümlü gönderim',
     () async {
       final repo = readyRepo();
@@ -226,34 +270,62 @@ void main() {
     expect(scroll.offset, 0);
     expect(ink, isTrue);
     expect(find.text('İmzanızı buraya atınız.'), findsNothing);
-    final png=await t.runAsync(()=>key.currentState!.png());
-    expect(png!.take(8),[137,80,78,71,13,10,26,10]);
+    final png = await t.runAsync(() => key.currentState!.png());
+    expect(png!.take(8), [137, 80, 78, 71, 13, 10, 26, 10]);
     key.currentState!.clear();
     await t.pump();
     expect(ink, isFalse);
     expect(find.text('İmzanızı buraya atınız.'), findsOneWidget);
   });
-  testWidgets('Görevi Bitir hazır raporu imzaya taşır, hata başarı göstermez ve onay sonrası döner',(t)async{
-    final repo=readyRepo();
-    repo.record.addAll({'ready':true,'status':'UNSIGNED','fields':{'unsigned':true,'reason':'Diğer','explanation':'Deneme'}});
-    Object? result;
-    await t.pumpWidget(MaterialApp(home:Builder(builder:(context)=>Scaffold(body:TextButton(
-      onPressed:()async{result=await Navigator.push<Object>(context,MaterialPageRoute<Object>(
-        builder:(_)=>OperationSummaryScreen(4,repo,finish:true)));},child:const Text('Başla'))))));
-    await tap(t,'Başla');
-    expect(find.text('Müşteri İmzası'),findsOneWidget);
-    repo.fail=true;
-    await tap(t,'Yönetici Onayına Gönder');
-    await tap(t,'Onaya Gönder');
-    expect(find.textContaining('Bağlantı kurulamadı'),findsOneWidget);
-    expect(find.text('Yönetici Onayı Bekleniyor'),findsNothing);
-    expect(result,isNull);
-    repo.fail=false;
-    await tap(t,'Yönetici Onayına Gönder');
-    await tap(t,'Onaya Gönder');
-    expect(result,'submitted');
-    expect(repo.submitted!['deliveryVersion'],0);
-  });
+  testWidgets(
+    'Görevi Bitir hazır raporu imzaya taşır, hata başarı göstermez ve onay sonrası döner',
+    (t) async {
+      final repo = readyRepo();
+      repo.record.addAll({
+        'ready': true,
+        'status': 'UNSIGNED',
+        'fields': {
+          'unsigned': true,
+          'reason': 'Diğer',
+          'explanation': 'Deneme',
+        },
+      });
+      Object? result;
+      await t.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: TextButton(
+                onPressed: () async {
+                  result = await Navigator.push<Object>(
+                    context,
+                    MaterialPageRoute<Object>(
+                      builder: (_) =>
+                          OperationSummaryScreen(4, repo, finish: true),
+                    ),
+                  );
+                },
+                child: const Text('Başla'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tap(t, 'Başla');
+      expect(find.text('Müşteri İmzası'), findsOneWidget);
+      repo.fail = true;
+      await tap(t, 'Yönetici Onayına Gönder');
+      await tap(t, 'Onaya Gönder');
+      expect(find.textContaining('Bağlantı kurulamadı'), findsOneWidget);
+      expect(find.text('Yönetici Onayı Bekleniyor'), findsNothing);
+      expect(result, isNull);
+      repo.fail = false;
+      await tap(t, 'Yönetici Onayına Gönder');
+      await tap(t, 'Onaya Gönder');
+      expect(result, 'submitted');
+      expect(repo.submitted!['deliveryVersion'], 0);
+    },
+  );
   testWidgets(
     'Dar ekranda rapordan imzaya, taslağa ve imzasız girişime geçiş',
     (t) async {
@@ -287,6 +359,12 @@ void main() {
         isNull,
       );
       await t.enterText(find.byType(TextFormField).first, 'Çağrı Örnek');
+      t.view.viewInsets = const FakeViewPadding(bottom: 360);
+      addTearDown(t.view.resetViewInsets);
+      await t.pumpAndSettle();
+      expect(find.text('Taslak Kaydet').hitTestable(), findsOneWidget);
+      expect(t.takeException(), isNull);
+      t.view.resetViewInsets();
       await t.pumpAndSettle();
       await tap(t, 'Ana Sayfa');
       expect(find.text('Kaydedilmemiş değişiklikler'), findsOneWidget);

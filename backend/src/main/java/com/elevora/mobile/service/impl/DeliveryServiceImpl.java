@@ -133,12 +133,18 @@ public class DeliveryServiceImpl implements DeliveryService {
         if (!records.insert(s,"bakim".equals(report.detail().task().type()),req.deliveryVersion()+1,
                 action.name(),f,snapshot,sign?TEXT:null,sign?VERSION:null,key,checksum)) throw invalid();
         if (sign) {
+            storage.put(key,image);
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void beforeCommit(boolean readOnly) {
+                    storage.read(key,checksum);
+                }
+
+                @Override
                 public void afterCompletion(int status) {
                     if (status==STATUS_ROLLED_BACK) storage.remove(key);
                 }
             });
-            storage.put(key,image);
         }
         return state(s,report,records.latest(s));
     }

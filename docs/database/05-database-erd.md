@@ -1,10 +1,25 @@
 # Mobil veritabanı ER diyagramı
 
-## V9 servis raporu ilişkileri
+## PDD-020 kişisel görev geçmişi
+
+Mevcut V10 ilişkileri kullanılır. Gönderim içindeki rapor ve teslim bilgisi JSONB kopyasıdır. Yeni fiziksel ilişki eklenmedi.
+
+```mermaid
+erDiagram
+    kullanicilar |o--o{ gorevler : atanan
+    gorevler ||--o{ gorev_islem_gecmisi : olaylar
+    gorevler ||--o{ onay_islemleri : gonderimler
+    kullanicilar ||--o{ onay_islemleri : gonderen
+    kullanicilar |o--o{ onay_islemleri : degerlendiren
+    gorevler |o--o{ bildirimler : bildirimler
+```
+
+## V9 ve V10 servis raporu ilişkileri
 
 ```mermaid
 erDiagram
     gorevler ||--o| servis_raporlari : rapor
+    servis_raporlari |o--o{ musteri_imzalari : teslim
     kullanicilar ||--o{ servis_raporlari : hazirlayan
     kullanicilar o|--o{ servis_raporlari : beyan
     gorevler ||--o{ onay_islemleri : gonderimler
@@ -294,6 +309,19 @@ erDiagram
         varchar crm_dosya_kaynagi
     }
     musteri_imzalari {
+        text durum
+        bigint rapor_id FK
+        bigint rapor_surumu
+        varchar rapor_ozeti
+        jsonb rapor_kopyasi
+        bigint kayit_surumu
+        jsonb bilgiler
+        text beyan
+        text beyan_surumu
+        timestamptz girisim_zamani
+        timestamptz teslim_zamani
+        text gecersiz_nedeni
+        timestamptz gecersiz_zamani
         bigint id PK
         bigint organizasyon_id FK
         bigint gorev_id FK

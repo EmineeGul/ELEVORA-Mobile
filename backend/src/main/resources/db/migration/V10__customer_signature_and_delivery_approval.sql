@@ -27,10 +27,15 @@ ALTER TABLE musteri_imzalari
  ADD CHECK (CASE WHEN durum='LEGACY' THEN num_nonnulls(imza_tarihi,imza_checksum,imza_depolama_referansi,imzalayan_adi)=4
  WHEN durum='SIGNED' THEN num_nonnulls(imza_tarihi,imza_checksum,imza_depolama_referansi,imzalayan_adi,
    beyan,beyan_surumu,teslim_zamani,girisim_zamani,rapor_kopyasi)=9 AND btrim(imzalayan_adi)<>''
-   AND coalesce(bilgiler->>'authority','')<>''
+   AND btrim(coalesce(bilgiler->>'authority',''))<>''
+   AND bilgiler @> '{"unsigned":false}'::jsonb
+   AND btrim(beyan)<>'' AND btrim(beyan_surumu)<>''
+   AND jsonb_typeof(rapor_kopyasi)='object'
+   AND imza_depolama_referansi ~ '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
  ELSE num_nonnulls(imza_tarihi,imza_checksum,imza_depolama_referansi,beyan,beyan_surumu,teslim_zamani)=0
    AND ((durum='DRAFT' AND girisim_zamani IS NULL) OR (durum='UNSIGNED' AND girisim_zamani IS NOT NULL
-   AND rapor_kopyasi IS NOT NULL AND coalesce(bilgiler->>'reason','')<>''
+   AND rapor_kopyasi IS NOT NULL AND jsonb_typeof(rapor_kopyasi)='object'
+   AND bilgiler @> '{"unsigned":true}'::jsonb AND btrim(coalesce(bilgiler->>'reason',''))<>''
    AND btrim(coalesce(bilgiler->>'explanation',''))<>'')) END);
 ALTER TABLE musteri_imzalari ALTER COLUMN durum DROP DEFAULT;
 CREATE UNIQUE INDEX ux_imza_aktif ON musteri_imzalari(organizasyon_id,gorev_id)

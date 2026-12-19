@@ -6,7 +6,7 @@ Tüm yollar /api/tasks altında oturum gerektirir. id görev, approval onay kayd
 |---|---|---|
 | POST /{id}/pause | Gövdesiz | 200 TaskDetail |
 | POST /{id}/resume | Gövdesiz | 200 TaskDetail |
-| POST /{id}/submit | [PDD-018](../operation-summary-report/05-api-contract.md) ile version, reportVersion, lockVersion ve contentHash | 200 TaskDetail |
+| POST /{id}/submit | [PDD-019](../customer-signature-delivery/05-api-contract.md) ile version, reportVersion, lockVersion, contentHash ve deliveryVersion | 200 TaskDetail |
 | POST /{id}/revision/start | Gövdesiz | 200 TaskDetail |
 | GET /approvals | Şirket yöneticisi | 200 id, taskId, sender, submittedAt ve content içeren liste |
 | POST /approvals/{approval}/approve | Gövdesiz | 204 |

@@ -1,5 +1,29 @@
 # Veri sözlüğü
 
+## PDD-020 türetilen alanlar
+
+Yeni fiziksel sütun eklenmedi. category kişisel görünüm grubudur. activity doğrulanmış son işlem zamanıdır. submission gönderim kaydının id değeridir. sequence gönderim form_surumu değeridir. version rapor sürümüdür. signature güncel teslim durumunu, submittedSignature gönderim anındaki durumu gösterir. fresh okunmamış karar bildiriminden türetilir. Liste revision alanı sayfalama sırasında sonuç kümesinin değişimini algılar. [Kaynaklar](../modules/task-approval-history/06-database-mapping.md)
+
+## V10 musteri_imzalari ek alanları
+
+durum zorunludur. Diğer yeni sütunların zorunluluğu [kayıt türüne](../modules/customer-signature-delivery/06-database-mapping.md) bağlıdır. Önceki kayıtlar LEGACY olarak korunur.
+
+| Sütun | Tip | Anlam |
+| --- | --- | --- |
+| durum | text | LEGACY, DRAFT, SIGNED veya UNSIGNED |
+| rapor_id | bigint | Organizasyon ve görevle bileşik rapor FK |
+| rapor_surumu | bigint | Kayda bağlanan rapor sürümü |
+| rapor_ozeti | varchar(64) | Rapor içeriğinin SHA-256 özeti |
+| rapor_kopyasi | jsonb | İmza veya girişim anındaki rapor |
+| kayit_surumu | bigint | Görev içinde tekil teslim sürümü |
+| bilgiler | jsonb | Kişi, yetki, telefon, görüş veya gerekçe ve kanıt |
+| beyan | text | İmzalanan beyan |
+| beyan_surumu | text | Beyan metninin sürümü |
+| girisim_zamani | timestamptz | Teslim girişimi |
+| teslim_zamani | timestamptz | Başarılı teslim |
+| gecersiz_nedeni | text | REPLACED veya REPORT_CHANGED |
+| gecersiz_zamani | timestamptz | Geçersizleştirme anı |
+
 ## V9 servis_raporlari
 
 | Sütun | Tip | Anlam |
@@ -299,11 +323,11 @@
 | `organizasyon_id` | `BIGINT` | 64 bit | Hayır | — | — | fk_imz_1, fk_imz_2, fk_imz_3, fk_imz_4, fk_imz_5 | — | — | Yerel şirket kimliği |
 | `gorev_id` | `BIGINT` | 64 bit | Hayır | — | — | fk_imz_3, fk_imz_4, fk_imz_5 | — | — | İmzalanan operasyonun görevi |
 | `kullanici_id` | `BIGINT` | 64 bit | Hayır | — | — | fk_imz_2 | — | — | İmzayı teslim alan personel |
-| `imzalayan_adi` | `VARCHAR(200)` | 200 karakter | Hayır | — | — | — | — | — | İmzalayanın beyan ettiği ad |
-| `imza_depolama_referansi` | `VARCHAR(512)` | 512 karakter | Hayır | — | — | — | — | — | İmzanın özel nesne anahtarı |
-| `imza_checksum` | `VARCHAR(64)` | 64 karakter | Hayır | — | — | — | — | ck_imz_1 | İçeriğin küçük harfli onaltılık SHA-256 özeti |
+| `imzalayan_adi` | `VARCHAR(200)` | 200 karakter | Evet | — | — | — | — | — | İmzalayanın beyan ettiği ad |
+| `imza_depolama_referansi` | `VARCHAR(512)` | 512 karakter | Evet | — | — | — | — | — | İmzanın özel nesne anahtarı |
+| `imza_checksum` | `VARCHAR(64)` | 64 karakter | Evet | — | — | — | — | ck_imz_1 | İçeriğin küçük harfli onaltılık SHA-256 özeti |
 | `onaylanan_form_surumu` | `INTEGER` | 32 bit | Hayır | — | — | — | — | ck_imz_2 | İmzalanan form revizyonu |
-| `imza_tarihi` | `TIMESTAMPTZ` | mikrosaniye | Hayır | — | — | — | — | — | İmzanın alındığı an |
+| `imza_tarihi` | `TIMESTAMPTZ` | mikrosaniye | Evet | — | — | — | — | — | İmzanın alındığı an |
 | `aktarim_durumu` | `VARCHAR(32)` | 32 karakter | Hayır | `'BEKLIYOR'` | — | — | — | ck_imz_3 | İmza aktarım sonucu |
 | `olusturulma_tarihi` | `TIMESTAMPTZ` | mikrosaniye | Hayır | `CURRENT_TIMESTAMP` | — | — | — | — | İmzanın kaydedildiği an |
 | `bakim_form_surumu` | `INTEGER` | 32 bit | Evet | — | — | fk_imz_4 | — | ck_imz_2 | İmzalanan bakım revizyonu için tipli FK bileşeni |

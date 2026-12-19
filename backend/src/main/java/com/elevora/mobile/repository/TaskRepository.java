@@ -54,6 +54,7 @@ public class TaskRepository {
         left join lateral (
             select onay_durumu, degerlendirme_aciklamasi from onay_islemleri
             where organizasyon_id = g.organizasyon_id and gorev_id = g.id
+              and gonderen_kullanici_id = :person
             order by form_surumu desc limit 1
         ) a on true
         %s
@@ -138,7 +139,7 @@ public class TaskRepository {
         }
     }
 
-    private static String normalize(String expression) {
+    static String normalize(String expression) {
         // NFC composes Turkish base letters and marks before ASCII case folding.
         return "lower(translate(replace(normalize(" + expression + ", NFC), 'i\u0307', 'i'), "
                 + "'İIıÇçĞğÖöŞşÜü', 'iiiccggoossuu') collate \"C\")";
@@ -218,7 +219,14 @@ public class TaskRepository {
         return sql.query("""
             select h.*, concat_ws(' ', u.ad, u.soyad) as actor from gorev_islem_gecmisi h
             left join kullanicilar u on u.organizasyon_id = h.organizasyon_id and u.id = h.kullanici_id
+            join gorevler g on g.organizasyon_id=h.organizasyon_id and g.id=h.gorev_id
             where h.organizasyon_id = :organization and h.gorev_id = :id
+              and (h.kullanici_id=g.atanan_kullanici_id or h.kullanici_id is null
+                or not exists (select from onay_islemleri a where a.organizasyon_id=h.organizasyon_id
+                    and a.gorev_id=h.gorev_id and a.gonderen_kullanici_id<>g.atanan_kullanici_id)
+                or exists (select from onay_islemleri a where a.organizasyon_id=h.organizasyon_id
+                    and a.gorev_id=h.gorev_id and a.gonderen_kullanici_id=g.atanan_kullanici_id
+                    and a.degerlendirme_tarihi=h.islem_tarihi and a.degerlendiren_kullanici_id=h.kullanici_id))
             order by h.islem_tarihi desc, h.id desc limit :limit offset :offset
             """, new MapSqlParameterSource("organization", organization).addValue("id", taskId)
                     .addValue("limit", limit).addValue("offset", offset),

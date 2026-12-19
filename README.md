@@ -1,16 +1,22 @@
 # ELEVORA Mobile
 
+## PDD-020 Görev Onay Durumu ve İşlem Geçmişi
+
+Görevlerim ekranında aramanın üzerindeki **Onay ve İşlem Geçmişi** kartından kişisel gönderimlere, yönetici değerlendirmelerine ve sürümlü raporlara ulaşılır. PDFBox 3.0.5 ile oluşturulan PDF, Android dosya seçicisiyle kaydedilir. V10 şeması korunur.
+
+[Modül](docs/modules/task-approval-history/01-overview.md) · [API](docs/modules/task-approval-history/05-api-contract.md) · [Testler](docs/modules/task-approval-history/08-test-results.md) · [Cihaz kabulü](docs/modules/task-approval-history/09-manual-acceptance.md)
+
+## PDD-019 Müşteri İmzası ve Teslim Onayı
+
+[Modül](docs/modules/customer-signature-delivery/01-overview.md) · [API](docs/modules/customer-signature-delivery/05-api-contract.md) · [Test sonuçları](docs/modules/customer-signature-delivery/08-test-results.md) · [Manuel kabul](docs/modules/customer-signature-delivery/09-manual-acceptance.md)
+
+Yeni gönderimlerde güncel rapora bağlı imza veya gerekçeli imzasız girişim zorunludur. PDD-020 ön incelemesinde yerel V9 ve V10 uygulamaları ve sağlama toplamları doğrulandı.
+
 ## PDD-018 İşlem Özeti ve Servis Raporu
 
 [Modül](docs/modules/operation-summary-report/01-overview.md) · [API](docs/modules/operation-summary-report/05-api-contract.md) · [Testler](docs/modules/operation-summary-report/08-test-results.md) · [Manuel kabul](docs/modules/operation-summary-report/09-manual-acceptance.md)
 
-V9 yalnız izole test veritabanında doğrulandı. Yerel geliştirme veritabanında Flyway etkin backend başlatılmadan önce V9 uygulama onayı gerekir. Yeni gönderimler güncel teknik ve rapor sürümlerini gerektirir.
-
-## PDD-018 İşlem Özeti ve Servis Raporu
-
-[Modül](docs/modules/operation-summary-report/01-overview.md) · [API](docs/modules/operation-summary-report/05-api-contract.md) · [Testler](docs/modules/operation-summary-report/08-test-results.md) · [Manuel kabul](docs/modules/operation-summary-report/09-manual-acceptance.md)
-
-V9 yalnız izole test veritabanında doğrulandı. Yerel geliştirme veritabanında Flyway etkin backend başlatılmadan önce V9 uygulama onayı gerekir. Yeni gönderimler güncel teknik ve rapor sürümlerini gerektirir.
+Yeni gönderimler güncel teknik form, rapor ve teslim sürümlerini gerektirir.
 
 ## PDD-017 Görev tamamlama ve onay
 

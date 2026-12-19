@@ -20,12 +20,12 @@ public final class SignatureImage {
             var header=ByteBuffer.wrap(data);
             int width=header.getInt(16), height=header.getInt(20);
             if (width<200 || width>2048 || height<100 || height>1024) throw invalid();
-            FileContent.validate("signature.png","image/png",data,524288);
+            validateChunks(data);
             try (var stream=new MemoryCacheImageInputStream(new ByteArrayInputStream(data))) {
                 var reader=ImageIO.getImageReadersByFormatName("png").next();
                 java.awt.image.BufferedImage image;
                 try {
-                    reader.setInput(stream);
+                    reader.setInput(stream,true,true);
                     image=reader.read(0);
                 } finally { reader.dispose(); }
                 if (image==null || image.getWidth()!=width || image.getHeight()!=height) throw invalid();
@@ -44,7 +44,27 @@ public final class SignatureImage {
                 if (count<35 || count>width*height/2 || right-left<16 || bottom-top<8) throw invalid();
             }
             return data;
-        } catch (IOException | IllegalArgumentException ex) { throw invalid(); }
+        } catch (IOException | RuntimeException ex) { throw invalid(); }
+    }
+
+    private static void validateChunks(byte[] data) {
+        var buffer=ByteBuffer.wrap(data);
+        buffer.position(8);
+        var crc=new java.util.zip.CRC32();
+        while (buffer.remaining()>=12) {
+            int length=buffer.getInt();
+            if (length<0 || length>buffer.remaining()-8) throw invalid();
+            crc.reset();
+            crc.update(data,buffer.position(),length+4);
+            int type=buffer.getInt();
+            buffer.position(buffer.position()+length);
+            if (buffer.getInt()!=(int)crc.getValue()) throw invalid();
+            if (type==0x49454e44) { // IEND
+                if (length!=0 || buffer.hasRemaining()) throw invalid();
+                return;
+            }
+        }
+        throw invalid();
     }
 
     private static ResponseStatusException invalid() {

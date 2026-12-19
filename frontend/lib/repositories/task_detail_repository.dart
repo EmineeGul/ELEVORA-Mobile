@@ -1,4 +1,6 @@
 import '../models/task_detail.dart';
+import '../services/approval_history_api.dart';
+import 'approval_repository.dart';
 import '../models/service_report.dart';
 import 'attachment_repository.dart';
 import 'material_repository.dart';
@@ -53,6 +55,13 @@ class MobileTaskDetailRepository
   @override
   Future<TaskDetail> transition(int id, String action, {int? version}) => _auth
       .authorized((bearer) => _api.transition(bearer, id, action, version));
+
+  ApprovalRepository get approvals => MobileApprovals(
+    ApprovalHistoryApi(_api.client),
+    _auth,
+    transition,
+    detail,
+  );
 
   final bool adminFieldOperations;
   final TaskApi _api;

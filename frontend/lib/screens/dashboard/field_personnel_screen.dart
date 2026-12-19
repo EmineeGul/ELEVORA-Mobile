@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../tasks/approval_history_screen.dart';
 
 import '../../core/constants/mobile_role.dart';
 import '../../core/errors/auth_failure.dart';
@@ -117,6 +118,46 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
       _ => <String, String>{},
     };
     _tasks.apply(TaskFilters(values), clearSearch: true);
+  }
+
+  Future<void> _history() async {
+    final repo = widget.taskDetailRepository;
+    if (repo is! MobileTaskDetailRepository) return;
+    final target = await Navigator.push<Object>(
+      context,
+      MaterialPageRoute<Object>(
+        builder: (_) => ApprovalHistoryScreen(repo.approvals),
+      ),
+    );
+    if (!mounted) return;
+    if (target == 'sessionExpired') {
+      await _endSession();
+      return;
+    }
+    if (target is AppTab) {
+      _select(target);
+      return;
+    }
+    if (target == 'notifications') {
+      _openPending('Bildirimler');
+      return;
+    }
+    if (target is int) {
+      _showDetail(target);
+      return;
+    }
+    if (target is TaskDetail) {
+      _taskChanged();
+      if (target.paused) {
+        _showDetail(target.item.task.id);
+        return;
+      }
+      if (target.item.task.type == 'bakim') {
+        await _openMaintenance(target);
+      } else {
+        await _openFaultService(target);
+      }
+    }
   }
 
   void _showDetail(int id) {
@@ -314,7 +355,14 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
               onCustomers: () => _select(AppTab.customers),
               onHistory: () => _openPending('İşlem Geçmişi'),
             ),
-            TaskListScreen(tasks: _tasks, onTask: _showDetail),
+            TaskListScreen(
+              tasks: _tasks,
+              onTask: _showDetail,
+              onHistory:
+                  widget.taskDetailRepository is MobileTaskDetailRepository
+                  ? _history
+                  : null,
+            ),
             const _PendingModule('Takvim'),
             const _PendingModule('Müşteriler'),
             _PendingModule(

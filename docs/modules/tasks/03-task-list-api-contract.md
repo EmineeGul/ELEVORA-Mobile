@@ -1,5 +1,7 @@
 # PDD-009 — Görev listesi API sözleşmesi
 
+PDD-020 kişisel geçmiş listesi görev listesi filtrelerinden bağımsız olarak [GET /api/tasks/history](../task-approval-history/05-api-contract.md) üzerinden yüklenir. Kişisel yönetici erişimi atanmış arıza ve kontrol işleriyle sınırlıdır.
+
 `GET /api/tasks` ve `GET /api/tasks/customers` geçerli saha personeli Bearer oturumu ister. Başarılı istek 200, geçersiz parametre 400, kimlik doğrulama hatası 401, erişim reddi 403 döner. Yanıtlar `Cache-Control: no-store` başlığını taşır.
 
 | `GET /api/tasks` parametresi | Değer |

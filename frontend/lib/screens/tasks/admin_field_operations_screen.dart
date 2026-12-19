@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'approval_history_screen.dart';
 
 import '../../core/constants/mobile_role.dart';
 import '../../core/errors/auth_failure.dart';
@@ -71,9 +72,40 @@ class _AdminFieldOperationsScreenState
     _assignments = _load(page);
   });
 
-  void _showDetail(TaskListItem item) {
+  Future<void> _history() async {
+    final repo = widget.detailRepository;
+    if (repo is! MobileTaskDetailRepository) return;
+    final result = await Navigator.push<Object>(
+      context,
+      MaterialPageRoute<Object>(
+        builder: (_) => ApprovalHistoryScreen(repo.approvals),
+      ),
+    );
+    if (!mounted) return;
+    if (result == 'sessionExpired') {
+      await _endSession();
+      return;
+    }
+    if (result is int) {
+      _showDetail(result);
+      return;
+    }
+    if (result is TaskDetail) {
+      if (result.paused) {
+        _showDetail(result.item.task.id);
+      } else {
+        await _openOperation(result);
+      }
+    } else if (result == 'notifications') {
+      _showUnavailable();
+    } else if (result is AppTab && result != AppTab.tasks) {
+      Navigator.pop(context);
+    }
+  }
+
+  void _showDetail(int id) {
     final provider = TaskDetailProvider(
-      item.task.id,
+      id,
       widget.detailRepository,
       () => _selectPage(_page),
     );
@@ -223,6 +255,8 @@ class _AdminFieldOperationsScreenState
       return ListView(
         padding: const EdgeInsets.all(12),
         children: [
+          if (widget.detailRepository is MobileTaskDetailRepository)
+            HistoryLink(_history),
           if (page.items.isEmpty)
             const Padding(
               padding: EdgeInsets.all(16),
@@ -236,7 +270,7 @@ class _AdminFieldOperationsScreenState
                   '${item.task.number} · ${taskStatusLabels[item.task.status] ?? item.task.status}',
                 ),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => _showDetail(item),
+                onTap: () => _showDetail(item.task.id),
               ),
             ),
           Wrap(

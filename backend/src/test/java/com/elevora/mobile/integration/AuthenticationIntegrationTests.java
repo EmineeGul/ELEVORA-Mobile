@@ -1120,13 +1120,18 @@ class AuthenticationIntegrationTests {
     }
 
     private String testImage(boolean ink,int width) throws Exception {
+        return testImage(ink,width,175);
+    }
+
+    private String testImage(boolean ink,int width,int span) throws Exception {
         var image=new java.awt.image.BufferedImage(width,160,java.awt.image.BufferedImage.TYPE_INT_RGB);
         var g=image.createGraphics();
         g.setColor(java.awt.Color.WHITE);
         g.fillRect(0,0,width,160);
         if (ink) {
             g.setColor(java.awt.Color.BLUE.darker());
-            g.drawPolyline(new int[]{10,85,120,175},new int[]{60,100,40,80},4);
+            if (span<16) g.drawLine(10,10,10+span,10+span);
+            else g.drawPolyline(new int[]{10,85,120,175},new int[]{60,100,40,80},4);
         }
         g.dispose();
         var bytes=new java.io.ByteArrayOutputStream();
@@ -1171,7 +1176,10 @@ class AuthenticationIntegrationTests {
         input.put("accepted",false);
         deliver(id,token,"signature",input).andExpect(status().is(422));
         input.put("accepted",true);
+        var damaged=java.util.Base64.getDecoder().decode(testImage(true,300));
+        damaged[29]^=1;
         for (String bad:java.util.List.of("", "bm90LXBuZw==",testImage(false,300),testImage(true,2049),
+                testImage(true,300,0),testImage(true,300,5),java.util.Base64.getEncoder().encodeToString(damaged),
                 java.util.Base64.getEncoder().encodeToString(new byte[524289]))) {
             input.put("png",bad);
             deliver(id,token,"signature",input).andExpect(status().is(422));
@@ -1186,6 +1194,15 @@ class AuthenticationIntegrationTests {
                 tx.setRollbackOnly();
             } catch (Exception ex) { throw new AssertionError(ex); }
         });
+        var failure=assertThrows(org.springframework.web.server.ResponseStatusException.class,()->
+            transaction.executeWithoutResult(tx->{
+                try {
+                    deliver(id,token,"signature",rollbackRequest).andExpect(status().isOk());
+                    String ref=sql.queryForObject("select imza_depolama_referansi from musteri_imzalari where gorev_id=? and durum='SIGNED'",String.class,id);
+                    java.nio.file.Files.write(fileRoot.resolve("signatures").resolve(ref),new byte[]{0});
+                } catch (Exception ex) { throw new AssertionError(ex); }
+            }));
+        assertEquals(503,failure.getStatusCode().value());
         try (var files=java.nio.file.Files.list(fileRoot.resolve("signatures"))) {
             assertEquals(0L,files.count());
         }
@@ -1208,8 +1225,15 @@ class AuthenticationIntegrationTests {
         sql.update("update musteri_imzalari set imza_checksum=? where id=?",hash,key);
         var r=json.readTree(mvc.perform(get(path+"/report").header("Authorization",token)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.detail.workTime.running").value(true)).andReturn().getResponse().getContentAsByteArray());
-        var update=Map.of("sourceHash",r.get("sourceHash"),"lockVersion",r.get("draft").get("lockVersion"),
-            "description","Güncel açıklama","suggestions",java.util.List.of(),"recommendations","","declared",true);
+        var unchanged=Map.of("sourceHash",r.get("sourceHash"),"lockVersion",r.get("draft").get("lockVersion"),
+            "description","İşlem ölçüldü. Çığ ŞĞÜ","suggestions",java.util.List.of(),"recommendations","","declared",true);
+        var same=mvc.perform(put(path+"/report/draft").header("Authorization",token).contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsBytes(unchanged))).andExpect(status().isOk()).andReturn().getResponse();
+        mvc.perform(get(path+"/delivery/readiness").header("Authorization",token))
+                .andExpect(jsonPath("$.ready").value(true)).andExpect(jsonPath("$.id").value((int)key));
+        var update=new HashMap<String,Object>(unchanged);
+        update.put("description","Güncel açıklama");
+        update.put("lockVersion",json.readTree(same.getContentAsByteArray()).get("draft").get("lockVersion"));
         var once=new java.util.concurrent.atomic.AtomicBoolean();
         var raceInput=new HashMap<>(input);
         raceInput.put("report",deliveryInput(id,token).get("report"));
@@ -1234,6 +1258,21 @@ class AuthenticationIntegrationTests {
         mvc.perform(get(signedPath).header("Authorization",manager)).andExpect(status().isNotFound());
         submit(id,token,1).andExpect(status().isOk()).andExpect(jsonPath("$.workTime.running").value(false));
         mvc.perform(get(signedPath).header("Authorization",manager)).andExpect(status().isOk());
+        mvc.perform(get("/api/tasks/history?signature=SIGNED").header("Authorization",token))
+            .andExpect(jsonPath("$.items[0].signature").value("SIGNED"));
+        long secondTask=nativeTask(org,tech.userId(),"bakim","SECOND");
+        long secondItem=maintenanceItem(org,maintenanceList(org,secondTask),"Kapı",true);
+        startMaintenance(secondTask,token);
+        String maintenance="/api/tasks/"+secondTask+"/maintenance";
+        mvc.perform(post(maintenance).header("Authorization",token)).andExpect(status().isOk());
+        mvc.perform(put(maintenance+"/draft").header("Authorization",token).contentType(MediaType.APPLICATION_JSON)
+                .content(maintenanceDraft(0,secondItem,"SUITABLE","").replace("\"operations\"","\"assessment\":\"SUITABLE\",\"operations\"")))
+                .andExpect(status().isOk());
+        prepareReport(secondTask,token);
+        var replay=new HashMap<>(input);
+        replay.put("report",deliveryInput(secondTask,token).get("report"));
+        deliver(secondTask,token,"signature",replay).andExpect(status().is(422));
+        assertEquals(0,sql.queryForObject("select count(*) from musteri_imzalari where gorev_id=?",Integer.class,secondTask));
         mvc.perform(get(path+"/delivery").header("Authorization",token)).andExpect(jsonPath("$.status").value("SIGNED"))
                 .andExpect(jsonPath("$.ready").value(false));
         deliver(id,token,"draft",deliveryInput(id,token)).andExpect(status().isConflict());
@@ -1244,7 +1283,67 @@ class AuthenticationIntegrationTests {
         prepareReport(id,token);
         submit(id,token,3).andExpect(status().is(422));
         assertEquals("REPORT_CHANGED",sql.queryForObject("select gecersiz_nedeni from musteri_imzalari where id=?",String.class,newId));
+        mvc.perform(get("/api/tasks/history?signature=INVALID").header("Authorization",token))
+            .andExpect(jsonPath("$.items[0].id").value((int)id));
+        mvc.perform(get(path+"/reports/"+approval).header("Authorization",token))
+            .andExpect(jsonPath("$.signature").value("SIGNED"))
+            .andExpect(jsonPath("$.content.delivery").doesNotExist());
+        deliver(id,token,"unsigned",deliveryInput(id,token)).andExpect(status().isOk());
+        submit(id,token,3).andExpect(status().isOk());
+        long again=sql.queryForObject("select max(id) from onay_islemleri where gorev_id=?",Long.class,id);
+        mvc.perform(post("/api/tasks/approvals/"+again+"/revision").header("Authorization",manager)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"explanation\":\"İkinci inceleme\"}")).andExpect(status().isNoContent());
+        mvc.perform(get(path+"/approval-history").header("Authorization",token))
+            .andExpect(jsonPath("$.items[0].note").value("Kontrol"))
+            .andExpect(jsonPath("$.items[1].note").value("İkinci inceleme"));
         deliver(id,token,"draft",input).andExpect(status().isConflict());
+    }
+
+    @Test
+    void personalHistoryFiltersCountsAndPages() throws Exception {
+        var tech=allow(MobileRole.FIELD_PERSONNEL);
+        long org=organizationOf(tech);
+        String token=bearer(login(tech,"personal"));
+        long one=nativeTask(org,tech.userId(),"bakim","İŞ-ÇAĞRI");
+        long two=nativeTask(org,tech.userId(),"ariza","SECOND");
+        sql.update("update gorevler set crm_durumu='iptal_edildi',crm_musteri_id=82,crm_asansor_id=73 where id=?",one);
+        sql.update("update gorevler set crm_durumu='kapatildi' where id=?",two);
+        var other=createUserInOrganization(org,true,true,"FIELD_PERSONNEL");
+        long third=nativeTask(org,other.userId(),"ariza","OTHER");
+        sql.update("update gorevler set crm_durumu='tamamlandi' where id=?",third);
+        String path="/api/tasks/history";
+        mvc.perform(get(path+"/statistics").header("Authorization",token)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.all").value(2)).andExpect(jsonPath("$.completed").value(1))
+            .andExpect(jsonPath("$.cancelled").value(1));
+        mvc.perform(get(path+"/options?field=customerId").header("Authorization",token)).andExpect(jsonPath("$[0]").value(82));
+        mvc.perform(get(path+"?status=cancelled&search=is-cagri&type=bakim&customerId=82&elevatorId=73&sort=priority")
+            .header("Authorization",token)).andExpect(jsonPath("$.items[0].id").value((int)one)).andExpect(jsonPath("$.total").value(1));
+        mvc.perform(get(path+"?dateFrom=2000-01-01&dateTo=2000-01-02").header("Authorization",token))
+            .andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get(path+"?dateFrom=2026-01-02&dateTo=2026-01-01").header("Authorization",token)).andExpect(status().isBadRequest());
+        mvc.perform(get(path+"?size=51").header("Authorization",token)).andExpect(status().isBadRequest());
+        for(String sort:java.util.List.of("oldest","newest","updated","priority")) {
+            var ids=new java.util.HashSet<Long>();
+            for(int page=0;page<=1;page++){
+                var response=mvc.perform(get(path+"?size=1&page="+page+"&sort="+sort).header("Authorization",token))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.hasNext").value(page==0)).andReturn().getResponse();
+                ids.add(json.readTree(response.getContentAsByteArray()).at("/items/0/id").asLong());
+            }
+            assertEquals(java.util.Set.of(one,two),ids);
+        }
+        mvc.perform(get(path+"?revision=old").header("Authorization",token)).andExpect(status().isConflict());
+        mvc.perform(get("/api/tasks/"+one+"/history?timeline=true").header("Authorization",token))
+            .andExpect(jsonPath("$.items.length()").value(0));
+        mvc.perform(post("/api/tasks/"+one+"/revision/start").header("Authorization",token)).andExpect(status().isConflict());
+    }
+
+    private String pdfText(String path,String token) throws Exception {
+        var bytes=mvc.perform(get(path).header("Authorization",token)).andExpect(status().isOk())
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.content().contentType("application/pdf"))
+            .andReturn().getResponse().getContentAsByteArray();
+        try(var pdf=org.apache.pdfbox.Loader.loadPDF(bytes)){
+            return new org.apache.pdfbox.text.PDFTextStripper().getText(pdf);
+        }
     }
 
     private void declareReport(long task, String token) throws Exception {
@@ -1334,9 +1433,25 @@ class AuthenticationIntegrationTests {
         mvc.perform(get(url+"/attachments").header("Authorization",token)).andExpect(jsonPath("$.editable").value(false));
         String approvals = "/api/tasks/approvals";
         mvc.perform(get(approvals).header("Authorization",manager)).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].content.delivery.status").value("UNSIGNED"))
+                .andExpect(jsonPath("$[0].content.delivery.declaration").doesNotExist())
+                .andExpect(jsonPath("$[0].content.delivery.deliveredAt").doesNotExist())
                 .andExpect(jsonPath("$[0].content.draft.version").value(1));
         mvc.perform(get(approvals).header("Authorization",token)).andExpect(status().isForbidden());
         long first = sql.queryForObject("select id from onay_islemleri where gorev_id=?",Long.class,id);
+        String reports=url+"/reports/";
+        String pdf=reports+first+"/pdf";
+        String list="/api/tasks/history";
+        mvc.perform(get(list+"?status=pending&signature=UNSIGNED&search=SR-").header("Authorization",token))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1));
+        String pending=pdfText(pdf+"?decision=YEREL_BEKLIYOR",token);
+        assertTrue(pending.contains("Yönetici Onayı Bekleniyor") && pending.contains("İşlem ölçüldü. Çığ ŞĞÜ"));
+        for(String denied:java.util.List.of(outside,colleague)) {
+            for(String endpoint:java.util.List.of(pdf,reports+first,url+"/approval-history",url+"/history?timeline=true"))
+                mvc.perform(get(endpoint).header("Authorization",denied)).andExpect(status().isNotFound());
+        }
+        mvc.perform(get(reports+(first+900)+"/pdf").header("Authorization",token)).andExpect(status().isNotFound());
+        mvc.perform(post(approvals+"/"+first+"/approve").header("Authorization",token)).andExpect(status().isForbidden());
         mvc.perform(post(approvals+"/"+first+"/approve").header("Authorization",outside)).andExpect(status().isNotFound());
         mvc.perform(post(approvals+"/"+first+"/revision").header("Authorization",manager)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"explanation\":\" \"}")).andExpect(status().isBadRequest());
@@ -1344,8 +1459,14 @@ class AuthenticationIntegrationTests {
                 .contentType(MediaType.APPLICATION_JSON).content("{\"explanation\":\"Kontrol\"}")).andExpect(status().isNoContent());
         mvc.perform(get(url).header("Authorization",token)).andExpect(jsonPath("$.workTime.running").value(false))
                 .andExpect(jsonPath("$.correction").value("Kontrol"));
+        mvc.perform(get(list+"?status=correction").header("Authorization",token))
+            .andExpect(jsonPath("$.items[0].note").value("Kontrol")).andExpect(jsonPath("$.items[0].fresh").value(true));
+        mvc.perform(get(pdf+"?decision=YEREL_BEKLIYOR").header("Authorization",token)).andExpect(status().isConflict());
+        mvc.perform(post(url+"/revision/start").header("Authorization",colleague)).andExpect(status().isNotFound());
         mvc.perform(post(url+"/revision/start").header("Authorization",token)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.workTime.running").value(true));
+        mvc.perform(get(list+"?status=correction").header("Authorization",token))
+            .andExpect(jsonPath("$.items[0].status").value("devam_ediyor"));
         declareReport(id,token);
         submit(id,token,3).andExpect(status().isOk()).andExpect(jsonPath("$.workTime.running").value(false));
         long second = sql.queryForObject("select max(id) from onay_islemleri where gorev_id=?",Long.class,id);
@@ -1367,6 +1488,49 @@ class AuthenticationIntegrationTests {
         assertEquals(4,sql.queryForObject("select count(*) from bildirimler where gorev_id=?",Integer.class,id));
         mvc.perform(get("/api/dashboard/summary").header("Authorization",token))
                 .andExpect(jsonPath("$.pending").value(0)).andExpect(jsonPath("$.completed").value(1));
+        mvc.perform(get(list+"?status=completed").header("Authorization",token))
+            .andExpect(jsonPath("$.total").value(1)).andExpect(jsonPath("$.counts.all").value(1));
+        mvc.perform(get(url+"/approval-history").header("Authorization",token))
+            .andExpect(jsonPath("$.items[0].decision").value("YEREL_IADE"))
+            .andExpect(jsonPath("$.items[1].decision").value("YEREL_ONAY"));
+        mvc.perform(get(reports+first).header("Authorization",token))
+            .andExpect(jsonPath("$.content.serviceReport.version").value(1));
+        var events=json.readTree(mvc.perform(get(url+"/history?timeline=true").header("Authorization",token))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray()).get("items");
+        java.time.Instant last=java.time.Instant.EPOCH;
+        int sent=0;
+        for(var event:events) {
+            var time=java.time.OffsetDateTime.parse(event.get("moment").asString()).toInstant();
+            assertFalse(time.isBefore(last));
+            last=time;
+            if(event.get("kind").asString().endsWith("GONDERILDI")) sent++;
+        }
+        assertEquals(2,sent);
+        String old=pdfText(pdf,token);
+        assertTrue(old.contains("Düzeltme İstendi") && old.contains("Sürüm 1") && !old.contains("Tarafından Onaylandı"));
+        String approved=pdfText(reports+second+"/pdf",token);
+        // Reuse only synthetic responses, without credentials, in Flutter contract tests.
+        var contract=new HashMap<String,JsonNode>();
+        for(String endpoint:java.util.List.of(list,url+"/approval-history",reports+second)) {
+            var response=mvc.perform(get(endpoint).header("Authorization",token)).andExpect(status().isOk())
+                .andReturn().getResponse();
+            contract.put(endpoint,json.readTree(response.getContentAsByteArray()));
+        }
+        java.nio.file.Files.write(java.nio.file.Path.of("target","approval-history-contract.json"),
+            json.writeValueAsBytes(contract));
+        assertTrue(approved.contains("Yönetici Tarafından Onaylandı") && approved.contains("Sürüm 2"));
+        var replacement=createUserInOrganization(org,true,true,"FIELD_PERSONNEL");
+        String next=bearer(login(replacement,"transfer"));
+        sql.update("update gorevler set atanan_kullanici_id=? where id=?",replacement.userId(),id);
+        for(String unauthorized:java.util.List.of(token,next)) {
+            mvc.perform(get(pdf).header("Authorization",unauthorized)).andExpect(status().isNotFound());
+            mvc.perform(get(reports+first).header("Authorization",unauthorized)).andExpect(status().isNotFound());
+        }
+        mvc.perform(get(url+"/approval-history").header("Authorization",next)).andExpect(jsonPath("$.items.length()").value(0));
+        mvc.perform(get(url).header("Authorization",next)).andExpect(jsonPath("$.task.approval").doesNotExist())
+            .andExpect(jsonPath("$.history.items").isEmpty());
+        mvc.perform(get(list).header("Authorization",token)).andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get(list).header("Authorization",next)).andExpect(jsonPath("$.items[0].report").doesNotExist());
     }
 
     private long maintenanceList(long org, long task) {
@@ -1576,6 +1740,9 @@ class AuthenticationIntegrationTests {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.errors").isEmpty());
         declareReport(own,adminToken);
         submit(own,adminToken,1).andExpect(status().isOk()).andExpect(jsonPath("$.task.status").value("onay_bekliyor"));
+        mvc.perform(get("/api/tasks/history").header("Authorization",adminToken))
+            .andExpect(jsonPath("$.items[0].id").value((int)own))
+            .andExpect(jsonPath("$.counts.pending").value(1));
         long approval = sql.queryForObject("select id from onay_islemleri where gorev_id=?",Long.class,own);
         mvc.perform(post("/api/tasks/approvals/"+approval+"/approve").header("Authorization",adminToken))
                 .andExpect(status().isNotFound());

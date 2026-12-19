@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import '../config/app_config.dart';
 import '../errors/auth_failure.dart';
@@ -19,6 +20,42 @@ class ApiClient {
     Map<String, String>? queryParameters,
     String? bearer,
     int maxResponseBytes = 64 * 1024,
+  }) => _request(
+    method,
+    path,
+    expectedStatus: expectedStatus,
+    json: json,
+    queryParameters: queryParameters,
+    bearer: bearer,
+    maxResponseBytes: maxResponseBytes,
+    pdf: false,
+  );
+
+  Future<Uint8List> downloadPdf(
+    String path,
+    String bearer,
+    Map<String, String> params,
+  ) async =>
+      await _request(
+            'GET',
+            path,
+            expectedStatus: 200,
+            bearer: bearer,
+            queryParameters: params,
+            maxResponseBytes: 8 * 1024 * 1024,
+            pdf: true,
+          )
+          as Uint8List;
+
+  Future<Object?> _request(
+    String method,
+    String path, {
+    required int expectedStatus,
+    Map<String, Object>? json,
+    Map<String, String>? queryParameters,
+    String? bearer,
+    required int maxResponseBytes,
+    required bool pdf,
   }) async {
     final client = HttpClient()..connectionTimeout = timeout;
     try {
@@ -31,6 +68,7 @@ class ApiClient {
         bearer,
         queryParameters,
         maxResponseBytes,
+        pdf,
       ).timeout(timeout);
     } on TimeoutException {
       throw AuthFailure.timeout;
@@ -52,6 +90,7 @@ class ApiClient {
     String? bearer,
     Map<String, String>? queryParameters,
     int maxResponseBytes,
+    bool pdf,
   ) async {
     final uri = AppConfig.apiUri(
       baseUrl,
@@ -59,7 +98,10 @@ class ApiClient {
     ).replace(queryParameters: queryParameters);
     final request = await client.openUrl(method, uri);
     request.followRedirects = false;
-    request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+    request.headers.set(
+      HttpHeaders.acceptHeader,
+      pdf ? 'application/pdf' : 'application/json',
+    );
     if (bearer != null) {
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $bearer');
     }
@@ -73,13 +115,27 @@ class ApiClient {
     }
     if (expectedStatus == HttpStatus.noContent) return null;
 
-    final bytes = <int>[];
+    final bytes = BytesBuilder(copy: false);
     await for (final chunk in response) {
       if (bytes.length + chunk.length > maxResponseBytes) {
         throw AuthFailure.unexpected;
       }
-      bytes.addAll(chunk);
+      bytes.add(chunk);
     }
-    return jsonDecode(utf8.decode(bytes));
+    final data = bytes.takeBytes();
+    if (pdf) {
+      if (response.headers.contentType?.mimeType != 'application/pdf' ||
+          response.contentLength != data.length ||
+          data.length < 10 ||
+          latin1.decode(data.sublist(0, 5)) != '%PDF-' ||
+          !latin1
+              .decode(data.sublist(data.length - 10))
+              .trimRight()
+              .endsWith('%%EOF')) {
+        throw AuthFailure.unexpected;
+      }
+      return data;
+    }
+    return jsonDecode(utf8.decode(data));
   }
 }

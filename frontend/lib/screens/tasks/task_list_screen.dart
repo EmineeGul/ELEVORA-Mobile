@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../widgets/task_search.dart';
+import 'approval_history_screen.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/errors/auth_failure.dart';
@@ -9,7 +11,13 @@ import '../../widgets/task_list_card.dart';
 import 'task_filter_sheet.dart';
 
 class TaskListScreen extends StatefulWidget {
-  const TaskListScreen({super.key, required this.tasks, required this.onTask});
+  const TaskListScreen({
+    super.key,
+    required this.tasks,
+    required this.onTask,
+    this.onHistory,
+  });
+  final VoidCallback? onHistory;
   final TaskListProvider tasks;
   final ValueChanged<int> onTask;
 
@@ -125,33 +133,21 @@ class _TaskListScreenState extends State<TaskListScreen> {
                       style: TextStyle(color: AppColors.muted),
                     ),
                     const SizedBox(height: 14),
+                    if (widget.onHistory != null)
+                      HistoryLink(widget.onHistory!),
                     Row(
                       children: [
                         Expanded(
-                          child: TextField(
+                          child: TaskSearch(
                             controller: _search,
-                            maxLength: 240,
-                            textInputAction: TextInputAction.search,
+                            hint: 'Görev, müşteri veya asansör ara...',
                             onChanged: (value) {
                               _top();
                               _tasks.searchFor(value);
                             },
-                            onSubmitted: (_) => _tasks.refresh(),
-                            decoration: InputDecoration(
-                              counterText: '',
-                              hintText: 'Görev, müşteri veya asansör ara...',
-                              prefixIcon: const Icon(Icons.search),
-                              suffixIcon: _tasks.search.isEmpty
-                                  ? null
-                                  : IconButton(
-                                      tooltip: 'Aramayı temizle',
-                                      onPressed: () => _apply(
-                                        _tasks.filters,
-                                        clearSearch: true,
-                                      ),
-                                      icon: const Icon(Icons.close),
-                                    ),
-                            ),
+                            onSubmit: () => _tasks.refresh(),
+                            onClear: () =>
+                                _apply(_tasks.filters, clearSearch: true),
                           ),
                         ),
                         const SizedBox(width: 8),

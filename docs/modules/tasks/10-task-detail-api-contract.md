@@ -1,5 +1,7 @@
 # PDD-010 — Görev detayı API sözleşmesi
 
+PDD-020 için timeline=true seçildiğinde GET /api/tasks/{id}/history gerçek olayları eskiden yeniye döndürür. Parametresiz çağrı mevcut sayfa biçimini korur. [Kişisel değerlendirme, rapor ve PDF sözleşmesi](../task-approval-history/05-api-contract.md)
+
 [PDD-017 ek sözleşmesi](../task-completion-workflow/06-api-contract.md) workTime alanını, ara verme, devam, gönderim, onay ve revizyon isteklerini tanımlar.
 
 | Uç | Yanıt |

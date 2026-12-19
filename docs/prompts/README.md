@@ -37,6 +37,9 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-018-A | Teknik kararlar ve uygulama onayı | A | PDD-018 | Yerel V9 uygulaması ayrı onaya tabi | [Onay](018-A-decisions.md) |
 | PDD-019 | Müşteri İmzası ve Teslim Onayı | 019 | PDD-010–018, PDD-012-B ve PDD-017-R01 | Paylaşılan ekran görseli tasarım referansı olarak kullanıldı. Teknik kararlar onaylandı. | [Prompt](019-customer-signature-and-delivery-approval.md) |
 | PDD-019-A | Teknik karar onayı | A | PDD-019 | Yerel V9 ve V10 ayrı onaya tabi | [Onay](019-A-decisions.md) |
+| PDD-019-R01 | Yarım Kalan Geliştirmelerin Tamamlanması ve Nihai Doğrulama | R01 | PDD-019, PDD-019-A | İzole doğrulama | [Revizyon](019-R01-completion-and-final-validation.md) |
+| PDD-020 | Görev Onay Durumu ve İşlem Geçmişi | 020 | PDD-008–014, PDD-016–019 ve ilgili revizyonlar | Paylaşılan ekran görseli tasarım referansı olarak kullanıldı. | [Prompt](020-task-approval-status-and-operation-history.md) |
+| PDD-020-A | Teknik karar onayı | A | PDD-020 | 19 karar, V10 ve PDFBox | [Onay](020-A-decisions.md) |
 
 PDD-009 çıktıları [Görevlerim dokümanlarında](../modules/tasks/01-task-list-requirements.md) yer alır.
 

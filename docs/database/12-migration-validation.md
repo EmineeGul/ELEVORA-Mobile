@@ -1,4 +1,18 @@
-# V1 migration doğrulaması
+# Flyway migration doğrulaması
+
+## PDD-020 doğrulaması
+
+PDD-020 incelemesinde yerel elevora_mobile_db salt okunur sorgulandı. V9 ve V10 başarılıydı. Flyway sağlama toplamları sırasıyla 61003816 ve 340572244 olup kaynak dosyalarla eşleşti. Aşağıdaki V8 kaydı önceki PDD-019 kontrolünün tarihsel sonucudur.
+
+PDD-020 kapsamında yerel migration uygulanmadı, V1–V10 dosyaları değiştirilmedi ve V11 oluşturulmadı. İzole PostgreSQL 17 üzerinde boş şemaya V1–V10 ve ayrı V8 şemasına V9–V10 uygulandı. [Test sonuçları](../modules/task-approval-history/08-test-results.md)
+
+## V10 teslim kayıtları
+
+19 Aralık 2026 tarihinde izole PostgreSQL 17 üzerinde boş şemaya V1–V10 uygulandı. Flyway geçmişinde on başarılı kayıt görüldü. Ayrı veritabanında V8 oluşturuldu, tamamlanmış sentetik görev eklendi ve V9 ile V10 uygulandı. validate başarılıydı. Tekrar çalıştırmada sıfır migration uygulandı. Görev durumu, süre ve musteri_imzalari tablo kimliği korundu.
+
+Katalog sorgusunda 6 CHECK, 6 FK, 1 PK, 1 UNIQUE doğrulanmış durumdaydı. Yedi indeks içinde ux_imza_aktif, ux_imza_dosya, ux_imza_tekrar ve ix_imza_rapor birer kez yer aldı. [Test koşulları](../modules/customer-signature-delivery/08-test-results.md)
+
+Yerel elevora_mobile_db salt okunur kontrolde V8 idi. V9 ve V10 ayrı onay bekliyor.
 
 ## V9 ek doğrulaması
 

@@ -86,14 +86,14 @@ class _DeliveryState extends State<DeliveryScreen> {
 
   Future<bool> _save(bool draft) async {
     if (p.busy) return false;
-    if (draft && (p.ink || p.data!.ready)) {
+    if (draft && (p.ink || p.accepted || p.data!.ready)) {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
           scrollable: true,
           title: const Text('Taslak kaydedilsin mi?'),
           content: const Text(
-            'Çizim kaydedilmez. Mevcut teslim geçmişte kalır. Göndermek için yeniden imza veya gerekçe gerekir.',
+            'Çizim ve müşteri beyanı kaydedilmez. Mevcut teslim geçmişte kalır. Göndermek için yeniden imza veya gerekçe gerekir.',
           ),
           actions: [
             TextButton(
@@ -345,7 +345,7 @@ class _DeliveryState extends State<DeliveryScreen> {
             ],
           ),
           const Text(
-            'Taslak çizimi saklamaz. İmza yenilenirse müşteri beyanı tekrar onaylanmalıdır.',
+            'Taslak çizimi ve müşteri beyanını saklamaz. İmza yenilenirse müşteri beyanı tekrar onaylanmalıdır.',
           ),
         ]),
       ],
@@ -479,6 +479,31 @@ class _DeliveryState extends State<DeliveryScreen> {
     );
   }
 
+  Widget _actions() {
+    final buttons = [
+      OutlinedButton(
+        onPressed: p.editable && p.dirty ? () => _save(true) : null,
+        child: const Text('Taslak Kaydet', textAlign: TextAlign.center),
+      ),
+      FilledButton(
+        onPressed: p.canSubmit ? _submit : null,
+        child: const Text(
+          'Yönetici Onayına Gönder',
+          textAlign: TextAlign.center,
+        ),
+      ),
+    ];
+    if (MediaQuery.viewInsetsOf(context).bottom > 0) {
+      return Row(
+        children: [for (final button in buttons) Expanded(child: button)],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: buttons,
+    );
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: p,
@@ -502,44 +527,36 @@ class _DeliveryState extends State<DeliveryScreen> {
             if (p.busy) const LinearProgressIndicator(),
             Expanded(
               child: AbsorbPointer(
-                absorbing: p.busy || p.stale,
+                absorbing: p.busy,
                 child: p.data == null
                     ? Center(
                         child: p.busy
                             ? const CircularProgressIndicator()
                             : TextButton(
-                                onPressed: p.load,
-                                child: const Text('Tekrar Dene'),
+                                onPressed: p.stale ? _leave : p.load,
+                                child: Text(
+                                  p.stale ? 'Rapora Dön' : 'Tekrar Dene',
+                                ),
                               ),
+                      )
+                    : p.stale
+                    ? Center(
+                        child: TextButton(
+                          onPressed: _leave,
+                          child: const Text('Rapora Dön'),
+                        ),
                       )
                     : _content(p.data!),
               ),
             ),
             if (p.error != null)
               Text(p.error!, style: const TextStyle(color: AppColors.error)),
-            if (r.editable && p.data != null)
+            if (r.editable && p.data != null && !p.stale)
               Material(
                 color: Colors.white,
                 child: Padding(
                   padding: const EdgeInsets.all(8),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      OutlinedButton(
-                        onPressed: p.editable && p.dirty
-                            ? () => _save(true)
-                            : null,
-                        child: const Text('Taslak Kaydet'),
-                      ),
-                      FilledButton(
-                        onPressed: p.canSubmit ? _submit : null,
-                        child: const Text(
-                          'Yönetici Onayına Gönder',
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ],
-                  ),
+                  child: _actions(),
                 ),
               ),
           ],

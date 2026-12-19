@@ -33,6 +33,16 @@ class ReportSteps extends StatelessWidget {
       'İmza': signed || r.content['deliveryStatus'] == 'SIGNED',
       'Onay': r.detail.item.approval == 'YEREL_ONAY',
     };
+    return ReportProgress(stages, delivery: delivery);
+  }
+}
+
+class ReportProgress extends StatelessWidget {
+  const ReportProgress(this.stages, {super.key, this.delivery = false});
+  final Map<String, bool> stages;
+  final bool delivery;
+  @override
+  Widget build(BuildContext context) {
     return Card(
       color: Colors.white,
       child: Padding(
