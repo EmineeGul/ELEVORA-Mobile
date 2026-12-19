@@ -6,7 +6,12 @@ import com.elevora.mobile.repository.DashboardRepository;
 import com.elevora.mobile.security.TenantContext;
 import com.elevora.mobile.service.DashboardService;
 import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.temporal.TemporalAdjusters;
+import java.util.List;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -26,6 +31,45 @@ public class DashboardServiceImpl implements DashboardService {
         this.mapper = mapper;
         this.tenant = tenant;
         this.clock = clock;
+    }
+
+    @Override
+    @PreAuthorize("hasRole('FIELD_PERSONNEL')")
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public List<DashboardSummary.CalendarItem> calendarItems() {
+        var identity = tenant.identity();
+        var zone = ZoneId.of(repository.zone(identity.organizationId()));
+        var now = clock.instant();
+        var until = now.atZone(zone).plusDays(7).toInstant();
+        var today = now.atZone(zone).toLocalDate();
+        var monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        return repository.calendarItems(identity.organizationId(), identity.userId(), now, until,
+                        today.atStartOfDay(zone).toInstant(), today.plusDays(1).atStartOfDay(zone).toInstant(),
+                        monday.atStartOfDay(zone).toInstant(), monday.plusWeeks(1).atStartOfDay(zone).toInstant()).stream()
+                .map(row -> new DashboardSummary.CalendarItem(row.getId(), row.getNumber(), row.getType(),
+                        row.getStatus(), row.getPriority(), row.getCustomerId(), row.getElevatorId(),
+                        row.getScheduled() == null ? null : LocalDateTime.ofInstant(row.getScheduled(), zone),
+                        row.getUpcoming(), row.getUrgent(),
+                        row.getOverdue() ? Duration.between(row.getDeadline(), now).getSeconds() : null,
+                        row.getToday(), row.getThisWeek()))
+                .toList();
+    }
+
+    @Override
+    @PreAuthorize("hasRole('FIELD_PERSONNEL')")
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public DashboardSummary.CalendarStats calendarStats() {
+        var identity = tenant.identity();
+        var zone = ZoneId.of(repository.zone(identity.organizationId()));
+        var now = clock.instant().atZone(zone);
+        var today = now.toLocalDate();
+        var monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+        var counts = repository.calendarCounts(identity.organizationId(), identity.userId(),
+                today.atStartOfDay(zone).toInstant(), today.plusDays(1).atStartOfDay(zone).toInstant(),
+                monday.atStartOfDay(zone).toInstant(), monday.plusWeeks(1).atStartOfDay(zone).toInstant(),
+                now.toInstant(), now.plusDays(7).toInstant());
+        return new DashboardSummary.CalendarStats(counts.getToday(), counts.getThisWeek(),
+                counts.getUpcomingMaintenance(), counts.getOverdue());
     }
 
     @Override

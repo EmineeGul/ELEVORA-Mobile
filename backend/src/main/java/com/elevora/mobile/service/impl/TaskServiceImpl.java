@@ -1,6 +1,9 @@
 package com.elevora.mobile.service.impl;
 
 import com.elevora.mobile.dto.request.TaskQuery;
+import com.elevora.mobile.dto.response.CalendarTask;
+import com.elevora.mobile.dto.response.CustomerSummary;
+import com.elevora.mobile.dto.response.CustomerDetail;
 import com.elevora.mobile.dto.response.TaskPage;
 import com.elevora.mobile.dto.response.TaskDetail;
 import com.elevora.mobile.mapper.TaskMapper;
@@ -12,10 +15,13 @@ import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -28,6 +34,7 @@ import org.springframework.web.server.ResponseStatusException;
 @Profile("!bootstrap")
 public class TaskServiceImpl implements TaskService {
     private static final int HISTORY_SIZE = 20;
+    private static final int MAX_CALENDAR_DAYS = 62;
     private static final Set<String> NO_OVERDUE_BADGE =
             Set.of("tamamlandi", "kapatildi", "iptal_edildi", "onay_bekliyor");
     private final TaskRepository tasks;
@@ -50,6 +57,26 @@ public class TaskServiceImpl implements TaskService {
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public TaskPage list(TaskQuery query) {
         return list(query, false);
+    }
+
+    @Override
+    @PreAuthorize("hasRole('FIELD_PERSONNEL')")
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public List<CalendarTask> calendar(LocalDate startDate, LocalDate endDate) {
+        if (startDate == null || endDate == null || startDate.getYear() < 1 || endDate.getYear() > 9999
+                || endDate.isBefore(startDate) || ChronoUnit.DAYS.between(startDate, endDate) >= MAX_CALENDAR_DAYS) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        }
+        var identity = tenant.identity();
+        var zone = ZoneId.of(dashboard.zone(identity.organizationId()));
+        var from = startDate.atStartOfDay(zone).toInstant();
+        var until = endDate.plusDays(1).atStartOfDay(zone).toInstant();
+        return tasks.calendar(identity.organizationId(), identity.userId(), from, until).stream()
+                .map(row -> new CalendarTask(row.id(), row.number(), row.type(), row.status(), row.priority(),
+                        LocalDateTime.ofInstant(row.scheduled(), zone), null,
+                        row.deadline() == null ? null : LocalDateTime.ofInstant(row.deadline(), zone),
+                        row.customerId(), row.elevatorId(), null))
+                .toList();
     }
 
     @Override
@@ -86,6 +113,55 @@ public class TaskServiceImpl implements TaskService {
     static boolean overdue(TaskRepository.Row row, Instant now) {
         return row.deadline() != null && row.deadline().isBefore(now)
                 && row.completedAt() == null && !NO_OVERDUE_BADGE.contains(row.status());
+    }
+
+    @Override
+    @PreAuthorize("hasRole('FIELD_PERSONNEL')")
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public CustomerDetail customerDetail(long customerId) {
+        var identity = tenant.identity();
+        var now = clock.instant();
+        var rows = tasks.customerDetail(identity.organizationId(), identity.userId(), customerId, now);
+        if (rows.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        var zone = ZoneId.of(dashboard.zone(identity.organizationId()));
+        // The customer group includes tasks without an elevator and sorts first.
+        var total = rows.get(0);
+        var customer = new CustomerSummary(customerId, null, null, null, null, total.elevatorCount(),
+                total.activeTasks(), total.openFaults(), null, null, null, null,
+                localTime(total.nextMaintenance(), zone), localTime(total.lastCompleted(), zone), null);
+        var byElevator = tasks.elevatorTasks(identity.organizationId(), identity.userId(), customerId, now).stream()
+                .collect(Collectors.groupingBy(TaskRepository.ElevatorTaskRow::elevatorId,
+                        Collectors.mapping(task -> new CustomerDetail.ActiveTask(task.id(), task.number(),
+                                task.type(), task.status(), task.priority(), localTime(task.scheduled(), zone),
+                                task.upcomingMaintenance()), Collectors.toList())));
+        var archives = tasks.customerArchives(identity.organizationId(), identity.userId(), customerId, zone);
+        var empty = new CustomerDetail.Archive(List.of(), List.of(), List.of(), List.of());
+        var elevators = rows.stream().skip(1)
+                .map(row -> new CustomerDetail.Elevator(row.elevatorId(), null, row.activeTasks(), row.openFaults(),
+                        localTime(row.lastMaintenance(), zone), localTime(row.nextMaintenance(), zone), row.taskIds(),
+                        byElevator.getOrDefault(row.elevatorId(), List.of()), archives.getOrDefault(row.elevatorId(), empty)))
+                .toList();
+        return new CustomerDetail(customer, null, elevators, localTime(total.lastMaintenance(), zone), total.taskIds());
+    }
+
+    private static LocalDateTime localTime(Instant value, ZoneId zone) {
+        return value == null ? null : LocalDateTime.ofInstant(value, zone);
+    }
+
+    @Override
+    @PreAuthorize("hasRole('FIELD_PERSONNEL')")
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public List<CustomerSummary> customerSummaries() {
+        var identity = tenant.identity();
+        var zone = ZoneId.of(dashboard.zone(identity.organizationId()));
+        return tasks.customerSummaries(identity.organizationId(), identity.userId(), clock.instant()).stream()
+                .map(row -> new CustomerSummary(row.customerId(), null, null, null,
+                        null, row.elevatorCount(), row.activeTaskCount(), row.openFaultCount(),
+                        null, null, null, null,
+                        row.nextMaintenanceAt() == null ? null : LocalDateTime.ofInstant(row.nextMaintenanceAt(), zone),
+                        row.lastCompletedAt() == null ? null : LocalDateTime.ofInstant(row.lastCompletedAt(), zone),
+                        row.totalElevatorCount()))
+                .toList();
     }
 
     @Override

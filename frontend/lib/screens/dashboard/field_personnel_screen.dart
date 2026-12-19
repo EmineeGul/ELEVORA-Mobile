@@ -4,15 +4,20 @@ import '../tasks/approval_history_screen.dart';
 import '../../core/constants/mobile_role.dart';
 import '../../core/errors/auth_failure.dart';
 import '../../models/task_list.dart';
+import '../../providers/customer_detail_provider.dart';
 import '../../models/task_detail.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/dashboard_provider.dart';
+import '../../providers/customer_provider.dart';
 import '../../providers/task_list_provider.dart';
 import '../../providers/task_detail_provider.dart';
 import '../../repositories/dashboard_repository.dart';
 import '../../repositories/task_repository.dart';
 import '../../repositories/task_detail_repository.dart';
 import '../../widgets/app_shell.dart';
+import 'calendar_screen.dart';
+import 'customers_screen.dart';
+import 'customer_detail_screen.dart';
 import 'dashboard_screen.dart';
 import '../tasks/task_list_screen.dart';
 import '../tasks/task_detail_screen.dart';
@@ -41,10 +46,12 @@ class FieldPersonnelScreen extends StatefulWidget {
 class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
   late final DashboardProvider _dashboard;
   late final TaskListProvider _tasks;
+  late final CustomerProvider _customers;
   AppTab _tab = AppTab.home;
   bool _tasksOpened = false;
   bool _endingSession = false;
   TaskDetailProvider? _detail;
+  CustomerDetailProvider? _customerDetail;
 
   @override
   void initState() {
@@ -53,6 +60,11 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
       ..addListener(_dashboardUpdated);
     _tasks = TaskListProvider(widget.taskRepository)
       ..addListener(_tasksUpdated);
+    _customers = CustomerProvider(widget.taskRepository)
+      ..addListener(() {
+        if (_customers.failure == AuthFailure.invalidCredentials ||
+            _customers.alertsFailure == AuthFailure.invalidCredentials) _endSession();
+      });
     if (widget.auth.profile?.role == MobileRole.fieldPersonnel) {
       _dashboard.load();
     }
@@ -86,16 +98,19 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
   void dispose() {
     _detail?.dispose();
     _tasks.dispose();
+    _customers.dispose();
+    _customerDetail?.dispose();
     _dashboard.dispose();
     super.dispose();
   }
 
-  void _select(AppTab tab, {TaskFilter? filter}) {
+  void _select(AppTab tab, {TaskFilter? filter, int? customerId}) {
     if (_detail?.starting == true) return;
-    _closeDetail();
+    _closeDetail(closeCustomer: true);
     setState(() => _tab = tab);
+    if (tab == AppTab.customers) _customers.load();
     if (tab != AppTab.tasks) return;
-    if (filter == null && _tasksOpened) return;
+    if (filter == null && customerId == null && _tasksOpened) return;
     _tasksOpened = true;
     final values = switch (filter) {
       TaskFilter.today => {'range': 'today', 'dashboardToday': 'true'},
@@ -117,6 +132,7 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
       TaskFilter.urgent => {'urgent': 'true'},
       _ => <String, String>{},
     };
+    if (customerId != null) values['customerId'] = '$customerId';
     _tasks.apply(TaskFilters(values), clearSearch: true);
   }
 
@@ -161,7 +177,7 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
   }
 
   void _showDetail(int id) {
-    _closeDetail();
+    if (_detail != null) _closeDetail();
     final detail = TaskDetailProvider(
       id,
       widget.taskDetailRepository,
@@ -180,15 +196,22 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
     }
   }
 
-  void _closeDetail() {
+  void _closeDetail({bool closeCustomer = false}) {
     final detail = _detail;
-    if (detail == null || detail.starting) return;
-    setState(() => _detail = null);
-    detail.dispose();
+    if (detail?.starting == true || (detail == null && _customerDetail == null)) return;
+    final customer = closeCustomer || detail == null ? _customerDetail : null;
+    setState(() {
+      _detail = null;
+      if (customer != null) _customerDetail = null;
+    });
+    detail?.dispose();
+    customer?.dispose();
   }
 
   void _taskChanged() {
     _dashboard.reload();
+    _customerDetail?.load();
+    _customers.reloadAfterMutation();
     if (_tasksOpened) _tasks.reloadAfterMutation();
   }
 
@@ -331,10 +354,17 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
                 _dashboard.summary?.unread ??
                 0,
             onNotifications: () => _openPending('Bildirimler'),
-            onBack: _detail == null ? null : _closeDetail,
+            title: _detail != null || _customerDetail == null ? 'Görev Detayı' : 'Müşteri Detayı',
+            onBack: _detail == null && _customerDetail == null ? null : _closeDetail,
           ),
           detail: _detail == null
-              ? null
+              ? _customerDetail == null
+                  ? null
+                  : CustomerDetailScreen(
+                      key: ValueKey(_customerDetail!.customerId),
+                      provider: _customerDetail!,
+                      onTask: _showDetail,
+                    )
               : TaskDetailScreen(
                   key: ValueKey(_detail!.id),
                   provider: _detail!,
@@ -363,8 +393,27 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
                   ? _history
                   : null,
             ),
-            const _PendingModule('Takvim'),
-            const _PendingModule('Müşteriler'),
+            CalendarScreen(
+              repository: widget.taskRepository,
+              onTask: _showDetail,
+              active: _tab == AppTab.calendar,
+            ),
+            CustomersScreen(
+              provider: _customers,
+              onDetails: (customer) {
+                FocusScope.of(context).unfocus();
+                _customerDetail?.dispose();
+                final detail = CustomerDetailProvider(widget.taskRepository, customer.customerId,
+                    resources: widget.taskDetailRepository);
+                detail.addListener(() {
+                  if (detail.failure == AuthFailure.invalidCredentials) _endSession();
+                });
+                setState(() => _customerDetail = detail);
+                detail.load();
+              },
+              onTask: _showDetail,
+              onTasks: (id) => _select(AppTab.tasks, customerId: id),
+            ),
             _PendingModule(
               'Ayarlar',
               action: FilledButton(

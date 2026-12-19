@@ -1,6 +1,11 @@
 import '../core/network/api_client.dart';
 import 'attachment_api.dart';
 import '../models/task_list.dart';
+import '../models/calendar_task.dart';
+import '../models/calendar_stats.dart';
+import '../models/calendar_item.dart';
+import '../models/customer_summary.dart';
+import '../models/customer_detail.dart';
 import '../models/fault_service_operation.dart';
 import '../models/maintenance_operation.dart';
 import '../models/task_detail.dart';
@@ -189,6 +194,50 @@ class TaskApi {
   String _taskPath(bool adminFieldOperations) =>
       adminFieldOperations ? '/api/tasks/field-operations' : '/api/tasks';
 
+  Future<List<CalendarItem>> calendarItems(String bearer) async {
+    final response = await _client.send(
+      'GET',
+      '/api/dashboard/calendar-items',
+      expectedStatus: 200,
+      bearer: bearer,
+      maxResponseBytes: 2 * 1024 * 1024,
+    ) as List;
+    return response
+        .map((item) => CalendarItem.fromJson(item as Map<String, dynamic>))
+        .toList(growable: false);
+  }
+
+  Future<CalendarStats> calendarStats(String bearer) async {
+    final response = await _client.send(
+      'GET',
+      '/api/dashboard/calendar-stats',
+      expectedStatus: 200,
+      bearer: bearer,
+    );
+    return CalendarStats.fromJson(response as Map<String, dynamic>);
+  }
+
+  Future<List<CalendarTask>> calendar(
+    String bearer,
+    DateTime start,
+    DateTime end,
+  ) async {
+    final response = await _client.send(
+      'GET',
+      '/api/tasks/calendar',
+      queryParameters: {
+        'startDate': taskDateParameter(start),
+        'endDate': taskDateParameter(end),
+      },
+      expectedStatus: 200,
+      bearer: bearer,
+      maxResponseBytes: 2 * 1024 * 1024,
+    ) as List;
+    return response
+        .map((item) => CalendarTask.fromJson(item as Map<String, dynamic>))
+        .toList(growable: false);
+  }
+
   Future<TaskPage> list(String bearer, Map<String, String> query) async =>
       TaskPage.fromJson(
         await _client.send(
@@ -212,6 +261,31 @@ class TaskApi {
           maxResponseBytes: 128 * 1024,
         ),
       );
+
+  Future<CustomerDetail?> customerDetail(String bearer, int customerId) async {
+    final response = await _client.send(
+      'GET',
+      '/api/customers/$customerId',
+      expectedStatus: 200,
+      bearer: bearer,
+      maxResponseBytes: 2 * 1024 * 1024,
+    );
+    if (response == null || (response is Map && response.isEmpty)) return null;
+    return CustomerDetail.fromJson(response as Map<String, dynamic>);
+  }
+
+  Future<List<CustomerSummary>> customerSummaries(String bearer) async {
+    final response = await _client.send(
+      'GET',
+      '/api/customers',
+      expectedStatus: 200,
+      bearer: bearer,
+      maxResponseBytes: 2 * 1024 * 1024,
+    ) as List;
+    return response
+        .map((item) => CustomerSummary.fromJson(item as Map<String, dynamic>))
+        .toList(growable: false);
+  }
 
   Future<List<int>> customers(String bearer, String search) async =>
       List<int>.from(

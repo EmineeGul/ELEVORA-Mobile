@@ -40,6 +40,33 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-019-R01 | Yarım Kalan Geliştirmelerin Tamamlanması ve Nihai Doğrulama | R01 | PDD-019, PDD-019-A | İzole doğrulama | [Revizyon](019-R01-completion-and-final-validation.md) |
 | PDD-020 | Görev Onay Durumu ve İşlem Geçmişi | 020 | PDD-008–014, PDD-016–019 ve ilgili revizyonlar | Paylaşılan ekran görseli tasarım referansı olarak kullanıldı. | [Prompt](020-task-approval-status-and-operation-history.md) |
 | PDD-020-A | Teknik karar onayı | A | PDD-020 | 19 karar, V10 ve PDFBox | [Onay](020-A-decisions.md) |
+| PDD-021.1 | Temel Takvim Arayüzü | 021.1 | Takvim ve Bakım Planları | Manuel kontrol bekliyor | [Prompt](021-01-calendar-base-ui.md) |
+| PDD-021.2 | Günlük ve Haftalık Takvim Görünümleri | 021.2 | Takvim ve Bakım Planları | Manuel kontrol bekliyor | [Prompt](021-02-calendar-daily-weekly-views.md) |
+| PDD-021.3 | Backend Takvim Veri Servisi | 021.3 | Takvim ve Bakım Planları | Doğrulama bekliyor | [Prompt](021-03-calendar-backend-service.md) |
+| PDD-021.4 | Takvim API Entegrasyonu | 021.4 | Takvim ve Bakım Planları | Manuel kontrol bekliyor | [Prompt](021-04-calendar-api-integration.md) |
+| PDD-021.5 | Takvim Görev İstatistikleri | 021.5 | Takvim ve Bakım Planları | Manuel kontrol bekliyor | [Prompt](021-05-calendar-task-statistics.md) |
+| PDD-021.6 | Günlük Görev Zaman Çizelgesi | 021.6 | Takvim ve Bakım Planları | Manuel kontrol bekliyor | [Prompt](021-06-daily-task-timeline.md) |
+| PDD-021.7 | Yaklaşan Bakım Planları | 021.7 | Takvim ve Bakım Planları | Manuel kontrol bekliyor | [Prompt](021-07-08-upcoming-maintenance-and-urgent-tasks.md) |
+| PDD-021.8 | Geciken ve Acil Görevler | 021.8 | Takvim ve Bakım Planları | Manuel kontrol bekliyor | [Prompt](021-07-08-upcoming-maintenance-and-urgent-tasks.md) |
+| PDD-021.9 | Takvim Filtreleme | 021.9 | Takvim ve Bakım Planları | Manuel kontrol bekliyor | [Prompt](021-09-10-calendar-filters-and-schedule-alerts.md) |
+| PDD-021.10 | Plan Değişiklikleri ve Saat Çakışmaları | 021.10 | Takvim ve Bakım Planları | Plan geçmişi veri kısıtı mevcut | [Prompt](021-09-10-calendar-filters-and-schedule-alerts.md) |
+| PDD-022.1 | Temel Müşteriler Ekranı | 022.1 | Müşteriler | Manuel kontrol bekliyor | [Prompt](022-01-customers-base-ui.md) |
+| PDD-022.2 | Backend Müşteri Veri Altyapısı | 022.2 | Müşteriler | Doğrulama bekliyor | [Prompt](022-02-customer-backend-service.md) |
+| PDD-022.3 | Müşteriler API Entegrasyonu | 022.3 | Müşteriler | Manuel kontrol bekliyor | [Prompt](022-03-customer-api-integration.md) |
+| PDD-022.4 | Müşteri İstatistikleri | 022.4 | Müşteriler | Manuel kontrol bekliyor | [Prompt](022-04-05-customer-statistics-and-cards.md) |
+| PDD-022.5 | Müşteri Kartları | 022.5 | Müşteriler | Manuel kontrol bekliyor | [Prompt](022-04-05-customer-statistics-and-cards.md) |
+| PDD-022.6 | Arama, Filtreleme ve Sıralama | 022.6 | Müşteriler | Manuel kontrol bekliyor | [Prompt](022-06-07-08-customer-filters-alerts-and-contact.md) |
+| PDD-022.7 | Acil Müdahale Uyarıları | 022.7 | Müşteriler | Manuel kontrol bekliyor | [Prompt](022-06-07-08-customer-filters-alerts-and-contact.md) |
+| PDD-022.8 | Telefon Arama ve Yol Tarifi | 022.8 | Müşteriler | Manuel kontrol bekliyor | [Prompt](022-06-07-08-customer-filters-alerts-and-contact.md) |
+| PDD-023.1 | Temel Müşteri ve Asansör Detayları Ekranı | 023.1 | Müşteriler | Manuel kontrol bekliyor | [Prompt](023-01-customer-elevator-detail-base-ui.md) |
+| PDD-023.2 | Backend Detay Veri Servisi | 023.2 | Müşteri ve Asansör Detayları | Doğrulama bekliyor | [Prompt](023-02-03-customer-detail-api-integration.md) |
+| PDD-023.3 | Flutter ve Backend Entegrasyonu | 023.3 | Müşteri ve Asansör Detayları | Manuel kontrol bekliyor | [Prompt](023-02-03-customer-detail-api-integration.md) |
+| PDD-023.4 | Müşteri Kimliği, İstatistikler ve İletişim | 023.4 | Müşteri ve Asansör Detayları | Manuel kontrol bekliyor | [Prompt](023-04-05-customer-information-and-elevator-selection.md) |
+| PDD-023.5 | Bina ve Asansör Seçimi | 023.5 | Müşteri ve Asansör Detayları | Manuel kontrol bekliyor | [Prompt](023-04-05-customer-information-and-elevator-selection.md) |
+| PDD-023.6 | Teknik Özellikler, Kontrol ve Bakım Bilgileri | 023.6 | Müşteri ve Asansör Detayları | Manuel kontrol bekliyor | [Prompt](023-06-07-elevator-technical-information-and-tasks.md) |
+| PDD-023.7 | Aktif Görevler ve Yaklaşan Bakımlar | 023.7 | Müşteri ve Asansör Detayları | Manuel kontrol bekliyor | [Prompt](023-06-07-elevator-technical-information-and-tasks.md) |
+| PDD-023.8 | Teknik İşlem ve Parça Geçmişi | 023.8 | Müşteri ve Asansör Detayları | Manuel kontrol bekliyor | [Prompt](023-08-09-technical-history-reports-and-documents.md) |
+| PDD-023.9 | Servis Raporları, Belgeler ve Fotoğraflar | 023.9 | Müşteri ve Asansör Detayları | Manuel kontrol bekliyor | [Prompt](023-08-09-technical-history-reports-and-documents.md) |
 
 PDD-009 çıktıları [Görevlerim dokümanlarında](../modules/tasks/01-task-list-requirements.md) yer alır.
 

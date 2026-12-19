@@ -1,9 +1,15 @@
 package com.elevora.mobile.repository;
 
 import com.elevora.mobile.dto.request.TaskQuery;
+import com.elevora.mobile.dto.response.CustomerDetail;
 import com.elevora.mobile.dto.response.TaskPage.Counts;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.RowMapper;
@@ -15,6 +21,7 @@ import org.springframework.stereotype.Repository;
 @Profile("!bootstrap")
 public class TaskRepository {
     private static final String ASSIGNED = DashboardRepository.ASSIGNED;
+    private static final String SCHEDULE_RANGE = " and planlanan_baslangic >= :from and planlanan_baslangic < :until ";
     private static final String SEARCH_TEXT = """
         concat_ws(' ', gorev_no, baslik, aciklama, crm_musteri_id, crm_asansor_id)
         """;
@@ -65,11 +72,27 @@ public class TaskRepository {
                       Long customerId, Long elevatorId, String description, Instant scheduled, Instant deadline,
                       Instant completedAt, long itemCount, long answered, String approval) {}
     public record Result(List<Row> records, long total, Counts counts) {}
+    public record CalendarRow(long id, String number, String type, String status, String priority,
+                              Instant scheduled, Instant deadline, Long customerId, Long elevatorId) {}
 
     private final NamedParameterJdbcTemplate sql;
 
     public TaskRepository(NamedParameterJdbcTemplate sql) {
         this.sql = sql;
+    }
+
+    public List<CalendarRow> calendar(long organization, long person, Instant from, Instant until) {
+        var params = tenant(organization, person)
+                .addValue("from", from.atOffset(java.time.ZoneOffset.UTC))
+                .addValue("until", until.atOffset(java.time.ZoneOffset.UTC));
+        return sql.query("""
+                select id, gorev_no, gorev_turu, task_status, oncelik, planlanan_baslangic, son_tarih,
+                       crm_musteri_id, crm_asansor_id
+                """ + ASSIGNED + SCHEDULE_RANGE + DashboardRepository.BY_SCHEDULE, params,
+                (rs, index) -> new CalendarRow(rs.getLong("id"), rs.getString("gorev_no"),
+                        rs.getString("gorev_turu"), rs.getString("task_status"), rs.getString("oncelik"),
+                        instant(rs, "planlanan_baslangic"), instant(rs, "son_tarih"),
+                        rs.getObject("crm_musteri_id", Long.class), rs.getObject("crm_asansor_id", Long.class)));
     }
 
     public Result list(Criteria criteria) {
@@ -86,7 +109,7 @@ public class TaskRepository {
         filter(where, params, "oncelik", "priority", query.priority());
         filter(where, params, "crm_musteri_id", "customer", query.customerId());
         if (criteria.from() != null) {
-            where.append(" and planlanan_baslangic >= :from and planlanan_baslangic < :until ");
+            where.append(SCHEDULE_RANGE);
             params.addValue("from", criteria.from().atOffset(java.time.ZoneOffset.UTC));
             params.addValue("until", criteria.until().atOffset(java.time.ZoneOffset.UTC));
         }
@@ -119,6 +142,178 @@ public class TaskRepository {
         var page = "select *, left(aciklama, 500) as summary " + where + order + " limit :limit offset :offset";
         return new Result(sql.query(DETAILS.formatted(page, DashboardRepository.PROGRESS_STATUSES, order),
                 params, ROW), total, counts);
+    }
+
+    public record CustomerRow(long customerId, Long elevatorCount, long activeTaskCount, long openFaultCount,
+                              Instant nextMaintenanceAt, Instant lastCompletedAt, Long totalElevatorCount) {}
+
+    public List<CustomerRow> customerSummaries(long organization, long person, Instant now) {
+        var params = tenant(organization, person).addValue("now", now.atOffset(java.time.ZoneOffset.UTC));
+        var query = """
+            with assigned as (
+                select crm_musteri_id, crm_asansor_id, gorev_turu, planlanan_baslangic, bitis_tarihi,
+                       crm_durumu, (true %s) as active, (%s) as unfinished
+                %s and crm_musteri_id is not null
+            )
+            select crm_musteri_id,
+                   (select nullif(count(distinct crm_asansor_id), 0) from assigned) as total_elevators,
+                   nullif(count(distinct crm_asansor_id), 0) as elevator_count,
+                   count(*) filter (where active) as active_tasks,
+                   count(*) filter (where active and gorev_turu = 'ariza') as open_faults,
+                   min(planlanan_baslangic) filter (where active and unfinished
+                       and gorev_turu = 'bakim' and planlanan_baslangic > :now) as next_maintenance,
+                   max(bitis_tarihi) filter (where crm_durumu in (%s)) as last_completed
+            from assigned
+            group by crm_musteri_id
+            order by crm_musteri_id
+            """.formatted(DashboardRepository.OPEN, DashboardRepository.UNFINISHED,
+                          ASSIGNED, DashboardRepository.COMPLETED_STATUSES);
+        return sql.query(query, params, (rs, index) -> new CustomerRow(
+                rs.getLong("crm_musteri_id"), rs.getObject("elevator_count", Long.class),
+                rs.getLong("active_tasks"), rs.getLong("open_faults"),
+                instant(rs, "next_maintenance"), instant(rs, "last_completed"),
+                rs.getObject("total_elevators", Long.class)));
+    }
+
+    public record ElevatorTaskRow(long elevatorId, long id, String number, String type, String status,
+                                  String priority, Instant scheduled, boolean upcomingMaintenance) {}
+
+    public List<ElevatorTaskRow> elevatorTasks(long organization, long person, long customerId, Instant now) {
+        var params = tenant(organization, person).addValue("customer", customerId)
+                .addValue("now", now.atOffset(java.time.ZoneOffset.UTC));
+        var query = DashboardRepository.TASK
+                + ", (gorev_turu = 'bakim' and planlanan_baslangic > :now and "
+                + DashboardRepository.UNFINISHED + ") is true as upcoming "
+                + ASSIGNED + DashboardRepository.OPEN
+                + " and crm_musteri_id = :customer and crm_asansor_id is not null "
+                + DashboardRepository.BY_SCHEDULE;
+        return sql.query(query, params, (rs, index) -> new ElevatorTaskRow(
+                rs.getLong("elevatorId"), rs.getLong("id"), rs.getString("number"), rs.getString("type"),
+                rs.getString("status"), rs.getString("priority"), instant(rs, "scheduled"), rs.getBoolean("upcoming")));
+    }
+
+    private static final String CUSTOMER_TASKS = """
+            with scoped as (
+                select id, organizasyon_id, crm_asansor_id, gorev_no, gorev_turu, crm_durumu, bitis_tarihi
+            """ + ASSIGNED + """
+                and crm_musteri_id = :customer and crm_asansor_id is not null
+                and gorev_turu in ('bakim','ariza','kontrol')
+            )
+            """;
+
+    private static LocalDateTime archiveTime(java.sql.ResultSet rs, String column, ZoneId zone)
+            throws java.sql.SQLException {
+        var time = instant(rs, column);
+        return time == null ? null : LocalDateTime.ofInstant(time, zone);
+    }
+
+    public Map<Long, CustomerDetail.Archive> customerArchives(long organization, long person,
+                                                              long customerId, ZoneId zone) {
+        var params = tenant(organization, person).addValue("customer", customerId);
+        var archives = new HashMap<Long, CustomerDetail.Archive>();
+        java.util.function.LongFunction<CustomerDetail.Archive> archive = id -> archives.computeIfAbsent(id,
+                key -> new CustomerDetail.Archive(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>()));
+        sql.query(CUSTOMER_TASKS + """
+                select g.*, a.assessment from scoped g
+                left join lateral (
+                    select gonderim_icerigi->>'assessment' as assessment from onay_islemleri
+                    where organizasyon_id=g.organizasyon_id and gorev_id=g.id and gonderen_kullanici_id=:person
+                      and onay_durumu in ('CRM_ONAY','YEREL_ONAY')
+                    order by form_surumu desc limit 1
+                ) a on true
+                where g.crm_durumu in (%s)
+                order by g.bitis_tarihi desc nulls last, g.id desc
+                """.formatted(DashboardRepository.COMPLETED_STATUSES), params, rs -> {
+            archive.apply(rs.getLong("crm_asansor_id")).operations().add(new CustomerDetail.Operation(
+                    rs.getLong("id"), rs.getString("gorev_no"), rs.getString("gorev_turu"),
+                    archiveTime(rs, "bitis_tarihi", zone), rs.getString("assessment")));
+        });
+        sql.query(CUSTOMER_TASKS + """
+                select g.crm_asansor_id,g.id,g.gorev_no,u.malzeme_adi,u.miktar,u.birim,
+                       (select min(h.tarih) from malzeme_gecmisi h
+                        where h.organizasyon_id=u.organizasyon_id and h.gorev_id=u.gorev_id
+                          and h.kullanici_id=:person and h.kayit_id=u.id and h.istek->>'kind'='PART') as recorded,
+                       p.ayrinti->>'oldSerial' as old_serial,
+                       array(select jsonb_array_elements_text(case when jsonb_typeof(p.ayrinti->'serials')='array'
+                           then p.ayrinti->'serials' else '[]'::jsonb end)) as serials
+                from scoped g join kullanilan_malzemeler u on u.organizasyon_id=g.organizasyon_id
+                    and u.gorev_id=g.id and u.kullanici_id=:person and u.silinme is null
+                join parca_degisimleri p on p.organizasyon_id=u.organizasyon_id and p.gorev_id=u.gorev_id
+                    and p.kullanim_id=u.id and p.silinme is null
+                where g.crm_durumu in (%s)
+                order by recorded desc nulls last,u.id desc
+                """.formatted(DashboardRepository.COMPLETED_STATUSES), params, rs -> {
+            archive.apply(rs.getLong("crm_asansor_id")).parts().add(new CustomerDetail.Part(
+                    rs.getLong("id"), rs.getString("gorev_no"), rs.getString("malzeme_adi"),
+                    rs.getString("miktar"), rs.getString("birim"), archiveTime(rs, "recorded", zone),
+                    rs.getString("old_serial"), List.of((String[]) rs.getArray("serials").getArray())));
+        });
+        sql.query(CUSTOMER_TASKS + """
+                select g.crm_asansor_id,g.id,a.id as submission,a.onay_durumu,
+                       a.gonderim_icerigi#>>'{serviceReport,number}' as report_no,
+                       cast(a.gonderim_icerigi#>>'{serviceReport,savedAt}' as timestamptz) as saved
+                from scoped g join onay_islemleri a on a.organizasyon_id=g.organizasyon_id
+                    and a.gorev_id=g.id and a.gonderen_kullanici_id=:person
+                where a.gonderim_icerigi#>>'{task,id}' = cast(g.id as text)
+                  and a.gonderim_icerigi#>>'{serviceReport,number}' is not null
+                  and a.gonderim_icerigi#>>'{serviceReport,version}' ~ '^[1-9][0-9]*$'
+                order by saved desc nulls last,a.id desc
+                """, params, rs -> {
+            archive.apply(rs.getLong("crm_asansor_id")).reports().add(new CustomerDetail.Report(
+                    rs.getLong("id"), rs.getLong("submission"), rs.getString("report_no"),
+                    archiveTime(rs, "saved", zone), rs.getString("onay_durumu")));
+        });
+        sql.query(CUSTOMER_TASKS + """
+                select g.crm_asansor_id,g.id,f.dosya_id,f.dosya_adi,f.mime_type,f.yuklenme_tarihi
+                from scoped g join gorev_dosyalari f on f.organizasyon_id=g.organizasyon_id
+                    and f.gorev_id=g.id and f.kullanici_id=:person and f.silinme is null
+                where f.dosya_id is not null and f.depolama_referansi=cast(f.dosya_id as text)
+                  and (f.mime_type='application/pdf' or f.mime_type like 'image/%')
+                  and ((g.gorev_turu='bakim' and exists (select 1 from bakim_formlari b
+                       where b.organizasyon_id=g.organizasyon_id and b.gorev_id=g.id))
+                    or (g.gorev_turu in ('ariza','kontrol') and exists (select 1 from ariza_mudahale_formlari m
+                       where m.organizasyon_id=g.organizasyon_id and m.gorev_id=g.id)))
+                order by f.yuklenme_tarihi desc,f.dosya_id
+                """, params, rs -> {
+            archive.apply(rs.getLong("crm_asansor_id")).files().add(new CustomerDetail.File(
+                    rs.getLong("id"), rs.getString("dosya_id"), rs.getString("dosya_adi"),
+                    rs.getString("mime_type"), archiveTime(rs, "yuklenme_tarihi", zone)));
+        });
+        return archives;
+    }
+
+    public record CustomerDetailRow(Long elevatorId, Long elevatorCount, long activeTasks, long openFaults,
+                                    Instant lastCompleted, Instant lastMaintenance, Instant nextMaintenance,
+                                    List<Long> taskIds) {}
+
+    public List<CustomerDetailRow> customerDetail(long organization, long person, long customerId, Instant now) {
+        var params = tenant(organization, person).addValue("customer", customerId)
+                .addValue("now", now.atOffset(java.time.ZoneOffset.UTC));
+        var query = """
+            with assigned as (
+                select id, crm_musteri_id, crm_asansor_id, gorev_turu, planlanan_baslangic, bitis_tarihi,
+                       (true %s) as active, (%s) as unfinished, crm_durumu in (%s) as completed
+                %s and crm_musteri_id = :customer
+            )
+            select crm_asansor_id, nullif(count(distinct crm_asansor_id), 0) as elevator_count,
+                   count(*) filter (where active) as active_tasks,
+                   count(*) filter (where active and gorev_turu = 'ariza') as open_faults,
+                   max(bitis_tarihi) filter (where completed) as last_completed,
+                   max(bitis_tarihi) filter (where completed and gorev_turu = 'bakim') as last_maintenance,
+                   min(planlanan_baslangic) filter (where active and unfinished
+                       and gorev_turu = 'bakim' and planlanan_baslangic > :now) as next_maintenance,
+                   array_agg(cast(id as bigint) order by id) as task_ids
+            from assigned
+            group by grouping sets ((crm_musteri_id), (crm_musteri_id, crm_asansor_id))
+            having grouping(crm_asansor_id) = 1 or crm_asansor_id is not null
+            order by crm_asansor_id nulls first
+            """.formatted(DashboardRepository.OPEN, DashboardRepository.UNFINISHED,
+                          DashboardRepository.COMPLETED_STATUSES, ASSIGNED);
+        return sql.query(query, params, (rs, index) -> new CustomerDetailRow(
+                rs.getObject("crm_asansor_id", Long.class), rs.getObject("elevator_count", Long.class),
+                rs.getLong("active_tasks"), rs.getLong("open_faults"), instant(rs, "last_completed"),
+                instant(rs, "last_maintenance"), instant(rs, "next_maintenance"),
+                List.of((Long[]) rs.getArray("task_ids").getArray())));
     }
 
     public List<Long> customers(long organization, long person, String search) {

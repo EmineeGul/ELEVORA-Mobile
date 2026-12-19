@@ -1,11 +1,14 @@
 package com.elevora.mobile.controller;
 
 import com.elevora.mobile.dto.request.TaskQuery;
+import com.elevora.mobile.dto.response.CalendarTask;
 import com.elevora.mobile.dto.response.TaskPage;
 import com.elevora.mobile.dto.response.TaskDetail;
 import com.elevora.mobile.service.TaskService;
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.context.annotation.Profile;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,6 +29,13 @@ public class TaskController {
     @GetMapping
     public ResponseEntity<TaskPage> list(@ModelAttribute TaskQuery query) {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(tasks.list(query));
+    }
+
+    @GetMapping("/calendar")
+    public ResponseEntity<List<CalendarTask>> calendar(
+            @RequestParam("startDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam("endDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(tasks.calendar(startDate, endDate));
     }
 
     @GetMapping("/field-operations")

@@ -11,6 +11,23 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         SecureStore(applicationContext).register(flutterEngine.dartExecutor.binaryMessenger)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "elevora/customer-contact")
+            .setMethodCallHandler { call, result ->
+                val value = (call.arguments as? String)?.trim().orEmpty()
+                if (value.isEmpty()) {
+                    result.success(false)
+                    return@setMethodCallHandler
+                }
+                val intent = when (call.method) {
+                    "dial" -> Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", value, null))
+                    "map" -> Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(value)))
+                    else -> {
+                        result.notImplemented()
+                        return@setMethodCallHandler
+                    }
+                }
+                result.success(runCatching { startActivity(intent) }.isSuccess)
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "elevora/attachment-settings")
             .setMethodCallHandler { call, result ->
                 if (call.method != "open") {

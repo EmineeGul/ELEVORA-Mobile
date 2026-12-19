@@ -16,7 +16,8 @@ public interface DashboardRepository extends Repository<DashboardTask, Long> {
         """;
     String TODAY = " and planlanan_baslangic >= :start and planlanan_baslangic < :end and crm_durumu <> 'iptal_edildi' ";
     String OPEN = " and crm_durumu not in ('tamamlandi', 'kapatildi', 'iptal_edildi') ";
-    String URGENT = " and oncelik in ('yuksek', 'kritik') ";
+    String HIGH_PRIORITY = "oncelik in ('yuksek', 'kritik')";
+    String URGENT = " and " + HIGH_PRIORITY + " ";
     String PENDING_STATUSES = "'acik','atandi','duzeltme_bekliyor'";
     String DASHBOARD_PENDING_STATUSES = PENDING_STATUSES + ",'onay_bekliyor'";
     String PROGRESS_STATUSES = "'devam_ediyor','sorun_devam_ediyor'";
@@ -42,6 +43,47 @@ public interface DashboardRepository extends Repository<DashboardTask, Long> {
                )) as completed
         """ + ASSIGNED + TODAY, nativeQuery = true)
     Counts daily(long organization, long person, Instant start, Instant end);
+
+    String UNFINISHED = " bitis_tarihi is null and task_status not in ('tamamlandi', 'kapatildi', 'onay_bekliyor') ";
+    String UPCOMING = "gorev_turu = 'bakim' and planlanan_baslangic > :now "
+            + "and planlanan_baslangic <= :upcomingEnd and " + UNFINISHED;
+    String OVERDUE = "son_tarih < :now and " + UNFINISHED;
+
+    @Query(value = """
+        select count(*) filter (where planlanan_baslangic >= :start and planlanan_baslangic < :end) as today,
+               count(*) filter (where planlanan_baslangic >= :weekStart and planlanan_baslangic < :weekEnd) as "thisWeek",
+        """ + "count(*) filter (where " + UPCOMING + ") as \"upcomingMaintenance\", "
+        + "count(*) filter (where " + OVERDUE + ") as overdue "
+        + ASSIGNED + " and crm_durumu <> 'iptal_edildi' ", nativeQuery = true)
+    CalendarCounts calendarCounts(long organization, long person, Instant start, Instant end,
+                                  Instant weekStart, Instant weekEnd, Instant now, Instant upcomingEnd);
+
+    @Query(value = "select * from (" + TASK + ", son_tarih as deadline, "
+            + "(planlanan_baslangic >= :start and planlanan_baslangic < :end) is true as today, "
+            + "(planlanan_baslangic >= :weekStart and planlanan_baslangic < :weekEnd) is true as \"thisWeek\", "
+            + "(" + UPCOMING + ") is true as upcoming, (" + OVERDUE + ") is true as overdue, "
+            + "(" + HIGH_PRIORITY + OPEN + ") is true as urgent "
+            + ASSIGNED + " and crm_durumu <> 'iptal_edildi') tasks "
+            + "where \"thisWeek\" or upcoming or overdue or urgent order by scheduled nulls last, id",
+            nativeQuery = true)
+    List<CalendarItem> calendarItems(long organization, long person, Instant now, Instant upcomingEnd,
+                                     Instant start, Instant end, Instant weekStart, Instant weekEnd);
+
+    interface CalendarItem extends TaskRow {
+        boolean getToday();
+        boolean getThisWeek();
+        Instant getDeadline();
+        boolean getUpcoming();
+        boolean getOverdue();
+        boolean getUrgent();
+    }
+
+    interface CalendarCounts {
+        long getToday();
+        long getThisWeek();
+        long getUpcomingMaintenance();
+        long getOverdue();
+    }
 
     @Query(value = TASK + ", null as description " + ASSIGNED + TODAY + BY_SCHEDULE + "limit 3", nativeQuery = true)
     List<TaskRow> today(long organization, long person, Instant start, Instant end);
