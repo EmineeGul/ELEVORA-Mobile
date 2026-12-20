@@ -78,6 +78,18 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-024.9 | Bağlantı ve Veri Durumu | 024.9 | Profil ve Ayarlar | Manuel kontrol bekliyor | [Prompt](024-08-09-device-permissions-and-connectivity.md) |
 | PDD-024.10 | Depolama ve Güvenli Önbellek Temizleme | 024.10 | Profil ve Ayarlar | Manuel kontrol bekliyor | [Prompt](024-10-11-storage-support-privacy-and-version.md) |
 | PDD-024.11 | Yardım, Destek, Gizlilik ve Sürüm Bilgileri | 024.11 | Profil ve Ayarlar | Manuel kontrol bekliyor | [Prompt](024-10-11-storage-support-privacy-and-version.md) |
+| PDD-025.1 | Temel Bildirim Ekranı ve Navigasyon | 025.1 | Bildirim Merkezi | Doğrulama bekliyor | [Prompt](025-01-02-03-04-notification-center-foundation.md) |
+| PDD-025.2 | Backend Bildirim Listeleme Servisi | 025.2 | Bildirim Merkezi | Doğrulama bekliyor | [Prompt](025-01-02-03-04-notification-center-foundation.md) |
+| PDD-025.3 | Flutter Model, Provider ve API Entegrasyonu | 025.3 | Bildirim Merkezi | Doğrulama bekliyor | [Prompt](025-01-02-03-04-notification-center-foundation.md) |
+| PDD-025.4 | Bildirim İstatistikleri ve Tarih Grupları | 025.4 | Bildirim Merkezi | Doğrulama bekliyor | [Prompt](025-01-02-03-04-notification-center-foundation.md) |
+| PDD-025.5 | Arama ve Gelişmiş Filtreleme | 025.5 | Bildirim Merkezi | Doğrulama bekliyor | [Prompt](025-05-06-notification-filtering-and-read-status.md) |
+| PDD-025.6 | Okundu ve Okunmadı İşlemleri | 025.6 | Bildirim Merkezi | Doğrulama bekliyor | [Prompt](025-05-06-notification-filtering-and-read-status.md) |
+| PDD-025.7 | Tümünü Okundu İşaretleme ve Sayaçlar | 025.7 | Bildirim Merkezi | Doğrulama bekliyor | [Prompt](025-07-08-bulk-read-and-critical-notifications.md) |
+| PDD-025.8 | Acil ve İşlem Gerektiren Bildirimler | 025.8 | Bildirim Merkezi | Doğrulama bekliyor | [Prompt](025-07-08-bulk-read-and-critical-notifications.md) |
+| PDD-025.9 | Bildirim Detayları ve Yönlendirme | 025.9 | Bildirim Merkezi | Doğrulama bekliyor | [Prompt](025-09-10-11-notification-details-preferences-and-archive.md) |
+| PDD-025.10 | Bildirim Tercihleri ve Olay Altyapısı | 025.10 | Bildirim Merkezi | Doğrulama bekliyor | [Prompt](025-09-10-11-notification-details-preferences-and-archive.md) |
+| PDD-025.11 | Arşivleme ve Son Arayüz Düzenlemeleri | 025.11 | Bildirim Merkezi | Doğrulama bekliyor | [Prompt](025-09-10-11-notification-details-preferences-and-archive.md) |
+| PDD-025-R01 | Backend Hatalarının Giderilmesi | R01 | Backend | Kod düzeltmesi | [Prompt](025-R01-backend-error-correction.md) |
 
 PDD-009 çıktıları [Görevlerim dokümanlarında](../modules/tasks/01-task-list-requirements.md) yer alır.
 

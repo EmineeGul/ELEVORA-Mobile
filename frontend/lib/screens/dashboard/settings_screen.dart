@@ -13,6 +13,7 @@ class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     super.key,
     required this.profile,
+    this.notificationsOnly = false,
     required this.preferences,
     required this.retryPreferences,
     required this.onCheckConnection,
@@ -25,6 +26,7 @@ class SettingsScreen extends StatelessWidget {
   });
 
   final AuthProfile profile;
+  final bool notificationsOnly;
   final AuthProvider preferences;
   final VoidCallback retryPreferences;
   final Future<void> Function() onCheckConnection;
@@ -47,6 +49,38 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final enabled = !preferences.loadingPreferences && !preferences.savingPreference;
+    final approvals = preferences.approvals;
+    final notificationSection = _section(Icons.notifications_none, 'Bildirim Tercihleri', [
+          const Text('Bu tercihler uygulama içindeki bildirimleri yönetir. '
+              'Cihazın bildirim iznini değiştirmez.', style: _note),
+          for (final label in const [
+            'Yeni Görev Atamaları', 'Acil Arıza Bildirimleri',
+            'Bakım Hatırlatmaları', 'Görev Planı Değişiklikleri',
+          ])
+            _pending(label, 'Bu kategori için bildirim gönderimi henüz desteklenmiyor.'),
+          if (approvals == null)
+            _unavailable('Yönetici Onayları')
+          else
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Yönetici Onayları'),
+              subtitle: const Text('Görevleriniz onaylandığında bildirim alın.'),
+              value: approvals,
+              onChanged: enabled ? (value) => _save(context, approvals: value) : null,
+            ),
+          const SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text('Düzeltme Talepleri'),
+            subtitle: Text('Zorunlu bildirimler kapatılamaz.'),
+            value: true,
+            onChanged: null,
+          ),
+          _pending('Bildirim Sesi', 'Uygulama içi ses ayarı desteklenmiyor.'),
+          _pending('Titreşim', 'Uygulama içi titreşim ayarı desteklenmiyor.'),
+        ], open: true);
+    if (notificationsOnly) return notificationSection;
+
     final name = '${profile.firstName} ${profile.lastName}';
     final initials = [profile.firstName, profile.lastName]
         .map((part) => part.trim())
@@ -71,8 +105,6 @@ class SettingsScreen extends StatelessWidget {
       false => 'Pasif',
       null => '—',
     };
-    final enabled = !preferences.loadingPreferences && !preferences.savingPreference;
-    final approvals = preferences.approvals;
     final quality = preferences.quality;
     final checking = loading || preferences.readingDevice;
     final updated = preferences.profileUpdatedAt;
@@ -237,34 +269,7 @@ class SettingsScreen extends StatelessWidget {
           }),
           _pending('Biyometrik Giriş', 'Biyometrik giriş henüz desteklenmiyor.'),
         ], open: true),
-        _section(Icons.notifications_none, 'Bildirim Tercihleri', [
-          const Text('Bu tercihler uygulama içindeki bildirimleri yönetir. '
-              'Cihazın bildirim iznini değiştirmez.', style: _note),
-          for (final label in const [
-            'Yeni Görev Atamaları', 'Acil Arıza Bildirimleri',
-            'Bakım Hatırlatmaları', 'Görev Planı Değişiklikleri',
-          ])
-            _pending(label, 'Bu kategori için bildirim gönderimi henüz desteklenmiyor.'),
-          if (approvals == null)
-            _unavailable('Yönetici Onayları')
-          else
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Yönetici Onayları'),
-              subtitle: const Text('Görevleriniz onaylandığında bildirim alın.'),
-              value: approvals,
-              onChanged: enabled ? (value) => _save(context, approvals: value) : null,
-            ),
-          const SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text('Düzeltme Talepleri'),
-            subtitle: Text('Zorunlu bildirimler kapatılamaz.'),
-            value: true,
-            onChanged: null,
-          ),
-          _pending('Bildirim Sesi', 'Uygulama içi ses ayarı desteklenmiyor.'),
-          _pending('Titreşim', 'Uygulama içi titreşim ayarı desteklenmiyor.'),
-        ], open: true),
+        notificationSection,
         _section(Icons.tune, 'Uygulama Tercihleri', [
           const ListTile(
             contentPadding: EdgeInsets.zero,

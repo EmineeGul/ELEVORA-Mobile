@@ -10,6 +10,8 @@ import 'core/theme/app_theme.dart';
 import 'providers/auth_provider.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/dashboard_repository.dart';
+import 'repositories/notification_repository.dart';
+import 'services/notification_api.dart';
 import 'repositories/task_repository.dart';
 import 'repositories/fault_service_repository.dart';
 import 'repositories/task_detail_repository.dart';
@@ -120,6 +122,9 @@ class _ElevoraAppState extends State<ElevoraApp> {
                   MobileRole.fieldPersonnel => FieldPersonnelScreen(
                     auth: _auth,
                     repository: _dashboard,
+                    notifications: NotificationRepository(
+                      const NotificationApi(_client), _authorizedRepository,
+                    ),
                     taskRepository: _tasks,
                     taskDetailRepository: _taskDetails,
                   ),

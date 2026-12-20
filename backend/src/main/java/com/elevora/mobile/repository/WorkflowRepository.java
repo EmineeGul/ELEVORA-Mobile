@@ -1,7 +1,12 @@
 package com.elevora.mobile.repository;
 
 import com.elevora.mobile.repository.MaintenanceRepository.Scope;
+import com.elevora.mobile.dto.request.NotificationQuery;
+import com.elevora.mobile.dto.response.NotificationPage;
+import java.util.Optional;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
@@ -15,6 +20,156 @@ public class WorkflowRepository {
 
     public WorkflowRepository(NamedParameterJdbcTemplate sql) {
         this.sql = sql;
+    }
+
+    public void markAllRead(long org, long person) {
+        sql.update("""
+            update bildirimler set okundu_mu=true, okunma_tarihi=current_timestamp
+            where organizasyon_id=:organization and kullanici_id=:person and not okundu_mu
+            """, new Scope(org, person, 0).parameters());
+    }
+
+    public record ReadState(boolean read, OffsetDateTime readAt) {}
+
+    public Optional<ReadState> setNotificationRead(long org, long person, long id, boolean read) {
+        var params = new Scope(org, person, 0).parameters().addValue("id", id).addValue("read", read);
+        return sql.query("""
+            update bildirimler
+            set okundu_mu=:read,
+                okunma_tarihi=case when :read then coalesce(okunma_tarihi,current_timestamp) else null end
+            where organizasyon_id=:organization and kullanici_id=:person and id=:id
+            returning okundu_mu, okunma_tarihi
+            """, params, (row, index) -> new ReadState(row.getBoolean(1),
+                row.getObject(2, OffsetDateTime.class))).stream().findFirst();
+    }
+
+    public record Notifications(List<NotificationPage.Item> items, NotificationPage.Counts counts,
+            long filteredTotal) {}
+
+    public Notifications notifications(long org, long person, boolean admin, NotificationQuery filter, ZoneId zone) {
+        var params = new Scope(org, person, 0).parameters().addValue("admin", admin)
+                .addValue("offset", (long) filter.page() * filter.size()).addValue("size", filter.size());
+        String match = "true";
+        if (filter.search() != null && !filter.search().isBlank()) {
+            var fields = "concat_ws(' ', b.baslik,b.mesaj,g.gorev_no,g.baslik,g.aciklama,g.crm_musteri_id)";
+            match = "strpos(" + TaskRepository.normalize(fields) + ", " + TaskRepository.normalize(":search") + ") > 0";
+            params.addValue("search", filter.search().strip());
+        }
+        var where = new StringBuilder(" where matches_search ");
+        if (filter.category() != null) {
+            where.append(switch (filter.category()) {
+                case "tasks" -> " and bildirim_turu in ('GOREV_ATAMA','GOREV_DEGISIKLIK')";
+                case "urgent" -> " and urgent";
+                case "maintenance" -> " and bildirim_turu='BAKIM_HATIRLATMA'";
+                case "approvals" -> " and bildirim_turu in ('ONAY_BEKLIYOR','ONAY_SONUCU','DUZELTME')";
+                case "faults" -> " and bildirim_turu='ARIZA'";
+                default -> " and false";
+            });
+        }
+        if (filter.read() != null) {
+            where.append(" and okundu_mu=:read");
+            params.addValue("read", filter.read());
+        }
+        if (filter.priority() != null) {
+            where.append(" and oncelik=:priority");
+            params.addValue("priority", filter.priority());
+        }
+        if (filter.actionRequired() != null) {
+            where.append(" and needs_action=:action");
+            params.addValue("action", filter.actionRequired());
+        }
+        if (filter.dateFrom() != null) {
+            where.append(" and olusturulma_tarihi>=:start");
+            params.addValue("start", filter.dateFrom().atStartOfDay(zone).toOffsetDateTime());
+        }
+        if (filter.dateTo() != null) {
+            where.append(" and olusturulma_tarihi<:end");
+            params.addValue("end", filter.dateTo().plusDays(1).atStartOfDay(zone).toOffsetDateTime());
+        }
+        var query = """
+            with inbox as (
+                select b.*, g.id as visible_task, g.oncelik, g.crm_durumu, g.mobil_durumu,
+                       g.gorev_no, g.baslik as task_title, g.crm_musteri_id,
+                       case when b.bildirim_turu='DUZELTME' and g.crm_durumu='duzeltme_bekliyor' then (
+                           select a.onay_durumu from onay_islemleri a
+                           where a.organizasyon_id=g.organizasyon_id and a.gorev_id=g.id
+                             and a.gonderen_kullanici_id=:person
+                           order by a.form_surumu desc,a.id desc limit 1
+                       ) end as latest_review,
+                       row_number() over (partition by b.gorev_id,b.bildirim_turu
+                           order by b.olusturulma_tarihi desc,b.id desc) as occurrence,
+                       pending.active, %s as matches_search
+                from bildirimler b
+                left join gorevler g on g.organizasyon_id=b.organizasyon_id and g.id=b.gorev_id
+                    and g.atanan_kullanici_id=:person and (not :admin or g.gorev_turu in ('ariza','kontrol'))
+                left join lateral (
+                    select true as active from onay_islemleri a
+                    join gorevler t on t.organizasyon_id=a.organizasyon_id and t.id=a.gorev_id
+                    where :admin and b.bildirim_turu='ONAY_BEKLIYOR'
+                      and a.organizasyon_id=b.organizasyon_id and a.gorev_id=b.gorev_id
+                      and a.gonderen_kullanici_id<>:person and a.gonderen_kullanici_id=t.atanan_kullanici_id
+                      and a.onay_durumu='YEREL_BEKLIYOR' and t.crm_durumu='onay_bekliyor'
+                      and t.mobil_durumu='DONDURULDU'
+                    limit 1
+                ) pending on true
+                where b.organizasyon_id=:organization and b.kullanici_id=:person
+            ), classified as (
+                select id, bildirim_turu, okundu_mu, olusturulma_tarihi, okunma_tarihi, matches_search,
+                       visible_task, gorev_no, task_title, crm_musteri_id,
+                       oncelik, (""" + DashboardRepository.HIGH_PRIORITY + DashboardRepository.OPEN + """
+                       ) as urgent,
+                       case
+                         when bildirim_turu='ONAY_SONUCU' then false
+                         when bildirim_turu='ONAY_BEKLIYOR' and :admin
+                           then occurrence=1 and coalesce(active,false)
+                         when visible_task is null then null
+                         when bildirim_turu='DUZELTME'
+                           then occurrence=1 and crm_durumu='duzeltme_bekliyor'
+                                and mobil_durumu='DONDURULDU' and latest_review='YEREL_IADE'
+                         when crm_durumu in ('tamamlandi','kapatildi','iptal_edildi','onay_bekliyor') then false
+                         when bildirim_turu='GOREV_ATAMA'
+                           then occurrence=1 and crm_durumu in ('acik','atandi') and mobil_durumu='TASLAK'
+                       end as needs_action
+                from inbox
+            ), filtered as (
+                select * from classified %s
+            ), totals as (
+                select count(*) as total, count(*) filter (where not okundu_mu) as unread,
+                       (select count(*) from filtered) as filtered_total,
+                       count(*) filter (where urgent) as confirmed_urgent,
+                       case when count(urgent)=count(*) then count(*) filter (where urgent) end as urgent_count,
+                       case when count(needs_action)=count(*) then count(*) filter (where needs_action) end as actions
+                from classified
+            ), records as (
+                select * from filtered order by olusturulma_tarihi desc,id desc limit :size offset :offset
+            )
+            select totals.*, records.*, b.baslik, b.mesaj from totals left join records on true
+            left join bildirimler b on b.id=records.id and b.organizasyon_id=:organization and b.kullanici_id=:person
+            order by records.olusturulma_tarihi desc,records.id desc
+            """;
+        return sql.query(query.formatted(match, where), params, rows -> {
+            rows.next();
+            long filteredTotal = rows.getLong("filtered_total");
+            var counts = new NotificationPage.Counts(rows.getLong("total"), rows.getLong("unread"),
+                    rows.getObject("urgent_count", Long.class), rows.getObject("actions", Long.class),
+                    rows.getLong("confirmed_urgent"));
+            var items = new ArrayList<NotificationPage.Item>();
+            do {
+                if (rows.getObject("id") == null) break;
+                var created = rows.getObject("olusturulma_tarihi", OffsetDateTime.class);
+                var read = rows.getObject("okunma_tarihi", OffsetDateTime.class);
+                items.add(new NotificationPage.Item(rows.getLong("id"), rows.getString("bildirim_turu"),
+                        rows.getString("baslik"), rows.getString("mesaj"), rows.getString("oncelik"),
+                        NotificationPage.timestamp(created.atZoneSameInstant(zone).toOffsetDateTime()),
+                        rows.getBoolean("okundu_mu"),
+                        read == null ? null : NotificationPage.timestamp(read.atZoneSameInstant(zone).toOffsetDateTime()),
+                        rows.getObject("visible_task", Long.class), rows.getString("gorev_no"),
+                        rows.getString("task_title"), rows.getObject("crm_musteri_id", Long.class),
+                        rows.getObject("urgent", Boolean.class),
+                        rows.getObject("needs_action", Boolean.class)));
+            } while (rows.next());
+            return new Notifications(items, counts, filteredTotal);
+        });
     }
 
     public record Pending(long id, long task, long sender, OffsetDateTime submitted, String content) {}

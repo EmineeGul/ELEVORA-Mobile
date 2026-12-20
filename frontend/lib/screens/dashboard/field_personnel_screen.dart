@@ -20,6 +20,8 @@ import 'customers_screen.dart';
 import 'customer_detail_screen.dart';
 import 'dashboard_screen.dart';
 import 'settings_screen.dart';
+import 'notifications_screen.dart';
+import '../../repositories/notification_repository.dart';
 import '../tasks/task_list_screen.dart';
 import '../tasks/task_detail_screen.dart';
 import '../tasks/maintenance_screen.dart';
@@ -34,8 +36,10 @@ class FieldPersonnelScreen extends StatefulWidget {
     required this.repository,
     required this.taskRepository,
     required this.taskDetailRepository,
+    this.notifications,
   });
   final AuthProvider auth;
+  final NotificationRepository? notifications;
   final DashboardRepository repository;
   final TaskRepository taskRepository;
   final TaskDetailRepository taskDetailRepository;
@@ -50,6 +54,25 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
   late final CustomerProvider _customers;
   AppTab _tab = AppTab.home;
   bool _tasksOpened = false;
+  int? _notificationUnread;
+  Object? _summaryAtRead, _tasksAtRead, _detailAtRead;
+
+  void _updateUnread(int count) {
+    if (!mounted || _endingSession) return;
+    setState(() {
+      _notificationUnread = count;
+      _summaryAtRead = _dashboard.summary;
+      _tasksAtRead = _tasks.page;
+      _detailAtRead = _detail?.data;
+    });
+  }
+
+  int? get _currentUnread {
+    if (_dashboard.summary != null && !identical(_dashboard.summary, _summaryAtRead)) return null;
+    if (_tab == AppTab.tasks && _tasks.page != null && !identical(_tasks.page, _tasksAtRead)) return null;
+    if (_detail?.data != null && !identical(_detail?.data, _detailAtRead)) return null;
+    return _notificationUnread;
+  }
   bool _endingSession = false;
   TaskDetailProvider? _detail;
   CustomerDetailProvider? _customerDetail;
@@ -196,7 +219,7 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
       return;
     }
     if (target == 'notifications') {
-      _openPending('Bildirimler');
+      _openNotifications();
       return;
     }
     if (target is int) {
@@ -284,7 +307,7 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
     _detail?.load();
     _taskChanged();
     if (destination is AppTab) _select(destination);
-    if (destination == 'notifications') _openPending('Bildirimler');
+    if (destination == 'notifications') _openNotifications();
   }
 
   Future<void> _openFaultService(
@@ -312,7 +335,7 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
     _detail?.load();
     _taskChanged();
     if (destination is AppTab) _select(destination);
-    if (destination == 'notifications') _openPending('Bildirimler');
+    if (destination == 'notifications') _openNotifications();
   }
 
   void _operationStarted(TaskDetail detail) {
@@ -358,6 +381,67 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
     _openPending(title, taskId: detail.item.task.id);
   }
 
+  SettingsScreen _settings({bool notificationsOnly = false}) => SettingsScreen(
+      notificationsOnly: notificationsOnly,
+      profile: widget.auth.profile!,
+      preferences: widget.auth,
+      retryPreferences: () => _loadPreferences(force: true),
+      onCheckConnection: () => _loadProfile(force: true, connectionOnly: true),
+      loading: widget.auth.profileLoading,
+      failed: widget.auth.profileFailure != null,
+      onRefresh: () => _loadProfile(force: true),
+      onSession: widget.auth.currentSession,
+      onChangePassword: (current, next) async {
+        await widget.auth.changePassword(current, next);
+        if (mounted) await _endSession(passwordChanged: true);
+      },
+      onLogout: widget.auth.busy ? null : _endSession,
+    );
+
+  Future<void> _openPreferences(BuildContext context) async {
+    _loadPreferences(force: true);
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => ListenableBuilder(
+        listenable: widget.auth,
+        builder: (_, _) {
+          if (!mounted || widget.auth.profile == null) return const SizedBox.shrink();
+          return PopScope(
+            canPop: !widget.auth.savingPreference,
+            child: SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: _settings(notificationsOnly: true),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _openNotifications() async {
+    final destination = await Navigator.of(context).push<Object>(
+      MaterialPageRoute(
+        settings: const RouteSettings(name: 'Bildirimler'),
+        builder: (_) => NotificationsScreen(
+          tab: _detail == null ? _tab : AppTab.tasks,
+          auth: widget.auth,
+          repository: widget.notifications,
+          onUnread: _updateUnread,
+          onPreferences: _openPreferences,
+          onExpired: () => _endSession(),
+        ),
+      ),
+    );
+    if (!mounted || _endingSession) return;
+    if (destination is AppTab) _select(destination);
+    if (destination is int && _detail?.starting != true) _showDetail(destination);
+  }
+
   void _openPending(String title, {int? taskId}) {
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
@@ -390,11 +474,12 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
           onSelected: _select,
           appBar: ElevoraAppBar(
             unread:
+                _currentUnread ??
                 _detail?.data?.unread ??
                 (_tab == AppTab.tasks ? _tasks.page?.unread : null) ??
                 _dashboard.summary?.unread ??
                 0,
-            onNotifications: () => _openPending('Bildirimler'),
+            onNotifications: _openNotifications,
             title: _detail != null || _customerDetail == null ? 'Görev Detayı' : 'Müşteri Detayı',
             onBack: _detail == null && _customerDetail == null ? null : _closeDetail,
           ),
@@ -455,21 +540,7 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
               onTask: _showDetail,
               onTasks: (id) => _select(AppTab.tasks, customerId: id),
             ),
-            SettingsScreen(
-              profile: profile,
-              preferences: widget.auth,
-              retryPreferences: () => _loadPreferences(force: true),
-              onCheckConnection: () => _loadProfile(force: true, connectionOnly: true),
-              loading: widget.auth.profileLoading,
-              failed: widget.auth.profileFailure != null,
-              onRefresh: () => _loadProfile(force: true),
-              onSession: widget.auth.currentSession,
-              onChangePassword: (current, next) async {
-                await widget.auth.changePassword(current, next);
-                if (mounted) await _endSession(passwordChanged: true);
-              },
-              onLogout: widget.auth.busy ? null : _endSession,
-            ),
+            _settings(),
           ],
         ),
       );

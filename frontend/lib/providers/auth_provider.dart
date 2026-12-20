@@ -20,6 +20,7 @@ class AuthProvider extends ChangeNotifier {
 
   bool get busy => _busy;
   AuthProfile? get profile => _profile;
+  int get sessionVersion => _sessionVersion;
   AuthFailure? get failure => _failure;
   bool get profileLoading => _profileLoading;
   AuthFailure? get profileFailure => _profileFailure;

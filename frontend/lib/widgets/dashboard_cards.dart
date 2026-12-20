@@ -8,16 +8,18 @@ class DashboardCard extends StatelessWidget {
     required this.child,
     this.onTap,
     this.urgent = false,
+    this.backgroundColor = AppColors.white,
     this.outlined = false,
   });
   final Widget child;
   final VoidCallback? onTap;
   final bool urgent;
+  final Color backgroundColor;
   final bool outlined;
 
   @override
   Widget build(BuildContext context) => Material(
-    color: AppColors.white,
+    color: backgroundColor,
     borderRadius: BorderRadius.circular(14),
     clipBehavior: Clip.antiAlias,
     child: InkWell(
