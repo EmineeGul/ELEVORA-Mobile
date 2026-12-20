@@ -1,6 +1,8 @@
 import 'dart:math';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
+import '../core/storage/photo_quality.dart';
+import '../core/storage/secure_store.dart';
 import 'attachment_api.dart';
 
 abstract interface class AttachmentPicker {
@@ -18,11 +20,18 @@ class DeviceAttachmentPicker implements AttachmentPicker {
   const DeviceAttachmentPicker();
   @override
   Future<List<XFile>> pick(int source) async {
-    final picker = ImagePicker();
-    if (source == 0) {
-      return [?await picker.pickImage(source: ImageSource.camera)];
+    if (source == 0 || source == 1) {
+      final picker = ImagePicker();
+      int? quality;
+      try {
+        quality = (await PhotoQuality.read(const AndroidSecureStore())).imageQuality;
+      } catch (_) {
+        // Storage failure must not block capturing task evidence.
+        quality = null;
+      }
+      if (source == 1) return picker.pickMultiImage(imageQuality: quality);
+      return [?await picker.pickImage(source: ImageSource.camera, imageQuality: quality)];
     }
-    if (source == 1) return picker.pickMultiImage();
     final documents = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf'],

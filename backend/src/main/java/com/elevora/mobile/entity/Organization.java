@@ -37,6 +37,7 @@ public class Organization {
     public Long id() { return id; }
     public Long crmId() { return crmId; }
     public String name() { return name; }
+    public String timeZone() { return timeZone; }
     public boolean active() { return active; }
 
 

@@ -46,6 +46,19 @@ public class WorkflowServiceImpl implements WorkflowService {
     private final DeliveryService deliveries;
 
     @Override
+    @Transactional(readOnly = true)
+    public boolean approvalNotifications() {
+        var identity = tenant.identity();
+        return workflow.approvalNotifications(identity.organizationId(), identity.userId());
+    }
+
+    @Override
+    public void saveApprovalNotifications(boolean enabled) {
+        var identity = tenant.identity();
+        workflow.saveApprovalNotifications(identity.organizationId(), identity.userId(), enabled);
+    }
+
+    @Override
     @PreAuthorize("hasAnyRole('FIELD_PERSONNEL','COMPANY_ADMIN')")
     public TaskDetail transition(long id, Action action, com.elevora.mobile.dto.request.Submission request) {
         var user = tenant.identity();

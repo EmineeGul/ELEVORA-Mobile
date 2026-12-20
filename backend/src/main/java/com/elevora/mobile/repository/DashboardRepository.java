@@ -44,6 +44,20 @@ public interface DashboardRepository extends Repository<DashboardTask, Long> {
         """ + ASSIGNED + TODAY, nativeQuery = true)
     Counts daily(long organization, long person, Instant start, Instant end);
 
+    @Query(value = """
+        select count(*) as total,
+               count(*) filter (where gorev_turu = 'bakim') as maintenance,
+               count(*) filter (where gorev_turu in ('ariza','kontrol')) as "faultService"
+        """ + ASSIGNED + " and crm_durumu in (" + COMPLETED_STATUSES + ")"
+        + " and bitis_tarihi >= :start and bitis_tarihi < :end", nativeQuery = true)
+    MonthlyCompletions monthlyCompletions(long organization, long person, Instant start, Instant end);
+
+    interface MonthlyCompletions {
+        long getTotal();
+        long getMaintenance();
+        long getFaultService();
+    }
+
     String UNFINISHED = " bitis_tarihi is null and task_status not in ('tamamlandi', 'kapatildi', 'onay_bekliyor') ";
     String UPCOMING = "gorev_turu = 'bakim' and planlanan_baslangic > :now "
             + "and planlanan_baslangic <= :upcomingEnd and " + UNFINISHED;

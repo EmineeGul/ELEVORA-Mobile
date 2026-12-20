@@ -26,7 +26,7 @@ internal class SecureStore(private val context: Context) {
     private fun handle(call: MethodCall, result: MethodChannel.Result) {
         try {
             val field = call.argument<String>("field")
-            require(field in setOf("session", "rememberedEmail", "installationId"))
+            require(field in setOf("session", "rememberedEmail", "installationId", "photoQuality"))
             val name = requireNotNull(field)
             val file = AtomicFile(File(context.noBackupFilesDir, "auth-$name.bin"))
             when (call.method) {

@@ -50,6 +50,10 @@ public class MobileDevice {
     public long organizationId() { return organizationId; }
     public long userId() { return userId; }
     public boolean active() { return active; }
+    public String name() { return name; }
+    public String platform() { return platform; }
+    public String osVersion() { return osVersion; }
+    public String appVersion() { return appVersion; }
 
     public MobileDevice(long organizationId, long userId, String identifier) {
         this.organizationId = organizationId;

@@ -2,6 +2,7 @@ package com.elevora.mobile.service.impl;
 
 import com.elevora.mobile.config.AuthProperties;
 import com.elevora.mobile.dto.request.LoginRequest;
+import com.elevora.mobile.dto.request.ChangePasswordRequest;
 import com.elevora.mobile.dto.response.*;
 import com.elevora.mobile.entity.*;
 import com.elevora.mobile.exception.AuthFailure;
@@ -12,7 +13,12 @@ import com.elevora.mobile.service.AuthService;
 import com.elevora.mobile.service.MobileIdentityProvider;
 import com.elevora.mobile.service.MobileIdentityProvider.Identity;
 import java.time.Clock;
+import java.nio.charset.StandardCharsets;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import java.time.DateTimeException;
 import java.time.Instant;
+import java.time.ZoneId;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,10 +33,14 @@ public class AuthServiceImpl implements AuthService {
     private final TokenService tokens;
     private final AuthProperties properties;
     private final Clock clock;
+    private final DashboardRepository dashboard;
+    private final MobileUserRepository users;
+    private final PasswordEncoder passwords;
 
     public AuthServiceImpl(MobileDeviceRepository devices, MobileSessionRepository sessions,
                            MobileIdentityProvider identities, ProfileMapper profiles, TokenService tokens,
-                           AuthProperties properties, Clock clock) {
+                           AuthProperties properties, Clock clock, DashboardRepository dashboard,
+                           MobileUserRepository users, PasswordEncoder passwords) {
         this.devices = devices;
         this.sessions = sessions;
         this.identities = identities;
@@ -38,6 +48,9 @@ public class AuthServiceImpl implements AuthService {
         this.tokens = tokens;
         this.properties = properties;
         this.clock = clock;
+        this.dashboard = dashboard;
+        this.users = users;
+        this.passwords = passwords;
     }
 
     @Override
@@ -81,6 +94,66 @@ public class AuthServiceImpl implements AuthService {
             throw AuthFailure.unauthorized();
         }
         return profiles.toResponse(access);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PersonnelProfileResponse currentProfile(AccessIdentity identity) {
+        var access = identities.currentAccess(identity.organizationId(), identity.userId());
+        if (access.role() != identity.role()) {
+            throw AuthFailure.unauthorized();
+        }
+        String timeZone = access.organization().timeZone();
+        if (timeZone == null || timeZone.isBlank()) {
+            return profiles.toPersonnelResponse(access, null);
+        }
+        ZoneId zone;
+        try {
+            zone = ZoneId.of(timeZone);
+        } catch (DateTimeException invalidZone) {
+            return profiles.toPersonnelResponse(access, null);
+        }
+        var first = clock.instant().atZone(zone).toLocalDate().withDayOfMonth(1);
+        var counts = dashboard.monthlyCompletions(identity.organizationId(), identity.userId(),
+                first.atStartOfDay(zone).toInstant(), first.plusMonths(1).atStartOfDay(zone).toInstant());
+        return profiles.toPersonnelResponse(access, counts);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public SessionInfoResponse currentSession(AccessIdentity identity) {
+        var session = sessions.findByIdAndOrganizationIdAndUserId(
+                identity.sessionId(), identity.organizationId(), identity.userId())
+                .filter(s -> s.isActive(clock.instant())).orElseThrow(AuthFailure::unauthorized);
+        var device = devices.findByOrganizationIdAndUserIdAndId(
+                identity.organizationId(), identity.userId(), session.deviceId())
+                .filter(MobileDevice::active).orElseThrow(AuthFailure::forbidden);
+        return new SessionInfoResponse(session.createdAt(), session.lastSeenAt(), session.expiresAt(),
+                device.name(), device.platform(), device.osVersion(), device.appVersion());
+    }
+
+    @Override
+    @Transactional
+    public void changePassword(AccessIdentity identity, ChangePasswordRequest request) {
+        String current = request.currentPassword();
+        String next = request.newPassword();
+        if (current.getBytes(StandardCharsets.UTF_8).length > 72
+                || next.getBytes(StandardCharsets.UTF_8).length > 72 || current.equals(next)) {
+            throw new AuthFailure(HttpStatus.BAD_REQUEST);
+        }
+        // Serialize with local login before locking the session and revoking all rotations.
+        var user = users.lockForPasswordChange(identity.organizationId(), identity.userId())
+                .orElseThrow(AuthFailure::unauthorized);
+        var session = sessions.lock(identity.sessionId(), identity.organizationId(), identity.userId())
+                .orElseThrow(AuthFailure::unauthorized);
+        if (checkCurrentAccess(session).role() != identity.role()) throw AuthFailure.unauthorized();
+        if (!passwords.matches(current, user.passwordHash())) {
+            throw new AuthFailure(HttpStatus.CONFLICT);
+        }
+        var hash = passwords.encode(next);
+        var now = clock.instant();
+        user.changePasswordHash(hash, now);
+        sessions.revokeAfterPasswordChange(identity.organizationId(), identity.userId(), now);
     }
 
     @Override

@@ -67,6 +67,17 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-023.7 | Aktif Görevler ve Yaklaşan Bakımlar | 023.7 | Müşteri ve Asansör Detayları | Manuel kontrol bekliyor | [Prompt](023-06-07-elevator-technical-information-and-tasks.md) |
 | PDD-023.8 | Teknik İşlem ve Parça Geçmişi | 023.8 | Müşteri ve Asansör Detayları | Manuel kontrol bekliyor | [Prompt](023-08-09-technical-history-reports-and-documents.md) |
 | PDD-023.9 | Servis Raporları, Belgeler ve Fotoğraflar | 023.9 | Müşteri ve Asansör Detayları | Manuel kontrol bekliyor | [Prompt](023-08-09-technical-history-reports-and-documents.md) |
+| PDD-024.1 | Temel Profil ve Ayarlar Ekranı | 024.1 | Profil ve Ayarlar | Manuel kontrol bekliyor | [Prompt](024-01-profile-settings-base-ui.md) |
+| PDD-024.2 | Backend Profil ve Personel Veri Servisi | 024.2 | Profil ve Ayarlar | Test çalıştırılmadı | [Prompt](024-02-profile-personnel-data-api.md) |
+| PDD-024.3 | Flutter Profil Entegrasyonu ve Çalışma İstatistikleri | 024.3 | Profil ve Ayarlar | Manuel kontrol bekliyor | [Prompt](024-03-flutter-profile-integration.md) |
+| PDD-024.4 | Hesap Güvenliği ve Şifre Değiştirme | 024.4 | Profil ve Ayarlar | Manuel kontrol bekliyor | [Prompt](024-04-05-account-security-and-session-management.md) |
+| PDD-024.5 | Oturum Bilgileri ve Güvenli Çıkış | 024.5 | Profil ve Ayarlar | Manuel kontrol bekliyor | [Prompt](024-04-05-account-security-and-session-management.md) |
+| PDD-024.6 | Bildirim Tercihleri | 024.6 | Profil ve Ayarlar | Manuel kontrol bekliyor | [Prompt](024-06-07-notification-and-application-preferences.md) |
+| PDD-024.7 | Uygulama Tercihleri ve Yerel Kayıt | 024.7 | Profil ve Ayarlar | Manuel kontrol bekliyor | [Prompt](024-06-07-notification-and-application-preferences.md) |
+| PDD-024.8 | Cihaz İzinleri | 024.8 | Profil ve Ayarlar | Manuel kontrol bekliyor | [Prompt](024-08-09-device-permissions-and-connectivity.md) |
+| PDD-024.9 | Bağlantı ve Veri Durumu | 024.9 | Profil ve Ayarlar | Manuel kontrol bekliyor | [Prompt](024-08-09-device-permissions-and-connectivity.md) |
+| PDD-024.10 | Depolama ve Güvenli Önbellek Temizleme | 024.10 | Profil ve Ayarlar | Manuel kontrol bekliyor | [Prompt](024-10-11-storage-support-privacy-and-version.md) |
+| PDD-024.11 | Yardım, Destek, Gizlilik ve Sürüm Bilgileri | 024.11 | Profil ve Ayarlar | Manuel kontrol bekliyor | [Prompt](024-10-11-storage-support-privacy-and-version.md) |
 
 PDD-009 çıktıları [Görevlerim dokümanlarında](../modules/tasks/01-task-list-requirements.md) yer alır.
 

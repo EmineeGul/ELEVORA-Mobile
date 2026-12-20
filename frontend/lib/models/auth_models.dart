@@ -35,6 +35,15 @@ class AuthProfile {
     required this.organizationId,
     required this.organizationName,
     required this.role,
+    this.phone,
+    this.personnelCode,
+    this.department,
+    this.position,
+    this.serviceRegion,
+    this.accountActive,
+    this.monthlyCompletedTasks,
+    this.monthlyCompletedMaintenance,
+    this.monthlyCompletedFaultService,
   });
 
   factory AuthProfile.fromJson(Object? raw) {
@@ -50,6 +59,15 @@ class AuthProfile {
       email: _text(data['email']),
       organizationId: _positiveInt(data['organizationId']),
       organizationName: _text(data['organizationName']),
+      phone: _optionalText(data['phone']),
+      personnelCode: _optionalText(data['personnelCode']),
+      department: _optionalText(data['department']),
+      position: _optionalText(data['position']),
+      serviceRegion: _optionalText(data['serviceRegion']),
+      accountActive: data['accountActive'] as bool?,
+      monthlyCompletedTasks: _count(data['monthlyCompletedTasks']),
+      monthlyCompletedMaintenance: _count(data['monthlyCompletedMaintenance']),
+      monthlyCompletedFaultService: _count(data['monthlyCompletedFaultService']),
     );
   }
 
@@ -61,6 +79,44 @@ class AuthProfile {
   final int organizationId;
   final String organizationName;
   final MobileRole role;
+  final String? phone;
+  final String? personnelCode;
+  final String? department;
+  final String? position;
+  final String? serviceRegion;
+  final bool? accountActive;
+  final int? monthlyCompletedTasks;
+  final int? monthlyCompletedMaintenance;
+  final int? monthlyCompletedFaultService;
+
+  static String? _optionalText(Object? value) =>
+      value is String && value.trim().isNotEmpty ? value.trim() : null;
+
+  static int? _count(Object? value) => value is int && value >= 0 ? value : null;
+}
+
+class SessionInfo {
+  SessionInfo._(Map<String, Object?> data)
+    : startedAt = _date(data['startedAt']),
+      lastSeenAt = _date(data['lastSeenAt']),
+      expiresAt = _date(data['expiresAt']),
+      deviceName = AuthProfile._optionalText(data['deviceName']),
+      platform = AuthProfile._optionalText(data['platform']),
+      osVersion = AuthProfile._optionalText(data['osVersion']),
+      appVersion = AuthProfile._optionalText(data['appVersion']);
+
+  factory SessionInfo.fromJson(Object? raw) => SessionInfo._(_object(raw));
+
+  static DateTime? _date(Object? value) =>
+      value is String ? DateTime.tryParse(value)?.toLocal() : null;
+
+  final DateTime? startedAt;
+  final DateTime? lastSeenAt;
+  final DateTime? expiresAt;
+  final String? deviceName;
+  final String? platform;
+  final String? osVersion;
+  final String? appVersion;
 }
 
 class SessionTokens {

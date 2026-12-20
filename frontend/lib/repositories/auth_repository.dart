@@ -4,8 +4,10 @@ import 'dart:math';
 
 import '../core/errors/auth_failure.dart';
 import '../core/storage/secure_store.dart';
+import '../core/storage/photo_quality.dart';
 import '../models/auth_models.dart';
 import '../services/auth_api.dart';
+import '../services/device_status.dart';
 
 abstract interface class AuthRepository {
   Future<AuthProfile> login(
@@ -20,7 +22,26 @@ abstract interface class AuthRepository {
   Future<void> logout();
 }
 
-class MobileAuthRepository implements AuthRepository {
+abstract interface class ProfileReader implements AuthRepository {
+  Future<AuthProfile> fetchProfile();
+}
+
+abstract interface class AccountSecurity implements AuthRepository {
+  Future<SessionInfo> currentSession();
+  Future<void> changePassword(String current, String next);
+}
+
+abstract interface class SettingsPreferences implements AuthRepository {
+  Future<Map<String, String>> deviceStatus();
+  Future<int?> cacheBytes();
+  Future<bool> openDeviceSettings();
+  Future<bool> approvalNotifications();
+  Future<void> saveApprovalNotifications(bool enabled);
+  Future<PhotoQuality> photoQuality();
+  Future<void> savePhotoQuality(PhotoQuality quality);
+}
+
+class MobileAuthRepository implements ProfileReader, AccountSecurity, SettingsPreferences {
   MobileAuthRepository(this._api, this._store, {required this.backendOrigin});
 
   final AuthApi _api;
@@ -29,6 +50,41 @@ class MobileAuthRepository implements AuthRepository {
   Future<AuthProfile>? _refresh;
   int _sessionVersion = 0;
   bool _signedIn = false;
+
+  @override
+  Future<Map<String, String>> deviceStatus() => DeviceStatus.read();
+
+  @override
+  Future<int?> cacheBytes() => DeviceStatus.cacheBytes();
+
+  @override
+  Future<bool> openDeviceSettings() => DeviceStatus.openSettings();
+
+  @override
+  Future<bool> approvalNotifications() => authorized(_api.approvalNotifications);
+
+  @override
+  Future<void> saveApprovalNotifications(bool enabled) =>
+      authorized((token) => _api.saveApprovalNotifications(token, enabled));
+
+  @override
+  Future<PhotoQuality> photoQuality() => PhotoQuality.read(_store);
+
+  @override
+  Future<void> savePhotoQuality(PhotoQuality quality) => quality.save(_store);
+
+  @override
+  Future<AuthProfile> fetchProfile() => authorized(_api.me);
+
+  @override
+  Future<SessionInfo> currentSession() => authorized(_api.currentSession);
+
+  @override
+  Future<void> changePassword(String current, String next) async {
+    await authorized((token) => _api.changePassword(token, current, next));
+    // The server has already revoked every session, including this one.
+    _signedIn = false;
+  }
 
   Future<T> authorized<T>(Future<T> Function(String) request) async {
     final version = _sessionVersion;
@@ -124,6 +180,7 @@ class MobileAuthRepository implements AuthRepository {
 
   @override
   Future<void> logout() async {
+    final shouldRevoke = _signedIn;
     _sessionVersion++;
     _signedIn = false;
     try {
@@ -132,7 +189,7 @@ class MobileAuthRepository implements AuthRepository {
       // A failed rotation already invalidates the local session.
     }
     final tokens = await _takeSession();
-    if (tokens != null) await _revoke(tokens);
+    if (shouldRevoke && tokens != null) await _revoke(tokens);
   }
 
   Future<SessionTokens?> _takeSession() async {

@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-enum SecureField { session, rememberedEmail, installationId }
+enum SecureField { session, rememberedEmail, installationId, photoQuality }
 
 abstract interface class SecureStore {
   Future<String?> read(SecureField field);

@@ -19,6 +19,7 @@ import 'calendar_screen.dart';
 import 'customers_screen.dart';
 import 'customer_detail_screen.dart';
 import 'dashboard_screen.dart';
+import 'settings_screen.dart';
 import '../tasks/task_list_screen.dart';
 import '../tasks/task_detail_screen.dart';
 import '../tasks/maintenance_screen.dart';
@@ -43,7 +44,7 @@ class FieldPersonnelScreen extends StatefulWidget {
   State<FieldPersonnelScreen> createState() => _FieldPersonnelScreenState();
 }
 
-class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
+class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with WidgetsBindingObserver {
   late final DashboardProvider _dashboard;
   late final TaskListProvider _tasks;
   late final CustomerProvider _customers;
@@ -56,6 +57,7 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _dashboard = DashboardProvider(widget.repository)
       ..addListener(_dashboardUpdated);
     _tasks = TaskListProvider(widget.taskRepository)
@@ -76,15 +78,24 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
     }
   }
 
-  Future<void> _endSession() async {
+  Future<void> _endSession({bool passwordChanged = false}) async {
     if (_endingSession) return;
     _endingSession = true;
     await widget.auth.logout();
     if (!mounted) return;
     final navigator = Navigator.of(context);
-    final route = ModalRoute.of(context);
-    navigator.popUntil((current) => identical(current, route));
-    navigator.pop();
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.clearSnackBars();
+    navigator.popUntil((route) => route.isFirst);
+    if (widget.auth.failure != null) {
+      messenger.showSnackBar(const SnackBar(
+        content: Text('Cihazdaki oturum bilgilerinin temizlendiği doğrulanamadı.'),
+      ));
+    } else if (passwordChanged) {
+      messenger.showSnackBar(const SnackBar(
+        content: Text('Şifreniz değiştirildi. Yeni şifrenizle giriş yapın.'),
+      ));
+    }
   }
 
   void _tasksUpdated() {
@@ -95,7 +106,15 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _tab == AppTab.settings) {
+      widget.auth.refreshDeviceStatus();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _detail?.dispose();
     _tasks.dispose();
     _customers.dispose();
@@ -104,10 +123,32 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
     super.dispose();
   }
 
+  Future<void> _loadPreferences({bool force = false}) async {
+    try {
+      await widget.auth.loadPreferences(force: force);
+    } on AuthFailure {
+      if (mounted) await _endSession();
+    }
+  }
+
+  Future<void> _loadProfile({bool force = false, bool connectionOnly = false}) async {
+    await Future.wait([
+      widget.auth.refreshDeviceStatus(),
+      widget.auth.loadProfile(force: force),
+      if (!connectionOnly) _loadPreferences(force: force),
+    ]);
+    if (!mounted) return;
+    final failure = widget.auth.profileFailure;
+    if (failure == AuthFailure.invalidCredentials || failure == AuthFailure.forbidden) {
+      await _endSession();
+    }
+  }
+
   void _select(AppTab tab, {TaskFilter? filter, int? customerId}) {
     if (_detail?.starting == true) return;
     _closeDetail(closeCustomer: true);
     setState(() => _tab = tab);
+    if (tab == AppTab.settings) _loadProfile();
     if (tab == AppTab.customers) _customers.load();
     if (tab != AppTab.tasks) return;
     if (filter == null && customerId == null && _tasksOpened) return;
@@ -414,12 +455,20 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
               onTask: _showDetail,
               onTasks: (id) => _select(AppTab.tasks, customerId: id),
             ),
-            _PendingModule(
-              'Ayarlar',
-              action: FilledButton(
-                onPressed: widget.auth.busy ? null : _endSession,
-                child: const Text('Çıkış yap'),
-              ),
+            SettingsScreen(
+              profile: profile,
+              preferences: widget.auth,
+              retryPreferences: () => _loadPreferences(force: true),
+              onCheckConnection: () => _loadProfile(force: true, connectionOnly: true),
+              loading: widget.auth.profileLoading,
+              failed: widget.auth.profileFailure != null,
+              onRefresh: () => _loadProfile(force: true),
+              onSession: widget.auth.currentSession,
+              onChangePassword: (current, next) async {
+                await widget.auth.changePassword(current, next);
+                if (mounted) await _endSession(passwordChanged: true);
+              },
+              onLogout: widget.auth.busy ? null : _endSession,
             ),
           ],
         ),
@@ -429,9 +478,8 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> {
 }
 
 class _PendingModule extends StatelessWidget {
-  const _PendingModule(this.title, {this.action});
+  const _PendingModule(this.title);
   final String title;
-  final Widget? action;
 
   @override
   Widget build(BuildContext context) => Center(
@@ -446,8 +494,6 @@ class _PendingModule extends StatelessWidget {
             'Bu ekran geliştirme aşamasında.',
             textAlign: TextAlign.center,
           ),
-          if (action != null)
-            Padding(padding: const EdgeInsets.only(top: 20), child: action),
         ],
       ),
     ),

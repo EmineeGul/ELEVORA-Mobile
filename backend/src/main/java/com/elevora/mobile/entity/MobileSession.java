@@ -45,6 +45,9 @@ public class MobileSession {
     public long organizationId() { return organizationId; }
     public long userId() { return userId; }
     public long deviceId() { return deviceId; }
+    public Instant createdAt() { return createdAt; }
+    public Instant lastSeenAt() { return lastSeenAt; }
+    public Instant expiresAt() { return expiresAt; }
     public String refreshHash() { return refreshHash; }
 
     public MobileSession(long organizationId, long userId, long deviceId, Instant now) {

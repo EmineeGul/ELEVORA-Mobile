@@ -22,4 +22,11 @@ public interface MobileSessionRepository extends JpaRepository<MobileSession, UU
             where s.organizationId = :organizationId and s.userId = :userId and s.revokedAt is null
             """)
     void revokeForUser(long organizationId, long userId, Instant now);
+
+    @Modifying
+    @Query("""
+            update MobileSession s set s.revokedAt = :now, s.revokeReason = 'PASSWORD_CHANGED'
+            where s.organizationId = :organizationId and s.userId = :userId and s.revokedAt is null
+            """)
+    void revokeAfterPasswordChange(long organizationId, long userId, Instant now);
 }

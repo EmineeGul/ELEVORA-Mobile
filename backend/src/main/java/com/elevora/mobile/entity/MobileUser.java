@@ -65,10 +65,16 @@ public class MobileUser {
     public String firstName() { return firstName; }
     public String lastName() { return lastName; }
     public String email() { return email; }
+    public String phone() { return phone; }
     public String passwordHash() { return passwordHash; }
     public boolean active() { return active; }
     public boolean mobileEnabled() { return mobileEnabled; }
     public Long crmVersion() { return crmVersion; }
+
+    public void changePasswordHash(String hash, Instant now) {
+        passwordHash = hash;
+        updatedAt = now;
+    }
 
     public void recordLocalLogin(Instant now) {
         lastLoginAt = now;

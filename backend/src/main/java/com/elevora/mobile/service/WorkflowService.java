@@ -9,4 +9,6 @@ public interface WorkflowService {
     TaskDetail transition(long id, Action action, com.elevora.mobile.dto.request.Submission request);
     List<Approval> pending();
     void decide(long approval, String revision);
+    boolean approvalNotifications();
+    void saveApprovalNotifications(boolean enabled);
 }

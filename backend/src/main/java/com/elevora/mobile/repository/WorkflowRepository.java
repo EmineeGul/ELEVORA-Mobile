@@ -92,12 +92,31 @@ public class WorkflowRepository {
                 .addValue("note",note).addValue("now",now));
     }
 
+    public boolean approvalNotifications(long organization, long person) {
+        return Boolean.TRUE.equals(sql.queryForObject("""
+            select not exists (select 1 from bildirim_tercihleri
+                where organizasyon_id=:organization and kullanici_id=:person and not onay_bildirimleri)
+            """, java.util.Map.of("organization", organization, "person", person), Boolean.class));
+    }
+
+    public void saveApprovalNotifications(long organization, long person, boolean enabled) {
+        sql.update("""
+            insert into bildirim_tercihleri (organizasyon_id,kullanici_id,onay_bildirimleri)
+            values (:organization,:person,:enabled)
+            on conflict (organizasyon_id,kullanici_id) do update
+            set onay_bildirimleri=excluded.onay_bildirimleri, guncellenme_tarihi=current_timestamp
+            """, java.util.Map.of("organization", organization, "person", person, "enabled", enabled));
+    }
+
     public void notifyUsers(Scope s, Long recipient, String type, String title) {
         sql.update("""
             insert into bildirimler (organizasyon_id,kullanici_id,gorev_id,bildirim_turu,baslik,mesaj,olay_kimligi)
             select u.organizasyon_id,u.id,:task,:type,:title,concat('Görev #',:task,' • ',cast(:title as text)),:event
             from kullanicilar u join kullanici_rolleri k on k.organizasyon_id=u.organizasyon_id and k.kullanici_id=u.id
             join roller r on r.id=k.rol_id where u.organizasyon_id=:organization and u.id<>:person
+            and (:type <> 'ONAY_SONUCU' or not exists (
+                select 1 from bildirim_tercihleri p where p.organizasyon_id=u.organizasyon_id
+                and p.kullanici_id=u.id and not p.onay_bildirimleri))
             """ + (recipient == null ? " and u.aktif_mi and u.mobil_erisim_aktif_mi and r.rol_kodu='COMPANY_ADMIN'"
                 : " and u.id=:recipient"), s.parameters().addValue("recipient",recipient).addValue("type",type)
                 .addValue("title",title).addValue("event",UUID.randomUUID()));
