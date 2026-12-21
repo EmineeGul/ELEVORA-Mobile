@@ -92,6 +92,14 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-025-R01 | Backend Hatalarının Giderilmesi | R01 | Backend | Kod düzeltmesi | [Prompt](025-R01-backend-error-correction.md) |
 | PDD-026.1 | Giriş Ekranı Kopyala-Yapıştır Sorununun Giderilmesi | 026.1 | Giriş | Manuel kontrol bekliyor | [Prompt](026-01-login-copy-paste-ui-fix.md) |
 | PDD-026.1-R01 | Giriş Ekranı Görsel Hatasının Giderilmesi | R01 | Giriş | Emülatörde manuel kontrol bekliyor | [Prompt](026-01-R01-login-selection-visual-fix.md) |
+| PDD-027.1 | CRM ve Mobil Entegrasyon Altyapısı İncelemesi | 027.1 | CRM entegrasyonu | İnceleme tamamlandı | [Prompt](027-01-crm-mobile-integration-analysis.md) |
+| PDD-027.2.1 | CRM Servis Kimlik Doğrulaması | 027.2.1 | CRM entegrasyonu | Uygulandı, test çalıştırılmadı | [Prompt](027-02-01-crm-service-authentication.md) |
+| PDD-027.2.2 | CRM Mobil Login Endpointi | 027.2.2 | CRM entegrasyonu | Uygulandı, test çalıştırılmadı | [Prompt](027-02-02-crm-mobile-login-endpoint.md) |
+| PDD-027.2.3 | CRM Mobil Access Endpointi | 027.2.3 | CRM entegrasyonu | Uygulandı, test çalıştırılmadı | [Prompt](027-02-03-crm-mobile-access-endpoint.md) |
+| PDD-027.3.1 | CRM ve Mobil Kimlik Eşleştirmesi | 027.3.1 | CRM entegrasyonu | İnceleme tamamlandı | [Prompt](027-03-01-crm-identity-mapping-analysis.md) |
+| PDD-027.3.2 | CRM Kimlik Eşleştirme Güvenliği | 027.3.2 | CRM entegrasyonu | Flyway tanımları doğrulandı | [Prompt](027-03-02-crm-identity-mapping-constraints.md) |
+| PDD-027.3.3 | CRM Kimlik Eşleştirme Servisi | 027.3.3 | CRM entegrasyonu | Uygulandı, test çalıştırılmadı | [Prompt](027-03-03-crm-transactional-identity-mapping.md) |
+| PDD-027.4.1 | CRM Mobil Kimlik Sağlayıcısı | 027.4.1 | CRM entegrasyonu | Uygulandı, test çalıştırılmadı | [Prompt](027-04-01-crm-mobile-identity-provider.md) |
 
 PDD-009 çıktıları [Görevlerim dokümanlarında](../modules/tasks/01-task-list-requirements.md) yer alır.
 

@@ -8,12 +8,14 @@ import com.elevora.mobile.repository.*;
 import com.elevora.mobile.service.MobileIdentityProvider;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
 @Profile("!bootstrap")
+@ConditionalOnProperty(name = "mobile.auth.provider", havingValue = "local", matchIfMissing = true)
 public class LocalMobileIdentityProvider implements MobileIdentityProvider {
     private final MobileUserRepository users;
     private final OrganizationRepository organizations;

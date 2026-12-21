@@ -6,11 +6,17 @@ import com.elevora.mobile.service.CrmAuthenticationClient;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
+import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.*;
 
+@Component
+@Profile("!bootstrap")
+@ConditionalOnProperty(name = "mobile.auth.provider", havingValue = "crm")
 public class RestCrmAuthenticationClient implements CrmAuthenticationClient {
     private final RestClient client;
 

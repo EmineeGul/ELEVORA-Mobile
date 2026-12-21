@@ -1,0 +1,53 @@
+package com.elevora.mobile.service.impl;
+
+import com.elevora.mobile.entity.MobileUser;
+import com.elevora.mobile.enums.MobileRole;
+import com.elevora.mobile.exception.AuthFailure;
+import com.elevora.mobile.repository.MobileUserRepository;
+import com.elevora.mobile.repository.OrganizationRepository;
+import com.elevora.mobile.service.CrmAuthenticationClient;
+import com.elevora.mobile.service.MobileIdentityProvider;
+import com.elevora.mobile.validation.CrmIdentityValidator;
+import java.time.Clock;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Profile("!bootstrap")
+public class CrmIdentityMappingService {
+    private final CrmIdentityValidator validator;
+    private final OrganizationRepository organizations;
+    private final MobileUserRepository users;
+    private final Clock clock;
+
+    public CrmIdentityMappingService(CrmIdentityValidator validator, OrganizationRepository organizations,
+                                     MobileUserRepository users, Clock clock) {
+        this.validator = validator;
+        this.organizations = organizations;
+        this.users = users;
+        this.clock = clock;
+    }
+
+    @Transactional
+    public MobileIdentityProvider.Identity mapLogin(CrmAuthenticationClient.Identity crm) {
+        MobileRole role = validator.requireMobileAccess(crm);
+        if (role != MobileRole.FIELD_PERSONNEL) {
+            throw AuthFailure.forbidden();
+        }
+
+        // The PostgreSQL upsert locks this organization's row until commit.
+        // Keep the user lookup after it so concurrent first logins serialize.
+        organizations.synchronize(crm.crmOrganizationId(), crm.organizationName(), crm.timeZone());
+        var organization = organizations.findByCrmId(crm.crmOrganizationId())
+                .orElseThrow(AuthFailure::unavailable);
+        var user = users.findByOrganizationIdAndCrmId(organization.id(), crm.crmUserId())
+                .orElseGet(() -> new MobileUser(organization.id(), crm.crmUserId()));
+        if (user.passwordHash() != null) {
+            throw AuthFailure.forbidden();
+        }
+
+        user.recordLogin(crm.firstName(), crm.lastName(), crm.email(), crm.sessionVersion(), clock.instant());
+        return new MobileIdentityProvider.Identity(users.saveAndFlush(user), organization, role);
+    }
+}
