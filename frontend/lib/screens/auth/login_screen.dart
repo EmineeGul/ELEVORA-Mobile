@@ -187,6 +187,7 @@ class _LoginScreenState extends State<LoginScreen> {
               hint: 'E-posta adresinizi giriniz',
               icon: Icons.mail_outline,
               controller: _email,
+              contextMenuBuilder: _loginMenu,
               validator: LoginValidators.email,
               autofillHints: null,
               keyboardType: TextInputType.emailAddress,
@@ -199,6 +200,7 @@ class _LoginScreenState extends State<LoginScreen> {
               hint: 'Şifrenizi giriniz',
               icon: Icons.lock_outline,
               controller: _password,
+              contextMenuBuilder: _loginMenu,
               validator: LoginValidators.password,
               autofillHints: null,
               keyboardType: TextInputType.visiblePassword,
@@ -253,6 +255,24 @@ class _LoginScreenState extends State<LoginScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _loginMenu(BuildContext context, EditableTextState state) {
+    return AdaptiveTextSelectionToolbar.buttonItems(
+      anchors: state.contextMenuAnchors,
+      buttonItems: state.contextMenuButtonItems.map((item) {
+        final action = item.onPressed;
+        if (action == null ||
+            (item.type != ContextMenuButtonType.copy &&
+                item.type != ContextMenuButtonType.paste)) {
+          return item;
+        }
+        return item.copyWith(onPressed: () {
+          state.hideToolbar(true);
+          action();
+        });
+      }).toList(),
     );
   }
 

@@ -90,6 +90,8 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-025.10 | Bildirim Tercihleri ve Olay Altyapısı | 025.10 | Bildirim Merkezi | Doğrulama bekliyor | [Prompt](025-09-10-11-notification-details-preferences-and-archive.md) |
 | PDD-025.11 | Arşivleme ve Son Arayüz Düzenlemeleri | 025.11 | Bildirim Merkezi | Doğrulama bekliyor | [Prompt](025-09-10-11-notification-details-preferences-and-archive.md) |
 | PDD-025-R01 | Backend Hatalarının Giderilmesi | R01 | Backend | Kod düzeltmesi | [Prompt](025-R01-backend-error-correction.md) |
+| PDD-026.1 | Giriş Ekranı Kopyala-Yapıştır Sorununun Giderilmesi | 026.1 | Giriş | Manuel kontrol bekliyor | [Prompt](026-01-login-copy-paste-ui-fix.md) |
+| PDD-026.1-R01 | Giriş Ekranı Görsel Hatasının Giderilmesi | R01 | Giriş | Emülatörde manuel kontrol bekliyor | [Prompt](026-01-R01-login-selection-visual-fix.md) |
 
 PDD-009 çıktıları [Görevlerim dokümanlarında](../modules/tasks/01-task-list-requirements.md) yer alır.
 

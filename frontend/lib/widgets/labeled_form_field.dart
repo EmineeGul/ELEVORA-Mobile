@@ -18,6 +18,7 @@ class LabeledFormField extends StatelessWidget {
     this.obscureText = false,
     this.trailing,
     this.onSubmitted,
+    this.contextMenuBuilder = _defaultMenu,
   });
 
   final String label;
@@ -32,6 +33,10 @@ class LabeledFormField extends StatelessWidget {
   final bool obscureText;
   final Widget? trailing;
   final ValueChanged<String>? onSubmitted;
+  final EditableTextContextMenuBuilder contextMenuBuilder;
+
+  static Widget _defaultMenu(BuildContext context, EditableTextState state) =>
+      AdaptiveTextSelectionToolbar.editableText(editableTextState: state);
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +55,7 @@ class LabeledFormField extends StatelessWidget {
           label: label,
           child: TextFormField(
             controller: controller,
+            contextMenuBuilder: contextMenuBuilder,
             enabled: enabled,
             validator: validator,
             keyboardType: keyboardType,
