@@ -31,6 +31,15 @@ public class CrmIdentityMappingService {
 
     @Transactional
     public MobileIdentityProvider.Identity mapLogin(CrmAuthenticationClient.Identity crm) {
+        return map(crm, true);
+    }
+
+    @Transactional
+    public MobileIdentityProvider.Identity mapAssignment(CrmAuthenticationClient.Identity crm) {
+        return map(crm, false);
+    }
+
+    private MobileIdentityProvider.Identity map(CrmAuthenticationClient.Identity crm, boolean login) {
         MobileRole role = validator.requireMobileAccess(crm);
         if (role != MobileRole.FIELD_PERSONNEL) {
             throw AuthFailure.forbidden();
@@ -47,7 +56,13 @@ public class CrmIdentityMappingService {
             throw AuthFailure.forbidden();
         }
 
-        user.recordLogin(crm.firstName(), crm.lastName(), crm.email(), crm.sessionVersion(), clock.instant());
+        if (login) {
+            user.recordLogin(crm.firstName(), crm.lastName(), crm.email(), crm.sessionVersion(), clock.instant());
+        } else if (user.id() == null) {
+            user.synchronizeProfile(crm.firstName(), crm.lastName(), crm.email(), crm.sessionVersion(), clock.instant());
+        } else if (!user.active() || !user.mobileEnabled()) {
+            throw AuthFailure.forbidden();
+        }
         return new MobileIdentityProvider.Identity(users.saveAndFlush(user), organization, role);
     }
 }

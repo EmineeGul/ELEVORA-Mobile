@@ -365,7 +365,12 @@ public class TaskRepository {
             rs.getString("approval"));
 
     public record DetailRow(Row task, String technician, String workStatus, Instant createdAt,
-                            Instant startedAt, String correction, Long accumulated, Instant activeSince) {
+                            Instant startedAt, String correction, Long accumulated, Instant activeSince,
+                            Long assignmentVersion, Instant acceptedAt) {
+        public DetailRow(Row task, String technician, String workStatus, Instant createdAt,
+                         Instant startedAt, String correction, Long accumulated, Instant activeSince) {
+            this(task, technician, workStatus, createdAt, startedAt, correction, accumulated, activeSince, null, null);
+        }
         public DetailRow(Row task, String technician, String workStatus, Instant createdAt,
                          Instant startedAt, String correction) {
             this(task, technician, workStatus, createdAt, startedAt, correction, null, null);
@@ -379,6 +384,9 @@ public class TaskRepository {
     public java.util.Optional<DetailRow> detail(long organization, long person, long taskId) {
         var query = """
             select gorevler.*, task_status, aciklama as summary,
+                   case when exists (select 1 from kullanicilar u where u.organizasyon_id=gorevler.organizasyon_id
+                       and u.id=gorevler.atanan_kullanici_id and u.crm_kullanici_id is not null
+                       and u.parola_hash is null) then gorevler.crm_version end as assignment_version,
                    (select concat_ws(' ', u.ad, u.soyad) from kullanicilar u
                     where u.organizasyon_id = gorevler.organizasyon_id
                       and u.id = gorevler.atanan_kullanici_id) as technician
@@ -387,7 +395,8 @@ public class TaskRepository {
             tenant(organization, person).addValue("id", taskId),
             (rs, index) -> new DetailRow(ROW.mapRow(rs, index), rs.getString("technician"),
                     rs.getString("mobil_durumu"), instant(rs, "olusturulma_tarihi"), instant(rs, "baslama_tarihi"),
-                    rs.getString("correction"), rs.getObject("birikmis_sure_ms", Long.class), instant(rs, "aktif_baslangic"))).stream().findFirst();
+                    rs.getString("correction"), rs.getObject("birikmis_sure_ms", Long.class), instant(rs, "aktif_baslangic"),
+                    rs.getObject("assignment_version", Long.class), instant(rs, "kabul_tarihi"))).stream().findFirst();
     }
 
     public List<String> checklistTitles(long organization, long taskId) {

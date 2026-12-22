@@ -121,7 +121,9 @@ class TaskDetailScreen extends StatelessWidget {
               child: Semantics(
                 liveRegion: true,
                 child: Text(
-                  failure == AuthFailure.conflict
+                  provider.acceptanceFailed
+                      ? 'Görev kabulü doğrulanamadı. Güncel atamayı kontrol edin.'
+                      : failure == AuthFailure.conflict
                       ? failure.message
                       : 'Görevin başlatıldığı doğrulanamadı. Güncel durumu kontrol edin.',
                   style: const TextStyle(color: AppColors.error),
@@ -155,6 +157,26 @@ class TaskDetailScreen extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+          if (detail.planning.acceptanceVersion case final version?)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              child: SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.check_circle_outline),
+                  label: const Text('Görevi Kabul Et'),
+                  onPressed: busy
+                      ? null
+                      : () => provider.transition('accept', version: version),
+                ),
+              ),
+            ),
+          if (detail.planning.acceptedAt case final date?)
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Text('Kabul edildi · ${MaterialLocalizations.of(context).formatShortDate(date)} '
+                  '${TimeOfDay.fromDateTime(date).format(context)}'),
             ),
           if (detail.action != TaskAction.none)
             Container(

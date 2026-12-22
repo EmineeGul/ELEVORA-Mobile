@@ -1,13 +1,18 @@
 package com.elevora.mobile.service.impl;
 
 import com.elevora.mobile.config.AuthProperties;
+import com.elevora.mobile.dto.request.CrmAssignmentReference;
+import com.elevora.mobile.dto.response.CrmAssignment;
 import com.elevora.mobile.exception.AuthFailure;
 import com.elevora.mobile.service.CrmAuthenticationClient;
+import com.elevora.mobile.service.CrmTaskAssetService.Assets;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.time.Duration;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.env.Environment;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -21,6 +26,15 @@ public class RestCrmAuthenticationClient implements CrmAuthenticationClient {
     private final RestClient client;
 
     public RestCrmAuthenticationClient(AuthProperties properties) {
+        this(properties, false);
+    }
+
+    @Autowired
+    RestCrmAuthenticationClient(AuthProperties properties, Environment environment) {
+        this(properties, java.util.Arrays.equals(environment.getActiveProfiles(), new String[]{"local"}));
+    }
+
+    private RestCrmAuthenticationClient(AuthProperties properties, boolean localOnly) {
         String baseUrl = properties.crmBaseUrl();
         String serviceToken = properties.crmServiceToken();
         if (!StringUtils.hasText(baseUrl) || !StringUtils.hasText(serviceToken)) {
@@ -28,7 +42,8 @@ public class RestCrmAuthenticationClient implements CrmAuthenticationClient {
             return;
         }
         URI uri = URI.create(baseUrl);
-        if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null || uri.getUserInfo() != null
+        boolean localHttp = localOnly && "http://localhost:8081".equals(baseUrl);
+        if ((!localHttp && !"https".equalsIgnoreCase(uri.getScheme())) || uri.getHost() == null || uri.getUserInfo() != null
                 || uri.getQuery() != null || uri.getFragment() != null) {
             throw new IllegalStateException("CRM base URL must use HTTPS");
         }
@@ -41,15 +56,52 @@ public class RestCrmAuthenticationClient implements CrmAuthenticationClient {
 
     @Override
     public Identity authenticate(String email, String password) {
-        return call("/internal/mobile-auth/login", new Credentials(email, password), true);
+        return call("/internal/mobile-auth/login", new Credentials(email, password), true, Identity.class);
     }
 
     @Override
     public Identity currentAccess(long crmOrganizationId, long crmUserId) {
-        return call("/internal/mobile-auth/access", new AccessRequest(crmOrganizationId, crmUserId), false);
+        return call("/internal/mobile-auth/access", new AccessRequest(crmOrganizationId, crmUserId), false, Identity.class);
     }
 
-    private Identity call(String path, Object body, boolean login) {
+    record Acceptance(long crmOrganizationId, long crmTaskId, long crmUserId, long assignmentId,
+                      java.time.OffsetDateTime acceptedAt) {}
+
+    private static final String TASK_DRAFT = "/internal/mobile-auth/task-draft";
+
+    void sendDraft(com.elevora.mobile.dto.request.CrmDraftEvent event) {
+        record Receipt(long assignmentId, long formId, long version) {}
+        var receipt = call(TASK_DRAFT, event, false, Receipt.class);
+        if (receipt.assignmentId() != event.assignmentId() || receipt.formId() != event.formId()
+                || receipt.version() != event.version()) throw AuthFailure.unavailable();
+    }
+
+    void sendWork(com.elevora.mobile.dto.request.CrmWorkEvent event) {
+        record Receipt(long eventId) {}
+        var receipt = call("/internal/mobile-auth/task-work", event, false, Receipt.class);
+        if (receipt.eventId() != event.eventId()) throw AuthFailure.unavailable();
+    }
+
+    Acceptance accept(com.elevora.mobile.repository.CrmAssignmentRepository.Owner owner) {
+        record Request(long crmOrganizationId, long crmTaskId, long crmUserId, Long assignmentId,
+                       long version, long sessionVersion) {}
+        return call("/internal/mobile-auth/task-acceptance", new Request(owner.crmOrganizationId(),
+                owner.crmTaskId(), owner.crmUserId(), owner.assignmentId(), owner.version(), owner.sessionVersion()),
+                false, Acceptance.class);
+    }
+
+    CrmAssignment assignment(CrmAssignmentReference reference) {
+        return call("/internal/mobile-auth/task-assignment", reference, false, CrmAssignment.class);
+    }
+
+    Assets assignedTaskAssets(long organization, long user, long task, long version) {
+        return call("/internal/mobile-auth/task-assets",
+                new AssetRequest(organization, user, task, version), false, Assets.class);
+    }
+
+    private record AssetRequest(long crmOrganizationId, long crmUserId, long crmTaskId, long sessionVersion) {}
+
+    private <T> T call(String path, Object body, boolean login, Class<T> responseType) {
         if (client == null) {
             throw AuthFailure.unavailable();
         }
@@ -57,6 +109,10 @@ public class RestCrmAuthenticationClient implements CrmAuthenticationClient {
             var response = client.post().uri(path).contentType(MediaType.APPLICATION_JSON).body(body).retrieve()
                     .onStatus(status -> status.value() != 200, (request, result) -> {
                         int status = result.getStatusCode().value();
+                        if (TASK_DRAFT.equals(path)) {
+                            var code = org.springframework.http.HttpStatus.resolve(status);
+                            if (code != null && code.isError()) throw new AuthFailure(code);
+                        }
                         if (login && status == 401) {
                             throw AuthFailure.unauthorized();
                         }
@@ -64,7 +120,7 @@ public class RestCrmAuthenticationClient implements CrmAuthenticationClient {
                             throw AuthFailure.forbidden();
                         }
                         throw AuthFailure.unavailable();
-                    }).body(Identity.class);
+                    }).body(responseType);
             if (response == null) {
                 throw AuthFailure.unavailable();
             }

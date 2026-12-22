@@ -30,6 +30,26 @@ public class MobileSecurityConfig {
     @EnableConfigurationProperties(AuthProperties.class)
     static class RuntimeSecurity {
         @Bean
+        @org.springframework.core.annotation.Order(1)
+        SecurityFilterChain crmAssignments(HttpSecurity http, AuthProperties properties, ApiErrors errors)
+                throws Exception {
+            configureStateless(http, errors);
+            String token = properties.crmServiceToken();
+            return http.securityMatcher("/internal/crm/task-assignments")
+                    .authorizeHttpRequests(rules -> rules.anyRequest().access((authentication, context) -> {
+                        var request = context.getRequest();
+                        var headers = request.getHeaders("Authorization");
+                        boolean valid = "POST".equals(request.getMethod()) && token != null && !token.isBlank()
+                                && headers.hasMoreElements()
+                                && java.security.MessageDigest.isEqual(
+                                        ("Bearer " + token).getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                                        headers.nextElement().getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                                && !headers.hasMoreElements();
+                        return new org.springframework.security.authorization.AuthorizationDecision(valid);
+                    })).build();
+        }
+
+        @Bean
         PasswordEncoder passwordEncoder() {
             return new BCryptPasswordEncoder();
         }
@@ -39,6 +59,7 @@ public class MobileSecurityConfig {
                                            ApiErrors errors, Clock clock) throws Exception {
             configureStateless(http, errors);
             return http.authorizeHttpRequests(requests -> requests
+                            .requestMatchers("/internal/**").denyAll()
                             .requestMatchers(BearerAuthenticationFilter.LOGIN, BearerAuthenticationFilter.REFRESH).permitAll()
                             .anyRequest().authenticated())
                     .addFilterBefore(new BearerAuthenticationFilter(tokens, auth, errors, clock),

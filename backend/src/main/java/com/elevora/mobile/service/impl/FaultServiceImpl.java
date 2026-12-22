@@ -46,8 +46,12 @@ public class FaultServiceImpl implements FaultService {
     private final ObjectMapper json;
     private final Clock clock;
 
+    private final java.util.Optional<CrmDraftSync> draftSync;
+
     public FaultServiceImpl(FaultServiceRepository forms, MaintenanceRepository shared, TaskRepository tasks,
-                            TaskService taskService, TenantContext tenant, ObjectMapper json, Clock clock) {
+                            TaskService taskService, TenantContext tenant, ObjectMapper json, Clock clock,
+                            java.util.Optional<CrmDraftSync> draftSync) {
+        this.draftSync = draftSync;
         this.forms = forms;
         this.shared = shared;
         this.tasks = tasks;
@@ -99,7 +103,11 @@ public class FaultServiceImpl implements FaultService {
                         json.writeValueAsString(check), now);
             }
         }
-        return operation(scope, access, form(scope));
+        var result = operation(scope, access, form(scope));
+        if (tenant.identity().role() == MobileRole.FIELD_PERSONNEL) {
+            draftSync.ifPresent(sync -> sync.capture(scope, form.id(), result));
+        }
+        return result;
     }
 
     @Override

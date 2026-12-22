@@ -8,7 +8,12 @@ public record TaskDetail(TaskPage.Task task, String technician, Planning plannin
                          WorkTime workTime) {
     public record WorkTime(long milliseconds, boolean running, boolean paused) {}
     public enum Action { START, CONTINUE, CONTINUE_INTERVENTION, REPORT, CORRECT, COMPLETED, RECORDS, NONE }
-    public record Planning(LocalDateTime createdAt, LocalDateTime startedAt) {}
+    public record Planning(LocalDateTime createdAt, LocalDateTime startedAt, Long acceptanceVersion,
+                           LocalDateTime acceptedAt) {
+        public Planning(LocalDateTime createdAt, LocalDateTime startedAt) {
+            this(createdAt, startedAt, null, null);
+        }
+    }
     public record Photo(long id, String name, String mimeType, long bytes) {}
     public record HistoryPage(List<History> items, int page, boolean hasNext) {}
     public record History(long id, String operation, String actor, LocalDateTime occurredAt,

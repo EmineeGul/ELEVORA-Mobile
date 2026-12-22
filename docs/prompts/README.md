@@ -100,6 +100,15 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-027.3.2 | CRM Kimlik Eşleştirme Güvenliği | 027.3.2 | CRM entegrasyonu | Flyway tanımları doğrulandı | [Prompt](027-03-02-crm-identity-mapping-constraints.md) |
 | PDD-027.3.3 | CRM Kimlik Eşleştirme Servisi | 027.3.3 | CRM entegrasyonu | Uygulandı, test çalıştırılmadı | [Prompt](027-03-03-crm-transactional-identity-mapping.md) |
 | PDD-027.4.1 | CRM Mobil Kimlik Sağlayıcısı | 027.4.1 | CRM entegrasyonu | Uygulandı, test çalıştırılmadı | [Prompt](027-04-01-crm-mobile-identity-provider.md) |
+| PDD-027.4.2 | CRM Bağlantı Yapılandırması ve Etkinleştirme | 027.4.2 | CRM entegrasyonu | Mobile yerel ayarı yapıldı, test çalıştırılmadı | [Prompt](027-04-02-crm-connection-configuration.md) |
+| PDD-027.4.3-A | CRM Bağlantı Ön Kontrolü | 027.4.3-A | CRM entegrasyonu | Yapılandırma düzeltildi, test çalıştırılmadı | [Prompt](027-04-03-A-crm-connection-precheck.md) |
+| PDD-027.4.3-R01 | Yerel Geliştirme Ortamının Sadeleştirilmesi | 027.4.3-R01 | Yerel geliştirme | Yapılandırıldı, test çalıştırılmadı | [Prompt](027-04-03-R01-local-development-simplification.md) |
+| PDD-027.5.1 | CRM ve Mobil Müşteri/Asansör Veri Entegrasyonu | 027.5.1 | CRM entegrasyonu | Test çalıştırılmadı | [Prompt](027-05-01-crm-mobile-customer-elevator-integration.md) |
+| PDD-027.6.1 | CRM'den Mobil Backende Görev Atama | 027.6.1 | CRM entegrasyonu | Uygulandı, test çalıştırılmadı | [Prompt](027-06-01-crm-mobile-task-assignment.md) |
+| PDD-027.7.1 | Görev Bildirimi ve Görevi Kabul Etme | 027.7.1 | Görev yönetimi | Uygulandı, test çalıştırılmadı | [Prompt](027-07-01-task-notification-and-acceptance.md) |
+| PDD-027.8.1 | Mobil Görev Durumlarının CRM ile Senkronizasyonu | 027.8.1 | Görev yönetimi | Uygulandı, test çalıştırılmadı | [Prompt](027-08-01-mobile-task-status-sync.md) |
+| PDD-027.8.2 | Mobil Taslak Kayıtlarının CRM ile Senkronizasyonu | 027.8.2 | Görev yönetimi | Uygulandı, test çalıştırılmadı | [Prompt](027-08-02-mobile-draft-sync.md) |
+| PDD-027.8.2-R01 | Gerçek Android Cihaz Bağlantı Hatası | 027.8.2-R01 | Yerel bağlantı | Cihaz bağlantısı doğrulandı | [Prompt](027-08-02-R01-real-android-connection.md) |
 
 PDD-009 çıktıları [Görevlerim dokümanlarında](../modules/tasks/01-task-list-requirements.md) yer alır.
 

@@ -116,6 +116,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Future<void> _openDetail(NotificationItem item) async {
     if (!_current || _provider.busy) return;
     final read = item.read ? Future.value(true) : _provider.setRead(item, true);
+    if (item.type == 'GOREV_ATAMA' && item.taskId != null) {
+      await read;
+      if (mounted && _current) Navigator.pop(context, item.taskId);
+      return;
+    }
     final task = await showDialog<int>(
       context: context,
       builder: (dialog) => ListenableBuilder(

@@ -40,8 +40,12 @@ public class MaintenanceServiceImpl implements MaintenanceService {
     private final ObjectMapper json;
     private final Clock clock;
 
+    private final java.util.Optional<CrmDraftSync> draftSync;
+
     public MaintenanceServiceImpl(MaintenanceRepository maintenance, TaskRepository tasks, TaskService taskService,
-                                  TenantContext tenant, ObjectMapper json, Clock clock) {
+                                  TenantContext tenant, ObjectMapper json, Clock clock,
+                                  java.util.Optional<CrmDraftSync> draftSync) {
+        this.draftSync = draftSync;
         this.maintenance = maintenance;
         this.tasks = tasks;
         this.taskService = taskService;
@@ -123,7 +127,9 @@ public class MaintenanceServiceImpl implements MaintenanceService {
                         json.writeValueAsString(answer), now);
             }
         }
-        return operation(scope, task, requireForm(scope));
+        var result = operation(scope, task, requireForm(scope));
+        draftSync.ifPresent(sync -> sync.capture(scope, form.id(), result));
+        return result;
     }
 
     private static boolean invalidText(String value) {

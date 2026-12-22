@@ -30,9 +30,12 @@ public class WorkflowServiceImpl implements WorkflowService {
     private final ObjectMapper json;
     private final Clock clock;
     private final ReportService reports;
+    private final java.util.Optional<CrmWorkSync> workSync;
 
     public WorkflowServiceImpl(TenantContext tenant, TaskRepository tasks, WorkflowRepository workflow,
-            TaskService details, ObjectMapper json, Clock clock, ReportService reports, DeliveryService deliveries) {
+            TaskService details, ObjectMapper json, Clock clock, ReportService reports, DeliveryService deliveries,
+            java.util.Optional<CrmWorkSync> workSync) {
+        this.workSync = workSync;
         this.deliveries = deliveries;
         this.reports = reports;
         this.tenant = tenant;
@@ -109,6 +112,10 @@ public class WorkflowServiceImpl implements WorkflowService {
             default -> throw conflict();
         }
         workflow.history(s, event, before, after, null, now);
+        if (!admin && workSync.isPresent() && (action == Action.PAUSE || action == Action.RESUME)) {
+            if (row.acceptedAt() == null || row.assignmentVersion() == null) throw conflict();
+            workSync.orElseThrow().capture(s.organization(), s.person(), id, event);
+        }
         return admin ? details.assignedFaultDetail(id) : details.detail(id);
     }
 

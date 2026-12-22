@@ -42,9 +42,11 @@ public class TaskServiceImpl implements TaskService {
     private final TenantContext tenant;
     private final TaskMapper mapper;
     private final Clock clock;
+    private final java.util.Optional<CrmWorkSync> workSync;
 
     public TaskServiceImpl(TaskRepository tasks, DashboardRepository dashboard, TenantContext tenant,
-                           TaskMapper mapper, Clock clock) {
+                           TaskMapper mapper, Clock clock, java.util.Optional<CrmWorkSync> workSync) {
+        this.workSync = workSync;
         this.tasks = tasks;
         this.dashboard = dashboard;
         this.tenant = tenant;
@@ -202,10 +204,13 @@ public class TaskServiceImpl implements TaskService {
         }
         var row = requireDetail(organization, person, taskId);
         if (faultOperationsOnly) requireFault(row);
-        if (action(row) != TaskDetail.Action.START ||
+        boolean crmFieldTask = !faultOperationsOnly && workSync.isPresent();
+        if ((crmFieldTask && (row.acceptedAt() == null || row.assignmentVersion() == null))
+                || action(row) != TaskDetail.Action.START ||
                 !tasks.recordStart(organization, person, taskId, row.task().status(), clock.instant())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT);
         }
+        if (crmFieldTask) workSync.orElseThrow().capture(organization, person, taskId, "GOREV_BASLATILDI");
         return detail(organization, person, taskId);
     }
 
@@ -227,10 +232,17 @@ public class TaskServiceImpl implements TaskService {
         long taskId = row.task().id();
         var zone = ZoneId.of(dashboard.zone(organization));
         var task = row.task();
+        var planning = mapper.planning(row, zone);
+        boolean canAccept = workSync.isPresent() && tenant.identity().role() == com.elevora.mobile.enums.MobileRole.FIELD_PERSONNEL
+                && action(row) == TaskDetail.Action.START && row.acceptedAt() == null;
         return new TaskDetail(mapper.toTask(task, zone, overdue(task, clock.instant())), row.technician(),
-                mapper.planning(row, zone), row.correction(), tasks.checklistTitles(organization, taskId),
+                new TaskDetail.Planning(planning.createdAt(), planning.startedAt(),
+                        canAccept ? row.assignmentVersion() : null,
+                        row.acceptedAt() == null ? null : LocalDateTime.ofInstant(row.acceptedAt(), zone)),
+                row.correction(), tasks.checklistTitles(organization, taskId),
                 tasks.photos(organization, person, taskId).stream().map(mapper::photo).toList(),
-                history(organization, taskId, 0, zone), action(row), dashboard.unread(organization, person), WorkTimer.at(row, clock.instant()));
+                history(organization, taskId, 0, zone), canAccept ? TaskDetail.Action.NONE : action(row),
+                dashboard.unread(organization, person), WorkTimer.at(row, clock.instant()));
     }
 
     @Override

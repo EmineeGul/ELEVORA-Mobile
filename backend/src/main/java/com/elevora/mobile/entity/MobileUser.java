@@ -87,13 +87,17 @@ public class MobileUser {
     }
 
     public void recordLogin(String firstName, String lastName, String email, long version, Instant now) {
+        synchronizeProfile(firstName, lastName, email, version, now);
+        lastLoginAt = now;
+    }
+
+    public void synchronizeProfile(String firstName, String lastName, String email, long version, Instant now) {
         this.firstName = firstName;
         this.lastName = lastName;
         this.email = email;
         crmVersion = version;
         active = true;
         mobileEnabled = true;
-        lastLoginAt = now;
         syncedAt = now;
         updatedAt = now;
     }

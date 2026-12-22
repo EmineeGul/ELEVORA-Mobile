@@ -68,10 +68,14 @@ class TaskPhoto {
 class TaskPlanning {
   TaskPlanning.fromJson(Map<String, dynamic> json)
     : createdAt = _date(json['createdAt']),
-      startedAt = _date(json['startedAt']);
+      startedAt = _date(json['startedAt']),
+      acceptanceVersion = json['acceptanceVersion'] as int?,
+      acceptedAt = _date(json['acceptedAt']);
 
   final DateTime? createdAt;
   final DateTime? startedAt;
+  final int? acceptanceVersion;
+  final DateTime? acceptedAt;
 }
 
 class TaskHistoryPage {

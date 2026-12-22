@@ -88,7 +88,7 @@ public class WorkflowRepository {
         }
         var query = """
             with inbox as (
-                select b.*, g.id as visible_task, g.oncelik, g.crm_durumu, g.mobil_durumu,
+                select b.*, g.id as visible_task, g.oncelik, g.crm_durumu, g.mobil_durumu, g.kabul_tarihi,
                        g.gorev_no, g.baslik as task_title, g.crm_musteri_id,
                        case when b.bildirim_turu='DUZELTME' and g.crm_durumu='duzeltme_bekliyor' then (
                            select a.onay_durumu from onay_islemleri a
@@ -128,7 +128,7 @@ public class WorkflowRepository {
                                 and mobil_durumu='DONDURULDU' and latest_review='YEREL_IADE'
                          when crm_durumu in ('tamamlandi','kapatildi','iptal_edildi','onay_bekliyor') then false
                          when bildirim_turu='GOREV_ATAMA'
-                           then occurrence=1 and crm_durumu in ('acik','atandi') and mobil_durumu='TASLAK'
+                           then occurrence=1 and kabul_tarihi is null and crm_durumu in ('acik','atandi') and mobil_durumu='TASLAK'
                        end as needs_action
                 from inbox
             ), filtered as (

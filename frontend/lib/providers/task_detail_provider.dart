@@ -17,6 +17,7 @@ class TaskDetailProvider extends ChangeNotifier {
   bool loadingHistory = false;
   AuthFailure? failure;
   AuthFailure? startFailure;
+  bool acceptanceFailed = false;
   AuthFailure? historyFailure;
   TaskHistoryPage? _historyPage;
   List<TaskHistory> history = [];
@@ -32,6 +33,7 @@ class TaskDetailProvider extends ChangeNotifier {
     loading = true;
     failure = null;
     startFailure = null;
+    acceptanceFailed = false;
     _notify();
     try {
       final detail = await _repository.detail(id);
@@ -56,6 +58,7 @@ class TaskDetailProvider extends ChangeNotifier {
     }
     starting = true;
     startFailure = null;
+    acceptanceFailed = false;
     _notify();
     try {
       final detail = await _repository.start(id);
@@ -99,7 +102,7 @@ class TaskDetailProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> transition(String action) async {
+  Future<void> transition(String action, {int? version}) async {
     final workflow = _repository;
     if (workflow is! TaskWorkflow ||
         starting ||
@@ -110,16 +113,26 @@ class TaskDetailProvider extends ChangeNotifier {
     }
     starting = true;
     startFailure = null;
+    acceptanceFailed = false;
     _notify();
     try {
-      final result = await (workflow as TaskWorkflow).transition(id, action);
+      final result = await (workflow as TaskWorkflow).transition(
+        id, action, version: version,
+      );
       if (!_disposed) _use(result);
     } catch (error) {
       if (_disposed) return;
+      acceptanceFailed = action == 'accept';
       startFailure = _error(error);
       try {
         final current = await _repository.detail(id);
-        if (!_disposed) _use(current);
+        if (!_disposed) {
+          _use(current);
+          if (acceptanceFailed && current.planning.acceptedAt != null) {
+            acceptanceFailed = false;
+            startFailure = null;
+          }
+        }
       } catch (failure) {
         if (!_disposed) {
           data = null;
