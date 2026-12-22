@@ -24,6 +24,12 @@ public class MobileSession {
     @Column(name = "refresh_token_hash")
     private String refreshHash;
 
+    @Column(name = "crm_oturum_surumu", updatable = false)
+    private Long crmSessionVersion;
+
+    @Column(name = "crm_parola_oturum_surumu", updatable = false)
+    private Long crmPasswordVersion;
+
     @Column(name = "olusturulma_tarihi")
     private Instant createdAt;
 
@@ -51,11 +57,27 @@ public class MobileSession {
     public String refreshHash() { return refreshHash; }
 
     public MobileSession(long organizationId, long userId, long deviceId, Instant now) {
+        this(organizationId, userId, deviceId, now, null, null);
+    }
+
+    public MobileSession(long organizationId, long userId, long deviceId, Instant now,
+                         Long crmSessionVersion, Long crmPasswordVersion) {
+        this.crmSessionVersion = crmSessionVersion;
+        this.crmPasswordVersion = crmPasswordVersion;
         id = UUID.randomUUID();
         this.organizationId = organizationId;
         this.userId = userId;
         this.deviceId = deviceId;
         createdAt = now;
+    }
+
+    public boolean hasCrmVersions() {
+        return crmSessionVersion != null && crmPasswordVersion != null;
+    }
+
+    public boolean matchesVersions(Long organizationVersion, Long passwordVersion) {
+        return java.util.Objects.equals(crmSessionVersion, organizationVersion)
+                && java.util.Objects.equals(crmPasswordVersion, passwordVersion);
     }
 
     public boolean isActive(Instant now) {

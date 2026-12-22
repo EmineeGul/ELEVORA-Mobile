@@ -111,6 +111,9 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-027.8.2-R01 | Gerçek Android Cihaz Bağlantı Hatası | 027.8.2-R01 | Yerel bağlantı | Cihaz bağlantısı doğrulandı | [Prompt](027-08-02-R01-real-android-connection.md) |
 | PDD-027.8.2-R02 | CRM Üzerinden Oluşturulan Mobil Personelin Giriş Hatası | 027.8.2-R02 | CRM entegrasyonu | İlk şifre değişimi uygulandı, cihaz doğrulaması bekliyor | [Prompt](027-08-02-R02-crm-mobile-personnel-login.md) |
 | PDD-027.8.2-R03 | Asansör Oluşturma Formunun Sıfırlanma Hatası | 027.8.2-R03 | CRM müşteri detayları | Test ve build çalıştırılmadı | [Prompt](027-08-02-R03-elevator-form-reset.md) |
+| PDD-028.1 | Mevcut Mobil Oturum Altyapısının İncelenmesi | 028.1 | Mobil oturum yönetimi | Statik inceleme tamamlandı | [Prompt](028-01-mobile-session-review.md) |
+| PDD-028.2 | Mobil Refresh Token Tekrar Kullanım Koruması | 028.2 | Mobil backend oturum yönetimi | Uygulandı, test ve migration bekliyor | [Prompt](028-02-mobile-refresh-token-reuse.md) |
+| PDD-028.3 | CRM Oturum İptali ve Parola Sürümü Kontrolü | 028.3 | CRM ve mobil oturum yönetimi | Uygulandı, test ve migration bekliyor | [Prompt](028-03-crm-session-versions.md) |
 
 PDD-009 çıktıları [Görevlerim dokümanlarında](../modules/tasks/01-task-list-requirements.md) yer alır.
 

@@ -9,6 +9,14 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class CrmIdentityValidator {
+    public MobileRole requireSessionAccess(Identity identity) {
+        MobileRole role = requireMobileAccess(identity);
+        if (identity.passwordSessionVersion() == null || identity.passwordSessionVersion() < 0) {
+            throw AuthFailure.unavailable();
+        }
+        return role;
+    }
+
     public MobileRole requireMobileAccess(Identity identity) {
         if (identity == null || identity.organizationActive() == null || identity.userActive() == null
                 || identity.mobileAllowed() == null || identity.role() == null) {

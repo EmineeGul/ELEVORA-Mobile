@@ -40,7 +40,7 @@ public class CrmIdentityMappingService {
     }
 
     private MobileIdentityProvider.Identity map(CrmAuthenticationClient.Identity crm, boolean login) {
-        MobileRole role = validator.requireMobileAccess(crm);
+        MobileRole role = login ? validator.requireSessionAccess(crm) : validator.requireMobileAccess(crm);
         if (role != MobileRole.FIELD_PERSONNEL) {
             throw AuthFailure.forbidden();
         }
@@ -63,6 +63,9 @@ public class CrmIdentityMappingService {
         } else if (!user.active() || !user.mobileEnabled()) {
             throw AuthFailure.forbidden();
         }
-        return new MobileIdentityProvider.Identity(users.saveAndFlush(user), organization, role);
+        var saved = users.saveAndFlush(user);
+        return login ? new MobileIdentityProvider.Identity(saved, organization, role,
+                crm.sessionVersion(), crm.passwordSessionVersion())
+                : new MobileIdentityProvider.Identity(saved, organization, role);
     }
 }

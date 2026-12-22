@@ -13,5 +13,10 @@ public interface MobileIdentityProvider {
 
     Identity currentAccess(long organizationId, long userId);
 
-    record Identity(MobileUser user, Organization organization, MobileRole role) {}
+    record Identity(MobileUser user, Organization organization, MobileRole role,
+                    Long crmSessionVersion, Long crmPasswordVersion) {
+        public Identity(MobileUser user, Organization organization, MobileRole role) {
+            this(user, organization, role, null, null);
+        }
+    }
 }

@@ -46,7 +46,7 @@ public class CrmMobileIdentityProvider implements MobileIdentityProvider {
         var user = users.findByOrganizationIdAndId(organizationId, userId)
                 .orElseThrow(AuthFailure::unauthorized);
         if (!user.active() || !user.mobileEnabled() || user.passwordHash() != null
-                || user.crmId() == null || user.crmId() <= 0 || user.crmVersion() == null) {
+                || user.crmId() == null || user.crmId() <= 0) {
             throw AuthFailure.forbidden();
         }
         var organization = organizations.findById(organizationId)
@@ -56,11 +56,11 @@ public class CrmMobileIdentityProvider implements MobileIdentityProvider {
         }
 
         var crm = client.currentAccess(organization.crmId(), user.crmId());
-        var role = validator.requireMobileAccess(crm);
+        var role = validator.requireSessionAccess(crm);
         if (role != MobileRole.FIELD_PERSONNEL || !organization.crmId().equals(crm.crmOrganizationId())
-                || !user.crmId().equals(crm.crmUserId()) || !user.crmVersion().equals(crm.sessionVersion())) {
+                || !user.crmId().equals(crm.crmUserId())) {
             throw AuthFailure.forbidden();
         }
-        return new Identity(user, organization, role);
+        return new Identity(user, organization, role, crm.sessionVersion(), crm.passwordSessionVersion());
     }
 }

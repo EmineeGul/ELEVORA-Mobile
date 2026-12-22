@@ -71,12 +71,13 @@ public class RestCrmAuthenticationClient implements CrmAuthenticationClient {
 
     @Override
     public Identity currentAccess(long crmOrganizationId, long crmUserId) {
-        return call("/internal/mobile-auth/access", new AccessRequest(crmOrganizationId, crmUserId), false, Identity.class);
+        return call(ACCESS, new AccessRequest(crmOrganizationId, crmUserId), false, Identity.class);
     }
 
     record Acceptance(long crmOrganizationId, long crmTaskId, long crmUserId, long assignmentId,
                       java.time.OffsetDateTime acceptedAt) {}
 
+    private static final String ACCESS = "/internal/mobile-auth/access";
     private static final String TASK_DRAFT = "/internal/mobile-auth/task-draft";
 
     void sendDraft(com.elevora.mobile.dto.request.CrmDraftEvent event) {
@@ -130,6 +131,9 @@ public class RestCrmAuthenticationClient implements CrmAuthenticationClient {
                             throw AuthFailure.unauthorized();
                         }
                         if (status == 403) {
+                            if (ACCESS.equals(path) && !"denied".equals(result.getHeaders().getFirst("X-Mobile-Access"))) {
+                                throw AuthFailure.unavailable();
+                            }
                             throw AuthFailure.forbidden();
                         }
                         throw AuthFailure.unavailable();

@@ -21,6 +21,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -70,42 +71,66 @@ public class AuthServiceImpl implements AuthService {
                 .orElseGet(() -> new MobileDevice(organizationId, userId, request.deviceId()));
         device.recordLogin(request.deviceName(), request.platform(), now);
         long deviceId = devices.save(device).id();
-        var session = new MobileSession(organizationId, userId, deviceId, now);
+        var session = new MobileSession(organizationId, userId, deviceId, now,
+                identity.crmSessionVersion(), identity.crmPasswordVersion());
         TokenResponse response = issue(session, identity, now);
         sessions.save(session);
+        sessions.purgeInactiveHistory(now);
         return response;
     }
 
-    @Override
-    @Transactional
-    public TokenResponse refresh(String token) {
-        String hash = tokens.hashRefresh(token);
-        MobileSession session = sessions.findByRefreshHash(hash).orElseThrow(AuthFailure::unauthorized);
-        if (!hash.equals(session.refreshHash())) {
-            throw AuthFailure.unauthorized();
+    private static final class RefreshReuse extends AuthFailure {
+        private RefreshReuse() {
+            super(HttpStatus.UNAUTHORIZED);
         }
-        return issue(session, checkCurrentAccess(session), clock.instant());
+    }
+
+    private static final class CrmSessionRevoked extends AuthFailure {
+        private CrmSessionRevoked(HttpStatus status) {
+            super(status);
+        }
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional(propagation = Propagation.REQUIRES_NEW,
+            noRollbackFor = {RefreshReuse.class, CrmSessionRevoked.class})
+    public TokenResponse refresh(String token) {
+        String hash = tokens.hashRefresh(token);
+        MobileSession session = sessions.findByRefreshHash(hash).orElse(null);
+        if (session == null || !hash.equals(session.refreshHash())) {
+            // A separate statement sees the winning rotation after a concurrent lock wait.
+            if (sessions.revokeByConsumedHash(hash, clock.instant()) == 1) {
+                throw new RefreshReuse();
+            }
+            throw AuthFailure.unauthorized();
+        }
+        Identity access = checkCurrentAccess(session);
+        sessions.recordConsumedHash(hash, session.id());
+        return issue(session, access, clock.instant());
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = CrmSessionRevoked.class)
     public ProfileResponse verifyAccess(AccessIdentity identity) {
         MobileSession session = sessions.findByIdAndOrganizationIdAndUserId(
                 identity.sessionId(), identity.organizationId(), identity.userId()).orElseThrow(AuthFailure::unauthorized);
-        Identity access = checkCurrentAccess(session);
+        return profiles.toResponse(verifiedIdentity(session, identity));
+    }
+
+    private Identity verifiedIdentity(MobileSession session, AccessIdentity identity) {
+        var access = checkCurrentAccess(session);
         if (access.role() != identity.role()) {
             throw AuthFailure.unauthorized();
         }
-        return profiles.toResponse(access);
+        return access;
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = CrmSessionRevoked.class)
     public PersonnelProfileResponse currentProfile(AccessIdentity identity) {
-        var access = identities.currentAccess(identity.organizationId(), identity.userId());
-        if (access.role() != identity.role()) {
-            throw AuthFailure.unauthorized();
-        }
+        var session = sessions.findByIdAndOrganizationIdAndUserId(
+                identity.sessionId(), identity.organizationId(), identity.userId()).orElseThrow(AuthFailure::unauthorized);
+        var access = verifiedIdentity(session, identity);
         String timeZone = access.organization().timeZone();
         if (timeZone == null || timeZone.isBlank()) {
             return profiles.toPersonnelResponse(access, null);
@@ -136,7 +161,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = CrmSessionRevoked.class)
     public void changePassword(AccessIdentity identity, ChangePasswordRequest request) {
         String current = request.currentPassword();
         String next = request.newPassword();
@@ -179,7 +204,21 @@ public class AuthServiceImpl implements AuthService {
                 .filter(MobileDevice::active).isEmpty()) {
             throw AuthFailure.forbidden();
         }
-        return identities.currentAccess(session.organizationId(), session.userId());
+        Identity current;
+        try {
+            current = identities.currentAccess(session.organizationId(), session.userId());
+        } catch (AuthFailure failure) {
+            if (!session.hasCrmVersions() || failure.status() != HttpStatus.FORBIDDEN) {
+                throw failure;
+            }
+            sessions.revokeCrmSession(session.id(), clock.instant());
+            throw new CrmSessionRevoked(HttpStatus.FORBIDDEN);
+        }
+        if (!session.matchesVersions(current.crmSessionVersion(), current.crmPasswordVersion())) {
+            sessions.revokeCrmSession(session.id(), clock.instant());
+            throw new CrmSessionRevoked(HttpStatus.UNAUTHORIZED);
+        }
+        return current;
     }
 
     private TokenResponse issue(MobileSession session, Identity profile, Instant now) {
