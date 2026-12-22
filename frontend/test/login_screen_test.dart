@@ -78,6 +78,31 @@ void main() {
     await tester.pump();
   }
 
+  testWidgets('İlk girişte şifreler eşleşmeden istek gönderilmez', (tester) async {
+    final client = ControlledClient((request) async {
+      if (!request.json!.containsKey('newPassword')) throw AuthFailure.initialPassword;
+      throw AuthFailure.passwordPolicy;
+    });
+    await open(tester, client, MemorySecureStore());
+    await fill(tester);
+    await submit(tester);
+    await tester.pumpAndSettle();
+    final fields = find.byType(TextFormField);
+    expect(fields, findsNWidgets(4));
+    await tester.enterText(fields.at(2), 'example');
+    final button = find.widgetWithText(ElevatedButton, 'Şifreyi Değiştir ve Giriş Yap');
+    await makeVisible(tester, button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(client.requests, hasLength(1));
+    await tester.enterText(fields.last, 'example');
+    await makeVisible(tester, button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(client.requests.last.json?['confirmation'], 'example');
+    expect(find.text(AuthFailure.passwordPolicy.message), findsOneWidget);
+  });
+
   for (final online in [true, false]) {
     const role = 'COMPANY_ADMIN';
     testWidgets(

@@ -14,6 +14,8 @@ abstract interface class AuthRepository {
     String email,
     String password, {
     required bool rememberEmail,
+    String? newPassword,
+    String? confirmation,
   });
   Future<String?> rememberedEmail();
   Future<void> forgetEmail();
@@ -124,6 +126,8 @@ class MobileAuthRepository implements ProfileReader, AccountSecurity, SettingsPr
     String email,
     String password, {
     required bool rememberEmail,
+    String? newPassword,
+    String? confirmation,
   }) async {
     _sessionVersion++;
     _signedIn = false;
@@ -132,6 +136,8 @@ class MobileAuthRepository implements ProfileReader, AccountSecurity, SettingsPr
       LoginRequest(
         email: email,
         password: password,
+        newPassword: newPassword,
+        confirmation: confirmation,
         deviceId: await _installationId(),
         platform: 'ANDROID',
       ),

@@ -1,8 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_spacing.dart';
+import '../../core/errors/auth_failure.dart';
 import '../../core/routes/auth_navigation.dart';
 import '../../core/validators/login_validators.dart';
 import '../../providers/auth_provider.dart';
@@ -23,6 +26,9 @@ class _LoginScreenState extends State<LoginScreen> {
   final _form = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  final _newPassword = TextEditingController();
+  final _confirmation = TextEditingController();
+  bool _changing = false;
   bool _remember = false;
   bool _hidden = true;
   bool _initializing = true;
@@ -64,8 +70,23 @@ class _LoginScreenState extends State<LoginScreen> {
       _email.text.trim(),
       _password.text,
       rememberEmail: _remember,
+      newPassword: _changing ? _newPassword.text : null,
+      confirmation: _changing ? _confirmation.text : null,
     );
-    if (!mounted || widget.auth.profile == null) return;
+    if (!mounted) return;
+    if (widget.auth.failure == AuthFailure.initialPassword) {
+      setState(() {
+        _hidden = true;
+        _changing = true;
+      });
+      return;
+    }
+    if (_changing && widget.auth.failure != AuthFailure.passwordPolicy) {
+      _newPassword.clear();
+      _confirmation.clear();
+      setState(() => _changing = false);
+    }
+    if (widget.auth.profile == null) return;
     TextInput.finishAutofillContext(shouldSave: false);
     _password.clear();
     setState(() => _hidden = true);
@@ -95,6 +116,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
+    _newPassword.dispose();
+    _confirmation.dispose();
     _password.dispose();
     _email.dispose();
     super.dispose();
@@ -192,11 +215,11 @@ class _LoginScreenState extends State<LoginScreen> {
               autofillHints: null,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
-              enabled: enabled,
+              enabled: enabled && !_changing,
             ),
             const SizedBox(height: AppSpacing.medium),
             LabeledFormField(
-              label: 'Şifre',
+              label: _changing ? 'Geçici Şifre' : 'Şifre',
               hint: 'Şifrenizi giriniz',
               icon: Icons.lock_outline,
               controller: _password,
@@ -222,9 +245,44 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
             const SizedBox(height: AppSpacing.small),
+            if (_changing) ...[
+              for (final confirm in [false, true]) ...[
+                LabeledFormField(
+                  label: confirm ? 'Yeni Şifre Tekrarı' : 'Yeni Şifre',
+                  hint: confirm ? 'Yeni şifrenizi tekrar girin' : 'Yeni şifrenizi girin',
+                  icon: Icons.lock_outline,
+                  controller: confirm ? _confirmation : _newPassword,
+                  validator: (value) {
+                    if (confirm && value != _newPassword.text) return 'Şifreler eşleşmiyor.';
+                    if (value == _password.text) return 'Geçici şifreden farklı bir şifre seçin.';
+                    if (value != null && utf8.encode(value).length > 72) {
+                      return 'Şifre UTF-8 olarak 72 baytı aşmamalıdır.';
+                    }
+                    return LoginValidators.password(value);
+                  },
+                  autofillHints: null,
+                  keyboardType: TextInputType.visiblePassword,
+                  textInputAction: confirm ? TextInputAction.done : TextInputAction.next,
+                  enabled: enabled,
+                  obscureText: true,
+                  onSubmitted: confirm ? (_) => _submit() : null,
+                ),
+                const SizedBox(height: AppSpacing.small),
+              ],
+              TextButton(
+                onPressed: enabled ? () {
+                  _newPassword.clear();
+                  _confirmation.clear();
+                  _password.clear();
+                  setState(() => _changing = false);
+                } : null,
+                child: const Text('Girişe dön'),
+              ),
+            ],
             _options(enabled),
             const SizedBox(height: AppSpacing.medium),
-            if (auth.failure case final failure?)
+            if (auth.failure case final failure? when _changing ||
+                (failure != AuthFailure.initialPassword && failure != AuthFailure.passwordPolicy))
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.medium),
                 child: Semantics(
@@ -247,7 +305,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
             PrimaryActionButton(
-              label: signedIn ? 'Çıkış Yap' : 'Giriş Yap',
+              label: signedIn ? 'Çıkış Yap' : _changing ? 'Şifreyi Değiştir ve Giriş Yap' : 'Giriş Yap',
               loading: auth.busy,
               onPressed: signedIn ? auth.logout : (enabled ? _submit : null),
               icon: signedIn ? null : Icons.arrow_forward_rounded,

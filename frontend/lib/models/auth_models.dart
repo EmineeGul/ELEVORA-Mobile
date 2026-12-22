@@ -5,6 +5,8 @@ class LoginRequest {
   const LoginRequest({
     required this.email,
     required this.password,
+    this.newPassword,
+    this.confirmation,
     required this.deviceId,
     this.deviceName,
     required this.platform,
@@ -12,6 +14,8 @@ class LoginRequest {
 
   final String email;
   final String password;
+  final String? newPassword;
+  final String? confirmation;
   final String deviceId;
   final String? deviceName;
   final String platform;
@@ -19,6 +23,8 @@ class LoginRequest {
   Map<String, Object> toJson() => {
     'email': email,
     'password': password,
+    'newPassword': ?newPassword,
+    'confirmation': ?confirmation,
     'deviceId': deviceId,
     'deviceName': ?deviceName,
     'platform': platform,

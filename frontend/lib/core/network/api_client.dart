@@ -111,6 +111,10 @@ class ApiClient {
     }
     final response = await request.close();
     if (response.statusCode != expectedStatus) {
+      if (path == '/api/auth/login') {
+        if (response.statusCode == 428) throw AuthFailure.initialPassword;
+        if (response.statusCode == 422) throw AuthFailure.passwordPolicy;
+      }
       throw AuthFailure.fromStatus(response.statusCode);
     }
     if (expectedStatus == HttpStatus.noContent) return null;

@@ -109,6 +109,8 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-027.8.1 | Mobil Görev Durumlarının CRM ile Senkronizasyonu | 027.8.1 | Görev yönetimi | Uygulandı, test çalıştırılmadı | [Prompt](027-08-01-mobile-task-status-sync.md) |
 | PDD-027.8.2 | Mobil Taslak Kayıtlarının CRM ile Senkronizasyonu | 027.8.2 | Görev yönetimi | Uygulandı, test çalıştırılmadı | [Prompt](027-08-02-mobile-draft-sync.md) |
 | PDD-027.8.2-R01 | Gerçek Android Cihaz Bağlantı Hatası | 027.8.2-R01 | Yerel bağlantı | Cihaz bağlantısı doğrulandı | [Prompt](027-08-02-R01-real-android-connection.md) |
+| PDD-027.8.2-R02 | CRM Üzerinden Oluşturulan Mobil Personelin Giriş Hatası | 027.8.2-R02 | CRM entegrasyonu | İlk şifre değişimi uygulandı, cihaz doğrulaması bekliyor | [Prompt](027-08-02-R02-crm-mobile-personnel-login.md) |
+| PDD-027.8.2-R03 | Asansör Oluşturma Formunun Sıfırlanma Hatası | 027.8.2-R03 | CRM müşteri detayları | Test ve build çalıştırılmadı | [Prompt](027-08-02-R03-elevator-form-reset.md) |
 
 PDD-009 çıktıları [Görevlerim dokümanlarında](../modules/tasks/01-task-list-requirements.md) yer alır.
 

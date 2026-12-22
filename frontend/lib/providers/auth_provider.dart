@@ -227,8 +227,11 @@ class AuthProvider extends ChangeNotifier {
     String email,
     String password, {
     required bool rememberEmail,
+    String? newPassword,
+    String? confirmation,
   }) => _run(
-    () => _repository.login(email, password, rememberEmail: rememberEmail),
+    () => _repository.login(email, password,
+        rememberEmail: rememberEmail, newPassword: newPassword, confirmation: confirmation),
   );
 
   Future<void> refresh() => _run(_repository.refresh);

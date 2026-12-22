@@ -56,7 +56,10 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public TokenResponse login(LoginRequest request) {
-        Identity identity = identities.authenticate(request.email(), request.password());
+        Identity identity = request.newPassword() == null && request.confirmation() == null
+                ? identities.authenticate(request.email(), request.password())
+                : identities.changeInitialPassword(request.email(), request.password(),
+                        request.newPassword(), request.confirmation());
         MobileUser user = identity.user();
         long organizationId = user.organizationId();
         long userId = user.id();

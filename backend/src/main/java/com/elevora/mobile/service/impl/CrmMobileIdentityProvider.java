@@ -37,6 +37,11 @@ public class CrmMobileIdentityProvider implements MobileIdentityProvider {
     }
 
     @Override
+    public Identity changeInitialPassword(String email, String password, String newPassword, String confirmation) {
+        return mapping.mapLogin(client.changeInitialPassword(email, password, newPassword, confirmation));
+    }
+
+    @Override
     public Identity currentAccess(long organizationId, long userId) {
         var user = users.findByOrganizationIdAndId(organizationId, userId)
                 .orElseThrow(AuthFailure::unauthorized);

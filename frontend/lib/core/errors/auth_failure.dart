@@ -1,4 +1,6 @@
 enum AuthFailure implements Exception {
+  initialPassword('İlk giriş için geçici şifrenizi değiştirin.'),
+  passwordPolicy('Geçici şifreden farklı, şirketin şifre kurallarına uygun bir şifre seçin.'),
   invalidInput('Giriş bilgilerinizi kontrol ediniz.'),
   invalidCredentials('E-posta adresiniz veya şifreniz hatalı.'),
   forbidden('Bu uygulamaya erişim yetkiniz bulunmamaktadır.'),

@@ -60,6 +60,16 @@ public class RestCrmAuthenticationClient implements CrmAuthenticationClient {
     }
 
     @Override
+    public Identity changeInitialPassword(String email, String password, String newPassword, String confirmation) {
+        record InitialPassword(String email, String password, String newPassword, String confirmation) {
+            @Override
+            public String toString() { return "InitialPassword"; }
+        }
+        return call("/internal/mobile-auth/login",
+                new InitialPassword(email, password, newPassword, confirmation), true, Identity.class);
+    }
+
+    @Override
     public Identity currentAccess(long crmOrganizationId, long crmUserId) {
         return call("/internal/mobile-auth/access", new AccessRequest(crmOrganizationId, crmUserId), false, Identity.class);
     }
@@ -112,6 +122,9 @@ public class RestCrmAuthenticationClient implements CrmAuthenticationClient {
                         if (TASK_DRAFT.equals(path)) {
                             var code = org.springframework.http.HttpStatus.resolve(status);
                             if (code != null && code.isError()) throw new AuthFailure(code);
+                        }
+                        if (login && (status == 428 || status == 422)) {
+                            throw new AuthFailure(org.springframework.http.HttpStatus.valueOf(status));
                         }
                         if (login && status == 401) {
                             throw AuthFailure.unauthorized();
