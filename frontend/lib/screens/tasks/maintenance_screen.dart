@@ -138,6 +138,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
     }
     if (mounted &&
         widget.finishOnOpen &&
+        !_form.dirty &&
         _form.data?.editable == true &&
         _form.data?.task.paused != true) {
       await _verify(finish: true);

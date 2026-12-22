@@ -11,6 +11,7 @@ import io.flutter.plugin.common.StandardMethodCodec
 import java.io.File
 import java.io.FileNotFoundException
 import java.security.KeyStore
+import java.security.MessageDigest
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -23,11 +24,19 @@ internal class SecureStore(private val context: Context) {
         ).setMethodCallHandler(::handle)
     }
 
-    private fun handle(call: MethodCall, result: MethodChannel.Result) {
+    private fun handle(call: MethodCall, result: MethodChannel.Result) = synchronized(storageLock) {
         try {
             val field = call.argument<String>("field")
-            require(field in setOf("session", "rememberedEmail", "installationId", "photoQuality"))
-            val name = requireNotNull(field)
+            val name = when (field) {
+                "formDraft" -> {
+                    val scope = requireNotNull(call.argument<String>("scope"))
+                    require(scope.isNotBlank())
+                    val digest = MessageDigest.getInstance("SHA-256").digest(scope.toByteArray())
+                    "draft-" + digest.joinToString("") { "%02x".format(it) }
+                }
+                "session", "rememberedEmail", "installationId", "photoQuality", "logoutNotice" -> requireNotNull(field)
+                else -> throw IllegalArgumentException()
+            }
             val file = AtomicFile(File(context.noBackupFilesDir, "auth-$name.bin"))
             when (call.method) {
                 "read" -> result.success(read(file, name))
@@ -37,6 +46,8 @@ internal class SecureStore(private val context: Context) {
                 }
                 "delete" -> {
                     file.delete()
+                    check(!file.baseFile.exists() && !File(file.baseFile.path + ".bak").exists() &&
+                        !File(file.baseFile.path + ".new").exists())
                     result.success(null)
                 }
                 else -> result.notImplemented()
@@ -49,38 +60,43 @@ internal class SecureStore(private val context: Context) {
     private fun read(file: AtomicFile, field: String): String? {
         val encrypted = try {
             file.readFully()
-        } catch (_: FileNotFoundException) {
+        } catch (error: FileNotFoundException) {
+            if (file.baseFile.exists() || File(file.baseFile.path + ".bak").exists()) throw error
             return null
         }
         require(encrypted.size >= IV_BYTES + TAG_BITS / 8)
         val cipher = Cipher.getInstance(CIPHER)
-        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(TAG_BITS, encrypted, 0, IV_BYTES))
+        cipher.init(Cipher.DECRYPT_MODE, key(create = false), GCMParameterSpec(TAG_BITS, encrypted, 0, IV_BYTES))
         cipher.updateAAD(field.toByteArray(Charsets.UTF_8))
         return cipher.doFinal(encrypted, IV_BYTES, encrypted.size - IV_BYTES).toString(Charsets.UTF_8)
     }
 
     private fun write(file: AtomicFile, field: String, value: String) {
         val cipher = Cipher.getInstance(CIPHER)
-        cipher.init(Cipher.ENCRYPT_MODE, key())
+        cipher.init(Cipher.ENCRYPT_MODE, key(create = true))
         cipher.updateAAD(field.toByteArray(Charsets.UTF_8))
         val payload = cipher.doFinal(value.toByteArray(Charsets.UTF_8))
         val iv = cipher.iv
         check(iv.size == IV_BYTES)
+        val encrypted = iv + payload
         val output = file.startWrite()
         try {
-            output.write(iv)
-            output.write(payload)
+            output.write(encrypted)
+            output.fd.sync()
             file.finishWrite(output)
         } catch (error: Exception) {
             file.failWrite(output)
             throw error
         }
+        // AtomicFile may only log a failed rename. Never acknowledge a stale pair.
+        check(file.readFully().contentEquals(encrypted))
     }
 
-    private fun key(): SecretKey {
+    private fun key(create: Boolean): SecretKey {
         val store = KeyStore.getInstance(KEYSTORE).apply { load(null) }
         val existing = store.getKey(KEY_ALIAS, null)
         if (existing is SecretKey) return existing
+        check(create && !store.containsAlias(KEY_ALIAS))
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE)
         generator.init(
             KeyGenParameterSpec.Builder(
@@ -95,6 +111,7 @@ internal class SecureStore(private val context: Context) {
     }
 
     private companion object {
+        val storageLock = Any()
         const val CHANNEL = "com.elevora.elevora_mobile/secure_store"
         const val KEYSTORE = "AndroidKeyStore"
         const val KEY_ALIAS = "elevora_mobile_auth_v1"

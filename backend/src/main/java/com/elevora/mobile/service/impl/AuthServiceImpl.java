@@ -190,10 +190,8 @@ public class AuthServiceImpl implements AuthService {
         MobileSession session = sessions.lock(identity.sessionId(), identity.organizationId(), identity.userId())
                 .orElseThrow(AuthFailure::unauthorized);
         Instant now = clock.instant();
-        if (!session.isActive(now)) {
-            throw AuthFailure.unauthorized();
-        }
-        session.revoke(now);
+        // A signed, scoped logout is idempotent. Preserve any earlier revocation reason.
+        if (session.isActive(now)) session.revoke(now);
     }
 
     private Identity checkCurrentAccess(MobileSession session) {

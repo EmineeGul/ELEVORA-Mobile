@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-enum SecureField { session, rememberedEmail, installationId, photoQuality }
+enum SecureField { session, rememberedEmail, installationId, photoQuality, logoutNotice }
 
 abstract interface class SecureStore {
   Future<String?> read(SecureField field);
@@ -13,6 +13,15 @@ class AndroidSecureStore implements SecureStore {
 
   static const _channel = MethodChannel(
     'com.elevora.elevora_mobile/secure_store',
+  );
+
+  Future<String?> readDraft(String scope) => _channel.invokeMethod<String>(
+    'read', {'field': 'formDraft', 'scope': scope},
+  );
+
+  Future<void> writeDraft(String scope, String? value) => _channel.invokeMethod<void>(
+    value == null ? 'delete' : 'write',
+    {'field': 'formDraft', 'scope': scope, 'value': ?value},
   );
 
   @override

@@ -4,10 +4,13 @@ import 'dart:math';
 
 import '../core/errors/auth_failure.dart';
 import '../core/storage/secure_store.dart';
+import '../core/storage/form_draft.dart';
 import '../core/storage/photo_quality.dart';
 import '../models/auth_models.dart';
 import '../services/auth_api.dart';
 import '../services/device_status.dart';
+
+typedef _StoredSession = ({SessionTokens tokens, bool pending});
 
 abstract interface class AuthRepository {
   Future<AuthProfile> login(
@@ -22,6 +25,10 @@ abstract interface class AuthRepository {
   Future<void> discardPreviousSession();
   Future<AuthProfile> refresh();
   Future<void> logout();
+}
+
+abstract interface class SessionRestorer implements AuthRepository {
+  Future<AuthProfile?> restoreSession();
 }
 
 abstract interface class ProfileReader implements AuthRepository {
@@ -43,15 +50,36 @@ abstract interface class SettingsPreferences implements AuthRepository {
   Future<void> savePhotoQuality(PhotoQuality quality);
 }
 
-class MobileAuthRepository implements ProfileReader, AccountSecurity, SettingsPreferences {
+class MobileAuthRepository implements SessionRestorer, ProfileReader, AccountSecurity, SettingsPreferences {
   MobileAuthRepository(this._api, this._store, {required this.backendOrigin});
 
   final AuthApi _api;
   final SecureStore _store;
   final String backendOrigin;
-  Future<AuthProfile>? _refresh;
+  void Function(AuthFailure)? onSessionFailure;
+  Future<AuthSession>? _refresh;
+  Future<AuthProfile>? _refreshResult;
+  bool _logoutUnconfirmed = false;
+  bool get logoutUnconfirmed => _logoutUnconfirmed;
+  Future<AuthProfile?>? _restoration;
+  bool _verificationRequired = false;
+  bool _rotationSent = false;
+  Future<void> _sessionWrites = Future<void>.value();
   int _sessionVersion = 0;
-  bool _signedIn = false;
+  String? _accessToken;
+  AuthProfile? _draftOwner;
+
+  FormDraft? localDraft(int taskId, String kind) {
+    final owner = _draftOwner;
+    final store = _store;
+    if (owner == null || store is! AndroidSecureStore) return null;
+    final version = _sessionVersion;
+    return FormDraft(
+      store,
+      jsonEncode([backendOrigin, owner.organizationId, owner.userId, owner.role.name, taskId, kind]),
+      () => version == _sessionVersion && _accessToken != null,
+    );
+  }
 
   @override
   Future<Map<String, String>> deviceStatus() => DeviceStatus.read();
@@ -83,41 +111,96 @@ class MobileAuthRepository implements ProfileReader, AccountSecurity, SettingsPr
 
   @override
   Future<void> changePassword(String current, String next) async {
+    final version = _sessionVersion;
     await authorized((token) => _api.changePassword(token, current, next));
     // The server has already revoked every session, including this one.
-    _signedIn = false;
+    if (version == _sessionVersion) _endSession();
+  }
+
+  Future<AuthSession>? _endSession() {
+    final pending = _rotationSent ? _refresh : null;
+    _sessionVersion++;
+    _accessToken = null;
+    _draftOwner = null;
+    _restoration = null;
+    _verificationRequired = false;
+    _refresh = null;
+    _refreshResult = null;
+    _rotationSent = false;
+    return pending;
+  }
+
+  String _currentToken(int version) {
+    final token = _accessToken;
+    if (version != _sessionVersion) throw AuthFailure.verificationFailed;
+    if (token == null) throw AuthFailure.invalidCredentials;
+    return token;
   }
 
   Future<T> authorized<T>(Future<T> Function(String) request) async {
+    if (_restoration != null) throw AuthFailure.verificationFailed;
+    return _authorized(request);
+  }
+
+  bool get verificationRequired => _verificationRequired;
+
+  Future<void> verifyOnResume(AuthProfile expected) async {
     final version = _sessionVersion;
-    Future<T> send() async {
-      if (!_signedIn || version != _sessionVersion) {
-        throw AuthFailure.invalidCredentials;
+    _currentToken(version);
+    _verificationRequired = true;
+    final verified = await _authorized(_api.me, verifying: true);
+    _currentToken(version);
+    if (verified.userId != expected.userId ||
+        verified.organizationId != expected.organizationId ||
+        verified.role != expected.role) {
+      throw AuthFailure.sessionRejected;
+    }
+    _verificationRequired = false;
+  }
+
+  void _requireVerified() {
+    if (!_verificationRequired) return;
+    onSessionFailure?.call(AuthFailure.verificationFailed);
+    throw AuthFailure.verificationFailed;
+  }
+
+  Future<T> _authorized<T>(
+    Future<T> Function(String) request, {
+    bool verifying = false,
+  }) async {
+    final version = _sessionVersion;
+    final sentToken = _currentToken(version);
+    Future<T> send(String token) async {
+      if (!verifying) _requireVerified();
+      final T result;
+      try {
+        result = await request(token);
+      } on AuthFailure catch (failure) {
+        if (version != _sessionVersion) throw AuthFailure.verificationFailed;
+        if (!verifying && failure.isTemporary) onSessionFailure?.call(failure);
+        rethrow;
       }
-      final tokens = await _storedTokens();
-      if (!_signedIn || tokens == null || version != _sessionVersion) {
-        throw AuthFailure.invalidCredentials;
-      }
-      final result = await request(tokens.accessToken);
-      if (version != _sessionVersion) throw AuthFailure.invalidCredentials;
+      _currentToken(version);
       return result;
     }
 
     try {
-      return await send();
+      return await send(sentToken);
     } on AuthFailure catch (failure) {
-      if (!_signedIn ||
-          failure != AuthFailure.invalidCredentials ||
-          version != _sessionVersion) {
-        rethrow;
+      if (failure != AuthFailure.invalidCredentials) rethrow;
+      if (!verifying) _requireVerified();
+      if (_currentToken(version) == sentToken || _refresh != null) {
+        await _refreshSession();
       }
       try {
-        await refresh();
-      } on AuthFailure {
-        // Rotation clears the stored session when it fails.
-        throw AuthFailure.invalidCredentials;
+        return await send(_currentToken(version));
+      } on AuthFailure catch (retryFailure) {
+        if (retryFailure == AuthFailure.invalidCredentials) {
+          if (!verifying) onSessionFailure?.call(AuthFailure.verificationFailed);
+          throw AuthFailure.verificationFailed;
+        }
+        rethrow;
       }
-      return send();
     }
   }
 
@@ -129,9 +212,9 @@ class MobileAuthRepository implements ProfileReader, AccountSecurity, SettingsPr
     String? newPassword,
     String? confirmation,
   }) async {
-    _sessionVersion++;
-    _signedIn = false;
-    await _clearSession();
+    _endSession();
+    final version = _sessionVersion;
+    await _serializeSession(_clearSession);
     final session = await _api.login(
       LoginRequest(
         email: email,
@@ -147,8 +230,9 @@ class MobileAuthRepository implements ProfileReader, AccountSecurity, SettingsPr
     } else {
       await forgetEmail();
     }
-    await _saveTokens(session.tokens);
-    _signedIn = true;
+    await _saveTokens(session.tokens, version);
+    _currentToken(version);
+    _draftOwner = session.user;
     return session.user;
   }
 
@@ -159,66 +243,233 @@ class MobileAuthRepository implements ProfileReader, AccountSecurity, SettingsPr
   Future<void> forgetEmail() => _store.delete(SecureField.rememberedEmail);
 
   @override
-  Future<void> discardPreviousSession() async {
-    final tokens = await _takeSession();
-    if (tokens != null) unawaited(_revoke(tokens));
+  Future<AuthProfile?> restoreSession() {
+    final pending = _restoration;
+    if (pending != null) return pending;
+    if (_accessToken != null) return fetchProfile();
+    final version = _sessionVersion;
+    return _restoration = _restore(version).whenComplete(() {
+      if (version == _sessionVersion) _restoration = null;
+    });
   }
 
-  @override
-  Future<AuthProfile> refresh() =>
-      _refresh ??= _rotateTokens().whenComplete(() => _refresh = null);
-
-  Future<AuthProfile> _rotateTokens() async {
-    if (!_signedIn) throw AuthFailure.invalidCredentials;
+  Future<AuthProfile?> _restore(int version) async {
+    final raw = await _serializeSession(() => _store.read(SecureField.session));
+    if (version != _sessionVersion) throw AuthFailure.verificationFailed;
+    if (raw == null) {
+      final notice = await _store.read(SecureField.logoutNotice);
+      if (version != _sessionVersion) throw AuthFailure.verificationFailed;
+      if (notice == _logoutNotice) throw AuthFailure.logoutUnconfirmed;
+      return null;
+    }
+    if (raw == _logoutNotice) throw AuthFailure.logoutUnconfirmed;
+    final _StoredSession stored;
     try {
-      final tokens = await _storedTokens();
-      if (tokens == null) throw AuthFailure.invalidCredentials;
-      final session = await _api.refresh(tokens.refreshToken);
-      await _saveTokens(session.tokens);
-      return session.user;
+      final record = _decodeSession(raw);
+      if (record == null) throw AuthFailure.unexpected;
+      stored = record;
     } catch (_) {
-      _signedIn = false;
-      _sessionVersion++;
-      await _clearSession();
+      await _serializeSession(_clearSession);
+      throw AuthFailure.sessionRejected;
+    }
+
+    // Only the startup profile request may use these credentials until verified.
+    _accessToken = stored.tokens.accessToken;
+    try {
+      final profile = await _authorized(_api.me);
+      _currentToken(version);
+      _draftOwner = profile;
+      return profile;
+    } catch (error) {
+      if (version == _sessionVersion) {
+        _endSession();
+        if (error == AuthFailure.forbidden) {
+          // A denied identity check is distinct from a resource permission error.
+          await _serializeSession(_clearSession);
+        }
+      }
+      if (error == AuthFailure.invalidCredentials) throw AuthFailure.sessionRejected;
       rethrow;
     }
   }
 
   @override
-  Future<void> logout() async {
-    final shouldRevoke = _signedIn;
-    _sessionVersion++;
-    _signedIn = false;
-    try {
-      await _refresh;
-    } catch (_) {
-      // A failed rotation already invalidates the local session.
+  Future<void> discardPreviousSession() async {
+    final pending = _endSession();
+    final stored = await _detachTokens(pending);
+    if (stored != null) {
+      unawaited(_revoke(stored).catchError((Object _) {
+        // Legacy startup cleanup has no active user to notify.
+      }));
     }
-    final tokens = await _takeSession();
-    if (shouldRevoke && tokens != null) await _revoke(tokens);
   }
 
-  Future<SessionTokens?> _takeSession() async {
+  @override
+  Future<AuthProfile> refresh() {
+    if (_restoration != null || _verificationRequired) {
+      return Future.error(AuthFailure.verificationFailed);
+    }
+    return _refreshSession();
+  }
+
+  Future<AuthProfile> _refreshSession() {
+    final version = _sessionVersion;
+    return _refreshResult ??= _sharedRotation(version).whenComplete(() {
+      if (version == _sessionVersion) _refreshResult = null;
+    });
+  }
+
+  Future<AuthProfile> _sharedRotation(int version) async {
+    _currentToken(version);
+    final pending = _refresh ??= _rotateTokens(version).whenComplete(() {
+      if (version == _sessionVersion) {
+        _refresh = null;
+        _rotationSent = false;
+      }
+    });
+    final session = await pending;
+    _currentToken(version);
+    return session.user;
+  }
+
+  Future<AuthSession> _rotateTokens(int version) async {
+    try {
+      final stored = await _storedTokens();
+      _currentToken(version);
+      if (stored == null) throw AuthFailure.verificationFailed;
+      if (stored.pending) throw AuthFailure.refreshUncertain;
+      final tokens = stored.tokens;
+      // Persist before sending so even startup revocation cannot replay a
+      // refresh whose response was lost or whose replacement failed to save.
+      await _saveTokens(tokens, version, pending: true);
+      _currentToken(version);
+      _rotationSent = true;
+      final AuthSession session;
+      try {
+        session = await _api.refresh(tokens.refreshToken);
+      } on AuthFailure catch (failure) {
+        // The refresh endpoint verifies both the status and the backend code.
+        // An unrecognized 401 remains refreshUncertain at the HTTP boundary.
+        if (failure == AuthFailure.invalidCredentials ||
+            failure == AuthFailure.sessionRejected) {
+          throw AuthFailure.sessionRejected;
+        }
+        // Transport errors here precede dispatch. After dispatch the HTTP
+        // client reports uncertain delivery unless the backend rejected it.
+        if (failure == AuthFailure.connection || failure == AuthFailure.timeout ||
+            failure == AuthFailure.unavailable || failure == AuthFailure.rateLimited) {
+          await _saveTokens(tokens, version);
+          rethrow;
+        }
+        throw AuthFailure.refreshUncertain;
+      }
+      // Logout may still need the rotated pair for server-side revocation.
+      if (version == _sessionVersion) await _saveTokens(session.tokens, version);
+      return session;
+    } on AuthFailure catch (failure) {
+      if (version != _sessionVersion) throw AuthFailure.verificationFailed;
+      if (failure == AuthFailure.sessionRejected) {
+        _endSession();
+        final ended = _sessionVersion;
+        try {
+          await _serializeSession(_clearSession);
+        } catch (_) {
+          // The persisted pending marker still prevents refresh token reuse.
+        }
+        if (ended != _sessionVersion) throw AuthFailure.verificationFailed;
+        onSessionFailure?.call(failure);
+        throw AuthFailure.invalidCredentials;
+      }
+      if (failure.isTemporary) onSessionFailure?.call(failure);
+      rethrow;
+    } catch (_) {
+      if (version == _sessionVersion) onSessionFailure?.call(AuthFailure.verificationFailed);
+      throw AuthFailure.verificationFailed;
+    }
+  }
+
+  @override
+  Future<void> logout() async {
+    _logoutUnconfirmed = false;
+    final access = _accessToken;
+    final restoring = _restoration != null;
+    final pending = _endSession();
+    final version = _sessionVersion;
+    if (access == null && !restoring) {
+      await _serializeSession(_clearSession);
+      return;
+    }
+    final stored = await _detachTokens(pending, logout: true);
+    try {
+      if (stored != null) {
+        await _revoke(stored);
+      } else if (access != null) {
+        await _api.logout(access);
+      } else {
+        throw AuthFailure.logoutUnconfirmed;
+      }
+    } catch (_) {
+      if (version != _sessionVersion) return;
+      _logoutUnconfirmed = true;
+      await _serializeSession(() async {
+        if (version != _sessionVersion) return;
+        // Keep the interruption marker in place until the separate notice is durable.
+        await _store.write(SecureField.logoutNotice, _logoutNotice);
+        await _clearSession();
+      });
+      return;
+    }
+    await _serializeSession(() async {
+      if (version != _sessionVersion) return;
+      await _clearSession();
+      await _store.delete(SecureField.logoutNotice);
+    });
+  }
+
+  // This non-credential replaces the entire encrypted token pair atomically.
+  // No later session may be used to retry logout for an earlier one.
+  static const _logoutNotice = '{"logoutUnconfirmed":true}';
+
+  Future<_StoredSession?> _detachTokens(
+    Future<AuthSession>? pending, {
+    bool logout = false,
+  }) async {
+    final stored = await _serializeSession(() => _takeSession(logout));
+    if (pending == null) return stored;
+    try {
+      return (tokens: (await pending).tokens, pending: false);
+    } catch (_) {
+      // Never reuse a refresh token that may already have been consumed.
+      return stored == null ? null : (tokens: stored.tokens, pending: true);
+    }
+  }
+
+  Future<_StoredSession?> _takeSession(bool logout) async {
     try {
       return await _storedTokens();
     } catch (_) {
       return null;
     } finally {
-      await _clearSession();
+      if (logout) {
+        try {
+          await _store.write(SecureField.session, _logoutNotice);
+        } catch (_) {
+          await _clearSession();
+        }
+      } else {
+        await _clearSession();
+      }
     }
   }
 
-  Future<void> _revoke(SessionTokens tokens) async {
+  Future<void> _revoke(_StoredSession stored) async {
+    final tokens = stored.tokens;
     try {
-      try {
-        await _api.logout(tokens.accessToken);
-      } on AuthFailure catch (failure) {
-        if (failure != AuthFailure.invalidCredentials) rethrow;
-        final rotated = await _api.refresh(tokens.refreshToken);
-        await _api.logout(rotated.tokens.accessToken);
-      }
-    } catch (_) {
-      // Revocation is best effort after local tokens have been removed.
+      await _api.logout(tokens.accessToken);
+    } on AuthFailure catch (failure) {
+      if (stored.pending || failure != AuthFailure.invalidCredentials) rethrow;
+      final rotated = await _api.refresh(tokens.refreshToken);
+      await _api.logout(rotated.tokens.accessToken);
     }
   }
 
@@ -233,19 +484,45 @@ class MobileAuthRepository implements ProfileReader, AccountSecurity, SettingsPr
     return id;
   }
 
-  Future<void> _saveTokens(SessionTokens tokens) => _store.write(
-    SecureField.session,
-    jsonEncode({'origin': backendOrigin, ...tokens.toJson()}),
-  );
+  // Order storage mutations across session changes without locking network I/O.
+  Future<T> _serializeSession<T>(Future<T> Function() action) {
+    final result = _sessionWrites.then<T>((_) => action());
+    _sessionWrites = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
 
-  Future<SessionTokens?> _storedTokens() async {
+  Future<void> _saveTokens(SessionTokens tokens, int version, {bool pending = false}) async {
+    await _serializeSession(() async {
+      if (version != _sessionVersion) return;
+      await _store.write(
+        SecureField.session,
+        jsonEncode({
+          'origin': backendOrigin,
+          ...tokens.toJson(),
+          if (pending) 'refreshPending': true,
+        }),
+      );
+      if (version == _sessionVersion) _accessToken = tokens.accessToken;
+    });
+  }
+
+  Future<_StoredSession?> _storedTokens() async {
     final raw = await _store.read(SecureField.session);
-    if (raw == null) return null;
+    return raw == null ? null : _decodeSession(raw);
+  }
+
+  _StoredSession? _decodeSession(String raw) {
     final data = jsonDecode(raw);
-    if (data is! Map<String, Object?> || data['origin'] != backendOrigin) {
+    if (data is! Map<String, Object?> || data['origin'] != backendOrigin ||
+        (data.containsKey('refreshPending') && data['refreshPending'] is! bool)) {
       return null;
     }
-    return SessionTokens.fromJson(data);
+    final tokens = SessionTokens.fromJson(data);
+    final invalid = RegExp(r'[\x00-\x20\x7f]');
+    if (invalid.hasMatch(tokens.accessToken) || invalid.hasMatch(tokens.refreshToken)) {
+      throw AuthFailure.unexpected;
+    }
+    return (tokens: tokens, pending: data['refreshPending'] == true);
   }
 
   Future<void> _clearSession() => _store.delete(SecureField.session);

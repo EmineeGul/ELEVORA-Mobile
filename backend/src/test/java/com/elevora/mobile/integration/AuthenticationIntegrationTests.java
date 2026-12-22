@@ -50,6 +50,83 @@ class AuthenticationIntegrationTests {
     @Autowired AuthProperties properties;
     @Autowired ObjectMapper json;
     @Autowired Clock clock;
+    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+    com.elevora.mobile.service.impl.LocalMobileIdentityProvider identities;
+
+    @Test
+    void repeatedLogoutOnlyClosesTheSignedSession() throws Exception {
+        var user = allow(MobileRole.FIELD_PERSONNEL);
+        var first = login(user, "device-one");
+        var second = login(user, "device-two");
+        for (int attempt = 0; attempt < 2; attempt++) {
+            mvc.perform(post("/api/auth/logout").header("Authorization", bearer(first)))
+                    .andExpect(status().isNoContent());
+        }
+        authorize(first.path("accessToken").asString(), 401);
+        mvc.perform(refresh(refreshToken(first))).andExpect(status().isUnauthorized());
+        authorize(second.path("accessToken").asString(), 200);
+        mvc.perform(post("/api/auth/logout")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void reuseSurvivesOuterRollbackAndCannotReviveOnLogin() throws Exception {
+        var user = allow(MobileRole.FIELD_PERSONNEL);
+        var first = login(user, "device-one");
+        var other = login(user, "device-two");
+        var auth = application.getBean(com.elevora.mobile.service.AuthService.class);
+        var rotated = auth.refresh(refreshToken(first));
+        mvc.perform(refresh(tokens.newRefreshToken())).andExpect(status().isUnauthorized());
+        authorize(rotated.accessToken(), 200);
+        var tx = new org.springframework.transaction.support.TransactionTemplate(
+                application.getBean(org.springframework.transaction.PlatformTransactionManager.class));
+        tx.executeWithoutResult(status -> {
+            assertThrows(com.elevora.mobile.exception.AuthFailure.class, () -> auth.refresh(refreshToken(first)));
+            status.setRollbackOnly();
+        });
+        assertEquals(1, sql.queryForObject("select count(*) from mobil_oturumlar where iptal_nedeni='REFRESH_TOKEN_REUSE'", Integer.class));
+        authorize(rotated.accessToken(), 401);
+        mvc.perform(refresh(rotated.refreshToken())).andExpect(status().isUnauthorized());
+        var fresh = login(user, "device-one");
+        authorize(rotated.accessToken(), 401);
+        authorize(fresh.path("accessToken").asString(), 200);
+        authorize(other.path("accessToken").asString(), 200);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"organization", "password", "personnel", "company", "temporary"})
+    void crmAccessSnapshot(String scenario) throws Exception {
+        var user = allow(MobileRole.FIELD_PERSONNEL);
+        var session = login(user, "device-one");
+        var access = session.path("accessToken").asString();
+        sql.update("update mobil_oturumlar set crm_oturum_surumu=1, crm_parola_oturum_surumu=1 where kullanici_id=?", user.userId());
+        var changed = new java.util.concurrent.atomic.AtomicBoolean(true);
+        org.mockito.Mockito.doAnswer(call -> {
+            var current = (com.elevora.mobile.service.MobileIdentityProvider.Identity) call.callRealMethod();
+            if (changed.get() && scenario.equals("temporary")) throw com.elevora.mobile.exception.AuthFailure.unavailable();
+            return new com.elevora.mobile.service.MobileIdentityProvider.Identity(
+                    current.user(), current.organization(), current.role(),
+                    changed.get() && scenario.equals("organization") ? 2L : 1L,
+                    changed.get() && scenario.equals("password") ? 2L : 1L);
+        }).when(identities).currentAccess(org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyLong());
+        if (scenario.equals("personnel")) sql.update("update kullanicilar set mobil_erisim_aktif_mi=false where id=?", user.userId());
+        if (scenario.equals("company")) sql.update("update organizasyonlar set aktif_mi=false where id=(select organizasyon_id from kullanicilar where id=?)", user.userId());
+        if (scenario.equals("temporary")) {
+            authorize(access, 503);
+            mvc.perform(refresh(refreshToken(session))).andExpect(status().isServiceUnavailable());
+            changed.set(false);
+            authorize(access, 200);
+            mvc.perform(refresh(refreshToken(session))).andExpect(status().isOk());
+            return;
+        }
+        if (scenario.equals("password")) {
+            mvc.perform(refresh(refreshToken(session))).andExpect(status().isUnauthorized());
+        } else {
+            authorize(access, scenario.equals("organization") ? 401 : 403);
+        }
+        assertEquals(1, sql.queryForObject("select count(*) from mobil_oturumlar where iptal_nedeni='CRM_ACCESS_CHANGED'", Integer.class));
+        changed.set(false);
+        authorize(access, 401);
+    }
 
     private MockMvc mvc;
     private static final java.nio.file.Path fileRoot=java.nio.file.Path.of(System.getProperty("java.io.tmpdir"),
@@ -65,6 +142,9 @@ class AuthenticationIntegrationTests {
         registry.add("spring.datasource.username", () -> System.getenv("AUTH_TEST_DB_USER"));
         registry.add("spring.datasource.password", () -> System.getenv().getOrDefault("AUTH_TEST_DB_PASSWORD", ""));
         registry.add("mobile.auth.jwt-key", AuthenticationIntegrationTests::testSigningKey);
+        registry.add("mobile.auth.provider", () -> "local");
+        registry.add("mobile.auth.access-ttl", () -> "PT15M");
+        registry.add("mobile.auth.refresh-ttl", () -> "P7D");
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
         registry.add("mobile.auth.crm-base-url", () -> "");
         registry.add("mobile.auth.crm-service-token", () -> "");

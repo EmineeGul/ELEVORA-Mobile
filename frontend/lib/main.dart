@@ -3,6 +3,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/config/app_config.dart';
 import 'core/constants/mobile_role.dart';
+import 'core/errors/auth_failure.dart';
 import 'core/network/api_client.dart';
 import 'core/routes/auth_navigation.dart';
 import 'core/storage/secure_store.dart';
@@ -45,14 +46,62 @@ class ElevoraApp extends StatefulWidget {
   State<ElevoraApp> createState() => _ElevoraAppState();
 }
 
-class _ElevoraAppState extends State<ElevoraApp> {
+class _ElevoraAppState extends State<ElevoraApp> with WidgetsBindingObserver {
+  bool _backgrounded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.hidden || state == AppLifecycleState.paused) {
+      _backgrounded = true;
+    } else if (state == AppLifecycleState.resumed && _backgrounded) {
+      _backgrounded = false;
+      _auth.verifyOnResume();
+    }
+  }
+
   static const _client = ApiClient(AppConfig.backendUrl);
   late final _mobileAuth = MobileAuthRepository(
     const AuthApi(_client),
     const AndroidSecureStore(),
     backendOrigin: AppConfig.backendUrl,
   );
-  late final _auth = AuthProvider(widget.repository ?? _mobileAuth);
+  final _navigator = GlobalKey<NavigatorState>();
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+  late final _auth = AuthProvider(
+    widget.repository ?? _mobileAuth,
+    onSessionFailure: _showSessionFailure,
+  );
+
+  void _showSessionFailure(AuthFailure failure) {
+    if (!mounted) return;
+    if (failure == AuthFailure.sessionRejected) {
+      _navigator.currentState?.popUntil((route) => route.isFirst);
+    }
+    final version = _auth.sessionVersion;
+    _messenger.currentState
+      ?..clearSnackBars()
+      ..showSnackBar(SnackBar(
+        content: Text(failure.message),
+        action: _auth.verificationRequired
+            ? SnackBarAction(
+                label: 'Tekrar Dene',
+                onPressed: () {
+                  if (mounted && !_backgrounded && version == _auth.sessionVersion &&
+                      _auth.verificationRequired) {
+                    _auth.verifyOnResume();
+                  }
+                },
+              )
+            : null,
+      ));
+  }
+
   MobileAuthRepository get _authorizedRepository =>
       widget.repository is MobileAuthRepository
       ? widget.repository as MobileAuthRepository
@@ -99,12 +148,15 @@ class _ElevoraAppState extends State<ElevoraApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _auth.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => MaterialApp(
+    navigatorKey: _navigator,
+    scaffoldMessengerKey: _messenger,
     locale: const Locale('tr', 'TR'),
     supportedLocales: const [Locale('tr', 'TR')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,

@@ -6,11 +6,31 @@ import '../models/auth_models.dart';
 import '../repositories/auth_repository.dart';
 
 class AuthProvider extends ChangeNotifier {
-  AuthProvider(this._repository);
+  AuthProvider(this._repository, {this.onSessionFailure}) {
+    final repository = _repository;
+    if (repository is MobileAuthRepository) repository.onSessionFailure = _handleFailure;
+  }
 
   final AuthRepository _repository;
+  final void Function(AuthFailure)? onSessionFailure;
+
+  void _handleFailure(AuthFailure failure) {
+    if (_disposed || _restoring) return;
+    // The foreground check reports its own temporary failure once it completes.
+    if (_checkingSession && failure.isTemporary) return;
+    if (failure == AuthFailure.sessionRejected) {
+      _sessionVersion++;
+      _checkingSession = false;
+      _profile = null;
+      _failure = failure;
+      _notify();
+    }
+    onSessionFailure?.call(failure);
+  }
   bool _disposed = false;
   bool _busy = false;
+  bool _restoring = false;
+  bool _checkingSession = false;
   AuthProfile? _profile;
   AuthFailure? _failure;
   int _sessionVersion = 0;
@@ -21,6 +41,40 @@ class AuthProvider extends ChangeNotifier {
   bool get busy => _busy;
   AuthProfile? get profile => _profile;
   int get sessionVersion => _sessionVersion;
+  bool get verificationRequired {
+    final repository = _repository;
+    return repository is MobileAuthRepository && repository.verificationRequired;
+  }
+
+  Future<void> verifyOnResume() async {
+    final current = _profile;
+    final repository = _repository;
+    if (_disposed || _busy || _checkingSession || current == null ||
+        repository is! MobileAuthRepository) {
+      return;
+    }
+    final version = _sessionVersion;
+    _checkingSession = true;
+    try {
+      await repository.verifyOnResume(current);
+    } catch (error) {
+      if (_disposed || version != _sessionVersion) return;
+      if (error == AuthFailure.forbidden || error == AuthFailure.sessionRejected ||
+          error == AuthFailure.invalidCredentials) {
+        final exit = logout();
+        final exitingVersion = _sessionVersion;
+        await exit;
+        if (!_disposed && exitingVersion == _sessionVersion) {
+          onSessionFailure?.call(AuthFailure.sessionRejected);
+        }
+      } else {
+        onSessionFailure?.call(error is AuthFailure && error.isTemporary
+            ? error : AuthFailure.verificationFailed);
+      }
+    } finally {
+      if (version == _sessionVersion) _checkingSession = false;
+    }
+  }
   AuthFailure? get failure => _failure;
   bool get profileLoading => _profileLoading;
   AuthFailure? get profileFailure => _profileFailure;
@@ -40,7 +94,9 @@ class AuthProvider extends ChangeNotifier {
   Future<void> measureCache() async {
     final store = _repository;
     if (_disposed || _busy || _profile == null || _measuringCache ||
-        store is! SettingsPreferences) return;
+        store is! SettingsPreferences) {
+      return;
+    }
     final version = _sessionVersion;
     _measuringCache = true;
     _notify();
@@ -60,7 +116,9 @@ class AuthProvider extends ChangeNotifier {
   Future<void> refreshDeviceStatus() async {
     final store = _repository;
     if (_disposed || _busy || _profile == null || _readingDevice ||
-        store is! SettingsPreferences) return;
+        store is! SettingsPreferences) {
+      return;
+    }
     final version = _sessionVersion;
     _readingDevice = true;
     _notify();
@@ -93,7 +151,9 @@ class AuthProvider extends ChangeNotifier {
   Future<void> loadPreferences({bool force = false}) async {
     final store = _repository;
     if (_disposed || _busy || _profile == null || store is! SettingsPreferences ||
-        _loadingPreferences || _savingPreference) return;
+        _loadingPreferences || _savingPreference) {
+      return;
+    }
     if (!force && _approvals != null && _quality != null) return;
     final version = _sessionVersion;
     _loadingPreferences = true;
@@ -112,7 +172,7 @@ class AuthProvider extends ChangeNotifier {
       } catch (error) {
         if (version != _sessionVersion) return;
         _approvals = null;
-        if (error == AuthFailure.invalidCredentials || error == AuthFailure.forbidden) rethrow;
+        if (error == AuthFailure.invalidCredentials) rethrow;
       }
     } finally {
       if (version == _sessionVersion) {
@@ -218,10 +278,11 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> initializeLogin() => _run(() async {
-    await _repository.discardPreviousSession();
-    return null;
-  });
+  Future<void> initializeLogin() async {
+    final repository = _repository;
+    if (_disposed || _busy || _profile != null || repository is! SessionRestorer) return;
+    await _run(repository.restoreSession, restoring: true);
+  }
 
   Future<void> login(
     String email,
@@ -234,20 +295,51 @@ class AuthProvider extends ChangeNotifier {
         rememberEmail: rememberEmail, newPassword: newPassword, confirmation: confirmation),
   );
 
-  Future<void> refresh() => _run(_repository.refresh);
+  Future<void> refresh() async {
+    if (_busy || _disposed || _profile == null) return;
+    final version = _sessionVersion;
+    try {
+      final updated = await _repository.refresh();
+      if (_disposed || version != _sessionVersion) return;
+      _profile = updated;
+      _failure = null;
+    } catch (error) {
+      if (_disposed || version != _sessionVersion) return;
+      _failure = error is AuthFailure ? error : AuthFailure.unexpected;
+      if (_failure == AuthFailure.invalidCredentials || _failure == AuthFailure.sessionRejected) {
+        _sessionVersion++;
+        _profile = null;
+      }
+    }
+    _notify();
+  }
 
   Future<void> logout() => _run(() async {
-    await _repository.logout();
+    try {
+      await _repository.logout();
+      final repository = _repository;
+      if (repository is MobileAuthRepository && repository.logoutUnconfirmed) {
+        throw AuthFailure.logoutUnconfirmed;
+      }
+    } on AuthFailure catch (failure) {
+      if (failure == AuthFailure.logoutUnconfirmed) rethrow;
+      throw AuthFailure.logoutStorage;
+    } catch (_) {
+      throw AuthFailure.logoutStorage;
+    }
     return null;
   }, clearProfile: true);
 
   Future<void> _run(
     Future<AuthProfile?> Function() action, {
     bool clearProfile = false,
+    bool restoring = false,
   }) async {
-    if (_busy || _disposed) return;
+    if (_disposed || (_busy && !(clearProfile && _restoring))) return;
+    _restoring = restoring;
+    _checkingSession = false;
     if (clearProfile) _profile = null;
-    _sessionVersion++;
+    final version = ++_sessionVersion;
     _profileUpdatedAt = null;
     _deviceStatus = const {};
     _cacheBytes = null;
@@ -264,16 +356,23 @@ class AuthProvider extends ChangeNotifier {
     _failure = null;
     _notify();
     try {
-      _profile = await action();
+      if (version != _sessionVersion) return;
+      final profile = await action();
+      if (version == _sessionVersion) _profile = profile;
     } on AuthFailure catch (failure) {
+      if (version != _sessionVersion) return;
       _profile = null;
       _failure = failure;
     } catch (_) {
+      if (version != _sessionVersion) return;
       _profile = null;
       _failure = AuthFailure.unexpected;
     } finally {
-      _busy = false;
-      _notify();
+      if (version == _sessionVersion) {
+        _restoring = false;
+        _busy = false;
+        _notify();
+      }
     }
   }
 
@@ -284,6 +383,10 @@ class AuthProvider extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    final repository = _repository;
+    if (repository is MobileAuthRepository && repository.onSessionFailure == _handleFailure) {
+      repository.onSessionFailure = null;
+    }
     super.dispose();
   }
 }

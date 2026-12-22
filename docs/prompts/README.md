@@ -112,8 +112,19 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-027.8.2-R02 | CRM Üzerinden Oluşturulan Mobil Personelin Giriş Hatası | 027.8.2-R02 | CRM entegrasyonu | İlk şifre değişimi uygulandı, cihaz doğrulaması bekliyor | [Prompt](027-08-02-R02-crm-mobile-personnel-login.md) |
 | PDD-027.8.2-R03 | Asansör Oluşturma Formunun Sıfırlanma Hatası | 027.8.2-R03 | CRM müşteri detayları | Test ve build çalıştırılmadı | [Prompt](027-08-02-R03-elevator-form-reset.md) |
 | PDD-028.1 | Mevcut Mobil Oturum Altyapısının İncelenmesi | 028.1 | Mobil oturum yönetimi | Statik inceleme tamamlandı | [Prompt](028-01-mobile-session-review.md) |
-| PDD-028.2 | Mobil Refresh Token Tekrar Kullanım Koruması | 028.2 | Mobil backend oturum yönetimi | Uygulandı, test ve migration bekliyor | [Prompt](028-02-mobile-refresh-token-reuse.md) |
-| PDD-028.3 | CRM Oturum İptali ve Parola Sürümü Kontrolü | 028.3 | CRM ve mobil oturum yönetimi | Uygulandı, test ve migration bekliyor | [Prompt](028-03-crm-session-versions.md) |
+| PDD-028.2 | Mobil Refresh Token Tekrar Kullanım Koruması | 028.2 | Mobil backend oturum yönetimi | İzole PostgreSQL ve V12 doğrulandı | [Prompt](028-02-mobile-refresh-token-reuse.md) |
+| PDD-028.3 | CRM Oturum İptali ve Parola Sürümü Kontrolü | 028.3 | CRM ve mobil oturum yönetimi | V13 ve hedefli testler geçti, canlı entegrasyon bekliyor | [Prompt](028-03-crm-session-versions.md) |
+| PDD-028.4 | Eş Zamanlı Token Yenileme ve Gecikmiş 401 Kontrolü | 028.4 | Flutter oturum yönetimi | Hedefli testler geçti | [Prompt](028-04-concurrent-token-refresh.md) |
+| PDD-028.5 | İnternet Kesintisi ve 401/403 Hata Yönetimi | 028.5 | Flutter oturum yönetimi | Hedefli testler geçti | [Prompt](028-05-session-error-handling.md) |
+| PDD-028.6 | Güvenli Token Saklama Kontrolü | 028.6 | Android güvenli oturum depolama | Manuel doğrulama bekliyor | [Prompt](028-06-secure-token-storage.md) |
+| PDD-028.7 | Uygulama Yeniden Açıldığında Oturumun Korunması | 028.7 | Flutter başlangıç ve oturum yönetimi | Kısmi, eski başlangıç testi başarısız | [Prompt](028-07-session-restoration.md) |
+| PDD-028.8 | Arka Plandan Dönüşte Oturum Kontrolü | 028.8 | Flutter yaşam döngüsü ve oturum yönetimi | Widget testi geçti, cihaz doğrulaması bekliyor | [Prompt](028-08-foreground-session-check.md) |
+| PDD-028.9 | Açık Form Bilgilerinin Korunması | 028.9 | Flutter formları ve Android güvenli depolama | Taslak testleri geçti, cihaz doğrulaması bekliyor | [Birleşik prompt](028-09-10-form-protection-offline-logout.md) |
+| PDD-028.10 | Çevrimdışı Çıkış ve Oturum İptali | 028.10 | Mobil oturum yönetimi | Kısmi, çevrimdışı iptal için sunucu desteği gerekiyor | [Birleşik prompt](028-09-10-form-protection-offline-logout.md) |
+| PDD-028.11 | Hedefli Testler ve Doğrulama | 028.11 | CRM, mobil backend ve Flutter | Kısmi, 96/97 test geçti | [Birleşik prompt](028-11-12-session-tests-closure.md) |
+| PDD-028.12 | Dokümantasyon ve Kapanış | 028.12 | Güvenli mobil oturum yönetimi | Rapor hazır, kapanış açık | [Birleşik prompt](028-11-12-session-tests-closure.md) |
+
+[PDD-028 aşama tablosu, test sonuçları ve kapanış koşulları](../modules/authentication/19-pdd-028-session-closure.md)
 
 PDD-009 çıktıları [Görevlerim dokümanlarında](../modules/tasks/01-task-list-requirements.md) yer alır.
 

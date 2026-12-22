@@ -1,3 +1,5 @@
+import 'dart:async';
+import '../core/storage/form_draft.dart';
 import '../repositories/task_detail_repository.dart';
 import 'package:flutter/foundation.dart';
 
@@ -6,7 +8,12 @@ import '../models/maintenance_operation.dart';
 import '../repositories/maintenance_repository.dart';
 
 class MaintenanceProvider extends ChangeNotifier {
-  MaintenanceProvider(this.id, this.repository);
+  MaintenanceProvider(this.id, this.repository)
+      : _draft = repository is FormDraftRepository
+            ? (repository as FormDraftRepository).localDraft(id, 'maintenance')
+            : null;
+
+  final FormDraft? _draft;
 
   final int id;
   final MaintenanceRepository repository;
@@ -38,13 +45,20 @@ class MaintenanceProvider extends ChangeNotifier {
   }
 
   Future<void> load() async {
-    if (loading || saving || dirty) return;
+    if (loading || saving || dirty || _draft?.isCurrent() == false) return;
     loading = true;
     error = null;
     notifyListeners();
     try {
       final operation = await repository.openMaintenance(id);
-      if (!_disposed) _use(operation);
+      if (_disposed || dirty || _draft?.isCurrent() == false) return;
+      if (operation.task.item.task.id != id) throw AuthFailure.unexpected;
+      final local = operation.editable
+          ? await _draft?.read(operation.draft['version'] as int)
+          : null;
+      if (!_disposed && !dirty && _draft?.isCurrent() != false) {
+        _use(operation, local);
+      }
     } catch (failure) {
       _error(failure, 'Bakım formu yüklenemedi.');
     } finally {
@@ -54,11 +68,12 @@ class MaintenanceProvider extends ChangeNotifier {
   }
 
   Future<bool> save() async {
-    if (saving || data?.editable != true) return false;
+    if (loading || saving || data?.editable != true || _draft?.isCurrent() == false) return false;
     saving = true;
     error = null;
     notifyListeners();
     try {
+      final version = fields['version'];
       final operation = await repository.saveMaintenance(id, {
         for (final entry in fields.entries)
           if (entry.key != 'answers' && entry.value != null)
@@ -68,7 +83,16 @@ class MaintenanceProvider extends ChangeNotifier {
             if (answers.containsKey(item.id)) answers[item.id],
         ],
       });
-      if (_disposed) return false;
+      if (operation.task.item.task.id != id) throw AuthFailure.unexpected;
+      if (_draft != null && version is int) {
+        if (operation.draft['version'] != version + 1) throw AuthFailure.conflict;
+        try {
+          await _draft.acknowledge(version);
+        } catch (_) {
+          error = 'Sunucu kaydı tamamlandı ancak yerel kopya temizlenemedi.';
+        }
+      }
+      if (_disposed || _draft?.isCurrent() == false) return false;
       _use(operation);
       return true;
     } catch (failure) {
@@ -81,6 +105,7 @@ class MaintenanceProvider extends ChangeNotifier {
   }
 
   Future<bool> submit() async {
+    if (_draft?.isCurrent() == false) return false;
     final workflow = repository;
     if (workflow is! TaskWorkflow ||
         dirty ||
@@ -114,6 +139,7 @@ class MaintenanceProvider extends ChangeNotifier {
   }
 
   Future<List<String>?> verify() async {
+    if (_draft?.isCurrent() == false) return null;
     if (dirty && !await save()) return null;
     if (_disposed) return null;
     try {
@@ -125,15 +151,15 @@ class MaintenanceProvider extends ChangeNotifier {
     }
   }
 
-  void _use(MaintenanceOperation operation) {
+  void _use(MaintenanceOperation operation, [Map<String, dynamic>? local]) {
     data = operation;
-    fields = Map.of(operation.draft);
+    fields = Map.of(local ?? operation.draft);
     answers = {
       for (final answer
           in (fields['answers'] as List).cast<Map<String, dynamic>>())
         answer['itemId'] as int: Map.of(answer),
     };
-    dirty = false;
+    dirty = local != null;
   }
 
   void setField(String key, Object? value) {
@@ -160,7 +186,18 @@ class MaintenanceProvider extends ChangeNotifier {
         !allowedAssessments.contains(fields['assessment'])) {
       fields['assessment'] = null;
     }
+    unawaited(_persist());
     _notify();
+  }
+
+  Future<void> _persist() async {
+    try {
+      await _draft?.persist({...fields, 'answers': answers.values.toList()});
+    } catch (_) {
+      if (_disposed || !dirty) return;
+      error = 'Yerel taslak kaydedilemedi. Formu kapatmadan önce kaydedin.';
+      _notify();
+    }
   }
 
   bool counted(MaintenanceItem item) {

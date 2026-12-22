@@ -662,11 +662,11 @@ class SettingsScreen extends StatelessWidget {
       await preferences.savePreference(approvals: approvals, quality: quality);
     } catch (error) {
       if (!context.mounted) return;
-      if (error == AuthFailure.invalidCredentials || error == AuthFailure.forbidden) {
+      if (error == AuthFailure.invalidCredentials) {
         onLogout?.call();
         return;
       }
-      message = 'Tercih kaydedilemedi. Önceki değere dönüldü.';
+      message = error is AuthFailure ? error.message : 'Tercih kaydedilemedi. Önceki değere dönüldü.';
     }
     if (!context.mounted || preferences.profile == null) return;
     ScaffoldMessenger.of(context)

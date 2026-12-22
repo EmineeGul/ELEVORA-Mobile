@@ -1,4 +1,5 @@
 import '../models/task_detail.dart';
+import '../core/storage/form_draft.dart';
 import '../services/approval_history_api.dart';
 import 'approval_repository.dart';
 import '../models/service_report.dart';
@@ -41,6 +42,7 @@ abstract interface class DeliveryRepository implements ReportRepository {
 
 class MobileTaskDetailRepository
     implements
+        FormDraftRepository,
         DeliveryRepository,
         TaskWorkflow,
         TaskResources,
@@ -83,6 +85,8 @@ class MobileTaskDetailRepository
   Future<TaskDetail> submitReport(int id, Map<String, Object> version) =>
       _auth.authorized((token) => _api.submitReport(token, id, version));
   final MobileAuthRepository _auth;
+  @override
+  FormDraft? localDraft(int taskId, String kind) => _auth.localDraft(taskId, kind);
   @override
   MaterialRepository materials(int task) =>
       MobileMaterials(_api.client, _auth, task);

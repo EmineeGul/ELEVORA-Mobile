@@ -58,6 +58,8 @@ class ApiClient {
     required bool pdf,
   }) async {
     final client = HttpClient()..connectionTimeout = timeout;
+    var refreshStarted = false;
+    var closed = false;
     try {
       return await _send(
         client,
@@ -69,14 +71,19 @@ class ApiClient {
         queryParameters,
         maxResponseBytes,
         pdf,
+        () {
+          if (closed) throw AuthFailure.timeout;
+          refreshStarted = path == '/api/auth/refresh';
+        },
       ).timeout(timeout);
     } on TimeoutException {
-      throw AuthFailure.timeout;
+      throw refreshStarted ? AuthFailure.refreshUncertain : AuthFailure.timeout;
     } on IOException {
-      throw AuthFailure.connection;
+      throw refreshStarted ? AuthFailure.refreshUncertain : AuthFailure.connection;
     } on FormatException {
-      throw AuthFailure.unexpected;
+      throw refreshStarted ? AuthFailure.refreshUncertain : AuthFailure.unexpected;
     } finally {
+      closed = true;
       client.close(force: true);
     }
   }
@@ -91,6 +98,7 @@ class ApiClient {
     Map<String, String>? queryParameters,
     int maxResponseBytes,
     bool pdf,
+    void Function() beforeSend,
   ) async {
     final uri = AppConfig.apiUri(
       baseUrl,
@@ -105,12 +113,16 @@ class ApiClient {
     if (bearer != null) {
       request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $bearer');
     }
+    beforeSend();
     if (json != null) {
       request.headers.contentType = ContentType.json;
       request.add(utf8.encode(jsonEncode(json)));
     }
     final response = await request.close();
     if (response.statusCode != expectedStatus) {
+      if (path == '/api/auth/refresh') {
+        throw await _refreshFailure(response);
+      }
       if (path == '/api/auth/login') {
         if (response.statusCode == 428) throw AuthFailure.initialPassword;
         if (response.statusCode == 422) throw AuthFailure.passwordPolicy;
@@ -141,5 +153,25 @@ class ApiClient {
       return data;
     }
     return jsonDecode(utf8.decode(data));
+  }
+
+  Future<AuthFailure> _refreshFailure(HttpClientResponse response) async {
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in response) {
+      if (bytes.length + chunk.length > 4096) return AuthFailure.refreshUncertain;
+      bytes.add(chunk);
+    }
+    final body = jsonDecode(utf8.decode(bytes.takeBytes()));
+    if (body is! Map || body['status'] != response.statusCode) {
+      return AuthFailure.refreshUncertain;
+    }
+    // Only the refresh endpoint validates the session without a resource ACL.
+    return switch ((response.statusCode, body['code'])) {
+      (401, 'UNAUTHORIZED') => AuthFailure.invalidCredentials,
+      (403, 'FORBIDDEN') => AuthFailure.sessionRejected,
+      (503, 'SERVICE_UNAVAILABLE') => AuthFailure.unavailable,
+      (429, 'TOO_MANY_REQUESTS') => AuthFailure.rateLimited,
+      _ => AuthFailure.refreshUncertain,
+    };
   }
 }

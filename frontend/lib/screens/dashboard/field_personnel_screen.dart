@@ -88,7 +88,9 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
     _customers = CustomerProvider(widget.taskRepository)
       ..addListener(() {
         if (_customers.failure == AuthFailure.invalidCredentials ||
-            _customers.alertsFailure == AuthFailure.invalidCredentials) _endSession();
+            _customers.alertsFailure == AuthFailure.invalidCredentials) {
+          _endSession();
+        }
       });
     if (widget.auth.profile?.role == MobileRole.fieldPersonnel) {
       _dashboard.load();
@@ -110,9 +112,10 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
     final messenger = ScaffoldMessenger.of(context);
     messenger.clearSnackBars();
     navigator.popUntil((route) => route.isFirst);
-    if (widget.auth.failure != null) {
-      messenger.showSnackBar(const SnackBar(
-        content: Text('Cihazdaki oturum bilgilerinin temizlendiği doğrulanamadı.'),
+    if (widget.auth.failure case final failure?) {
+      messenger.showSnackBar(SnackBar(
+        content: Text(failure == AuthFailure.logoutUnconfirmed
+            ? failure.message : AuthFailure.logoutStorage.message),
       ));
     } else if (passwordChanged) {
       messenger.showSnackBar(const SnackBar(
@@ -149,8 +152,8 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
   Future<void> _loadPreferences({bool force = false}) async {
     try {
       await widget.auth.loadPreferences(force: force);
-    } on AuthFailure {
-      if (mounted) await _endSession();
+    } on AuthFailure catch (failure) {
+      if (mounted && failure == AuthFailure.invalidCredentials) await _endSession();
     }
   }
 
@@ -162,7 +165,7 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
     ]);
     if (!mounted) return;
     final failure = widget.auth.profileFailure;
-    if (failure == AuthFailure.invalidCredentials || failure == AuthFailure.forbidden) {
+    if (failure == AuthFailure.invalidCredentials) {
       await _endSession();
     }
   }

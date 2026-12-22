@@ -6,8 +6,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/errors/auth_failure.dart';
 import '../../models/auth_models.dart';
 
-bool _expired(Object error) =>
-    error == AuthFailure.invalidCredentials || error == AuthFailure.forbidden;
+bool _expired(Object error) => error == AuthFailure.invalidCredentials;
 
 class PasswordDialog extends StatefulWidget {
   const PasswordDialog({super.key, required this.submit, required this.onExpired});
@@ -64,7 +63,7 @@ class _PasswordDialogState extends State<PasswordDialog> {
         widget.onExpired?.call();
         return;
       }
-      _current.clear();
+      if (error is! AuthFailure || !error.isTemporary) _current.clear();
       setState(() {
         _saving = false;
         _error = switch (error) {
@@ -74,6 +73,7 @@ class _PasswordDialogState extends State<PasswordDialog> {
           AuthFailure.timeout || AuthFailure.connection =>
             'Sonuç doğrulanamadı. Bağlantınızı kontrol edin. '
             'Oturum kapandıysa yeni şifrenizle giriş yapmayı deneyin.',
+          AuthFailure failure => failure.message,
           _ => 'Şifre değiştirilemedi. Lütfen tekrar deneyin.',
         };
       });
@@ -159,7 +159,7 @@ class SessionDialog extends StatefulWidget {
 
 class _SessionDialogState extends State<SessionDialog> {
   SessionInfo? _session;
-  bool _failed = false;
+  String? _failure;
 
   @override
   void initState() {
@@ -168,7 +168,7 @@ class _SessionDialogState extends State<SessionDialog> {
   }
 
   Future<void> _load() async {
-    if (_failed) setState(() => _failed = false);
+    if (_failure != null) setState(() => _failure = null);
     try {
       final info = await widget.load();
       if (mounted) setState(() => _session = info);
@@ -178,7 +178,8 @@ class _SessionDialogState extends State<SessionDialog> {
         widget.onExpired?.call();
         return;
       }
-      setState(() => _failed = true);
+      setState(() => _failure = error is AuthFailure
+          ? error.message : 'Oturum bilgileri alınamadı.');
     }
   }
 
@@ -214,8 +215,8 @@ class _SessionDialogState extends State<SessionDialog> {
             _row('Oturum başlangıcı', _date(info.startedAt)),
             _row('Son giriş veya yenileme', _date(info.lastSeenAt)),
             _row('Yenilenmezse oturum bitişi', _date(info.expiresAt)),
-          ] else if (_failed) ...[
-            const Text('Oturum bilgileri alınamadı.'),
+          ] else if (_failure case final message?) ...[
+            Text(message),
             TextButton(onPressed: _load, child: const Text('Tekrar Dene')),
           ] else
             const LinearProgressIndicator(semanticsLabel: 'Oturum yükleniyor'),

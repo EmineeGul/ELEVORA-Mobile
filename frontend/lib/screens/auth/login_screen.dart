@@ -32,6 +32,8 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _remember = false;
   bool _hidden = true;
   bool _initializing = true;
+  AuthFailure? _startupFailure;
+  bool _restored = false;
 
   @override
   void initState() {
@@ -42,15 +44,31 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _initialize() async {
+    if (widget.auth.busy) return;
+    if (_startupFailure != null) setState(() => _startupFailure = null);
     await widget.auth.initializeLogin();
     if (!mounted) return;
+    final failure = widget.auth.failure;
+    if (failure != null && (failure.isTemporary || failure == AuthFailure.unexpected)) {
+      setState(() => _startupFailure = failure);
+      return;
+    }
+    await _finishInitialization();
+  }
+
+  Future<void> _finishInitialization() async {
+    if (_startupFailure != null) setState(() => _startupFailure = null);
     final remembered = await widget.auth.rememberedEmail();
     if (!mounted) return;
-    if (remembered != null && remembered.isNotEmpty) {
-      _email.text = remembered;
-      setState(() => _remember = true);
-    }
-    setState(() => _initializing = false);
+    setState(() {
+      if (remembered != null && remembered.isNotEmpty) {
+        _email.text = remembered;
+        _remember = true;
+      }
+      _initializing = false;
+      _restored = widget.auth.profile != null;
+    });
+    if (_restored) _notifyDestination();
   }
 
   void _notifyDestination() {
@@ -154,15 +172,21 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         const _Brand(),
                         const SizedBox(height: AppSpacing.large),
-                        _welcome(context),
-                        const SizedBox(height: AppSpacing.large),
-                        ListenableBuilder(
-                          listenable: widget.auth,
-                          builder: (context, _) => _buildForm(context),
-                        ),
-                        const SizedBox(height: AppSpacing.page),
-                        _support(context),
-                        const SizedBox(height: AppSpacing.medium),
+                        if (_initializing ||
+                            (_restored && widget.auth.profile != null &&
+                                ModalRoute.isCurrentOf(context) == false))
+                          _startupStatus()
+                        else ...[
+                          _welcome(context),
+                          const SizedBox(height: AppSpacing.large),
+                          ListenableBuilder(
+                            listenable: widget.auth,
+                            builder: (context, _) => _buildForm(context),
+                          ),
+                          const SizedBox(height: AppSpacing.page),
+                          _support(context),
+                          const SizedBox(height: AppSpacing.medium),
+                        ],
                       ],
                     ),
                     const _Footer(),
@@ -175,6 +199,29 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     ),
   );
+
+  Widget _startupStatus() {
+    final failure = _startupFailure;
+    if (failure == null) {
+      return const Center(
+        child: CircularProgressIndicator(semanticsLabel: 'Oturum kontrol ediliyor'),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(failure.message, textAlign: TextAlign.center),
+        const SizedBox(height: AppSpacing.medium),
+        PrimaryActionButton(
+          label: 'Tekrar Dene',
+          loading: false,
+          onPressed: _initialize,
+          icon: Icons.refresh,
+        ),
+        TextButton(onPressed: _finishInitialization, child: const Text('Giriş Ekranına Dön')),
+      ],
+    );
+  }
 
   Widget _welcome(BuildContext context) {
     final text = Theme.of(context).textTheme;
