@@ -98,10 +98,12 @@ public class WorkflowServiceImpl implements WorkflowService {
                 workflow.time(s, timer.milliseconds(), null, now);
                 workflow.state(s, after, "DONDURULDU", now);
                 event = "ONAYA_GONDERILDI";
-                workflow.notifyUsers(s, null, "ONAY_BEKLIYOR", "Yönetici Onayı Bekleniyor");
+                if (admin || workSync.isEmpty())
+                    workflow.notifyUsers(s, null, "ONAY_BEKLIYOR", "Yönetici Onayı Bekleniyor");
             }
             case REVISE -> {
-                if (!"duzeltme_bekliyor".equals(before) || !"YEREL_IADE".equals(row.task().approval())
+                if (!"duzeltme_bekliyor".equals(before) || !("YEREL_IADE".equals(row.task().approval())
+                        || "CRM_IADE".equals(row.task().approval()))
                         || !"DONDURULDU".equals(row.workStatus())
                         || workflow.freeze(s, upkeep, false, -1) == null) throw conflict();
                 after = "devam_ediyor";
@@ -112,8 +114,9 @@ public class WorkflowServiceImpl implements WorkflowService {
             default -> throw conflict();
         }
         workflow.history(s, event, before, after, null, now);
-        if (!admin && workSync.isPresent() && (action == Action.PAUSE || action == Action.RESUME)) {
+        if (!admin && workSync.isPresent()) {
             if (row.acceptedAt() == null || row.assignmentVersion() == null) throw conflict();
+            if (action == Action.SUBMIT && !workflow.bindCrmSubmission(s)) throw conflict();
             workSync.orElseThrow().capture(s.organization(), s.person(), id, event);
         }
         return admin ? details.assignedFaultDetail(id) : details.detail(id);

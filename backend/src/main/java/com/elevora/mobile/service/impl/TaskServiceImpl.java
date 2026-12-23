@@ -318,7 +318,7 @@ public class TaskServiceImpl implements TaskService {
             return null;
         }
         return switch (query.range()) {
-            case today -> new Dates(today, today.plusDays(1));
+            case today, dashboardSummary -> new Dates(today, today.plusDays(1));
             case week -> {
                 var monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
                 yield new Dates(monday, monday.plusWeeks(1));

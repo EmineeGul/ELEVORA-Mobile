@@ -41,11 +41,11 @@ public class ApprovalHistoryRepository {
                  when g.crm_durumu in ('tamamlandi','kapatildi') then 'completed'
                  when g.crm_durumu='onay_bekliyor' then 'pending'
                  when g.crm_durumu='duzeltme_bekliyor' or
-                   (g.crm_durumu='devam_ediyor' and a.onay_durumu='YEREL_IADE' and h.revision>=a.degerlendirme_tarihi)
+                   (g.crm_durumu='devam_ediyor' and a.onay_durumu in ('YEREL_IADE','CRM_IADE') and h.revision>=a.degerlendirme_tarihi)
                    then 'correction' end as category,
             a.id as submission,a.first_time as "firstSubmitted",a.gonderilme_tarihi as submitted,
             a.onay_durumu as decision,a.degerlendirme_tarihi as reviewed,
-            nullif(concat_ws(' ',v.ad,v.soyad),'') as reviewer,
+            coalesce(a.crm_degerlendiren_adi,nullif(concat_ws(' ',v.ad,v.soyad),'')) as reviewer,
             case when a.onay_durumu in ('CRM_IADE','YEREL_IADE') then a.degerlendirme_aciklamasi end as note,
             a.gonderim_icerigi#>>'{serviceReport,number}' as report,
             a.gonderim_icerigi#>>'{serviceReport,version}' as version,
@@ -153,7 +153,7 @@ public class ApprovalHistoryRepository {
         return read("""
             select coalesce(jsonb_agg(t),'[]') from (select a.id,a.form_surumu as sequence,
               a.gonderilme_tarihi as submitted,a.degerlendirme_tarihi as reviewed,a.degerlendirme_aciklamasi as note,
-              a.onay_durumu as decision,nullif(concat_ws(' ',v.ad,v.soyad),'') as reviewer,
+              a.onay_durumu as decision,coalesce(a.crm_degerlendiren_adi,nullif(concat_ws(' ',v.ad,v.soyad),'')) as reviewer,
               a.gonderim_icerigi#>>'{serviceReport,number}' as report,
               a.gonderim_icerigi#>>'{serviceReport,version}' as version,
               a.gonderim_icerigi#>>'{delivery,status}' as signature,
@@ -164,7 +164,7 @@ public class ApprovalHistoryRepository {
               a.gonderim_icerigi#>>'{delivery,deliveredAt}' as delivered,
               (select min(islem_tarihi) from gorev_islem_gecmisi where organizasyon_id=:organization
                and gorev_id=:task and kullanici_id=:person and islem_turu='REVIZYON_BASLATILDI'
-               and islem_tarihi>=a.degerlendirme_tarihi and a.onay_durumu='YEREL_IADE') as revision
+               and islem_tarihi>=a.degerlendirme_tarihi and a.onay_durumu in ('YEREL_IADE','CRM_IADE')) as revision
              from gorevler g join onay_islemleri a on %s
              left join kullanicilar v on v.id=a.degerlendiren_kullanici_id and v.organizasyon_id=g.organizasyon_id
              where %s and g.id=:task order by a.gonderilme_tarihi,a.id limit 21 offset :offset) t
@@ -175,7 +175,7 @@ public class ApprovalHistoryRepository {
         return read("""
             select jsonb_build_object('company',o.firma_adi,'submission',a.id,'sequence',a.form_surumu,
               'submitted',a.gonderilme_tarihi,'reviewed',a.degerlendirme_tarihi,'decision',a.onay_durumu,
-              'note',a.degerlendirme_aciklamasi,'reviewer',nullif(concat_ws(' ',v.ad,v.soyad),''),
+              'note',a.degerlendirme_aciklamasi,'reviewer',coalesce(a.crm_degerlendiren_adi,nullif(concat_ws(' ',v.ad,v.soyad),'')),
               'content',a.gonderim_icerigi-'delivery','signature',a.gonderim_icerigi#>>'{delivery,status}')
             from gorevler g join onay_islemleri a on %s join organizasyonlar o on o.id=g.organizasyon_id
             left join kullanicilar v on v.id=a.degerlendiren_kullanici_id and v.organizasyon_id=g.organizasyon_id
@@ -218,7 +218,9 @@ public class ApprovalHistoryRepository {
               ) r cross join lateral (values (saved,'REPORT'),(declared,'DECLARED'),(technical,'FORM')) t(moment,kind)
               where moment is not null
             )
-            select coalesce(jsonb_agg(t),'[]') from (select moment,kind,note,ref,nullif(concat_ws(' ',u.ad,u.soyad),'') actor
+            select coalesce(jsonb_agg(t),'[]') from (select moment,kind,note,ref,
+             coalesce((select a.crm_degerlendiren_adi from submissions a where e.source='a'||a.id),
+                       nullif(concat_ws(' ',u.ad,u.soyad),'')) actor
              from events e left join kullanicilar u on u.organizasyon_id=:organization and u.id=e.actor
              order by moment,source limit 21 offset :offset) t
             """,s.parameters().addValue("offset",20L*page));

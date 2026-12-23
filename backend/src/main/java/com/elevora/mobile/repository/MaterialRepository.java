@@ -36,6 +36,28 @@ public class MaterialRepository {
             """,s.parameters());
     }
 
+    public List<Map<String,Object>> fieldUsage(Scope s) {
+        var rows = sql.queryForList("""
+            select u.id,u.malzeme_adi as name,u.miktar::text as quantity,u.birim as unit,u.aciklama as description,
+                   (select json_agg(x.seri order by x.id)::text from parca_serileri x
+                    where x.organizasyon_id=u.organizasyon_id and x.gorev_id=u.gorev_id
+                      and x.kullanim_id=u.id and x.sokulme is null) as serials,
+                   p.ayrinti->>'oldName' as "oldName",p.ayrinti->>'oldBrand' as "oldBrand",
+                   p.ayrinti->>'oldModel' as "oldModel",p.ayrinti->>'oldSerial' as "oldSerial",
+                   p.ayrinti->>'unreadable' as unreadable,p.ayrinti->>'condition' as "condition",
+                   p.ayrinti->>'disposition' as disposition,p.ayrinti->>'reason' as reason,p.ayrinti->>'other' as other
+            from kullanilan_malzemeler u left join parca_degisimleri p
+              on p.organizasyon_id=u.organizasyon_id and p.gorev_id=u.gorev_id
+              and p.kullanim_id=u.id and p.silinme is null
+            where u.organizasyon_id=:organization and u.gorev_id=:task and u.kullanici_id=:person
+              and u.silinme is null order by u.id
+            """,s.parameters());
+        for (var row : rows) {
+            if (row.get("serials") instanceof String values) row.put("serials",json.readTree(values));
+        }
+        return rows;
+    }
+
     public List<Map<String,Object>> rows(Scope s) {
         var rows=sql.queryForList("""
             select u.id,u.katalog_id as "catalogId",u.malzeme_adi as name,u.birim as unit,

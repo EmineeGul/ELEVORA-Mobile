@@ -11,6 +11,20 @@ import org.springframework.stereotype.Repository;
 public class CrmAssignmentRepository {
     private final JdbcTemplate db;
 
+    public java.util.Optional<MaintenanceRepository.Scope> fieldScope(
+            com.elevora.mobile.dto.request.CrmFieldQuery q) {
+        return db.query("""
+                select g.organizasyon_id, g.atanan_kullanici_id, g.id
+                from gorevler g
+                join organizasyonlar o on o.id=g.organizasyon_id
+                join kullanicilar u on u.organizasyon_id=o.id and u.id=g.atanan_kullanici_id
+                where o.crm_organizasyon_id=? and g.crm_gorev_id=? and u.crm_kullanici_id=?
+                  and g.crm_atama_id=? and g.kabul_eden_id=u.id and g.kabul_tarihi is not null
+                  and o.aktif_mi and u.aktif_mi and u.mobil_erisim_aktif_mi and u.parola_hash is null
+                """, (r,i) -> new MaintenanceRepository.Scope(r.getLong(1),r.getLong(2),r.getLong(3)),
+                q.crmOrganizationId(),q.crmTaskId(),q.crmUserId(),q.assignmentId()).stream().findFirst();
+    }
+
     public record Owner(long crmOrganizationId, long crmTaskId, long crmUserId, Long assignmentId,
                         long version, long sessionVersion, boolean ready, OffsetDateTime acceptedAt) {}
 
@@ -49,6 +63,47 @@ public class CrmAssignmentRepository {
 
     public void lock(long task) {
         db.queryForObject("select pg_advisory_xact_lock(?)", (rs, row) -> true, task);
+    }
+
+    // Called under the assignment advisory lock and the same transaction as assign().
+    public void appendMaintenanceChecks(long organization, long user, CrmAssignment task) {
+        var target = db.queryForList("""
+                select id from gorevler
+                where organizasyon_id=? and atanan_kullanici_id=? and crm_gorev_id=?
+                  and crm_atama_id=? and crm_version=? and gorev_turu='bakim'
+                  and crm_durumu not in ('onay_bekliyor','tamamlandi','kapatildi','iptal_edildi')
+                for update
+                """, Long.class, organization, user, task.crmTaskId(), task.assignmentId(), task.version());
+        if (target.isEmpty()) return;
+        long taskId = target.get(0);
+        var known = new java.util.HashSet<>(db.queryForList("""
+                select m.crm_kontrol_id from kontrol_listeleri l
+                join kontrol_listesi_maddeleri m on m.organizasyon_id=l.organizasyon_id and m.kontrol_listesi_id=l.id
+                where l.organizasyon_id=? and l.gorev_id=? and m.crm_kontrol_id is not null
+                """, Long.class, organization, taskId));
+        var additions = task.checks().stream().filter(check -> !known.contains(check.id())).toList();
+        if (additions.isEmpty()) return;
+        var lists = db.queryForList("""
+                select id from kontrol_listeleri where organizasyon_id=? and gorev_id=? and liste_turu='CRM_BAKIM'
+                """, Long.class, organization, taskId);
+        long listId = lists.isEmpty() ? db.queryForObject("""
+                insert into kontrol_listeleri (organizasyon_id,gorev_id,baslik,liste_turu,sablon_surumu)
+                values (?,?,'Bakım Kontrol Listesi','CRM_BAKIM',1) returning id
+                """, Long.class, organization, taskId) : lists.get(0);
+        db.batchUpdate("""
+                insert into kontrol_listesi_maddeleri
+                    (organizasyon_id,kontrol_listesi_id,crm_kontrol_id,baslik,aciklama,zorunlu_mu,cevap_turu,sira_no)
+                values (?,?,?,left(?,240),?,?,'BOOLEAN',?)
+                """, additions, additions.size(), (ps, check) -> {
+            ps.setLong(1, organization);
+            ps.setLong(2, listId);
+            ps.setLong(3, check.id());
+            ps.setString(4, check.title());
+            // Older CRM tasks permitted titles up to 250 characters.
+            ps.setString(5, check.title().length() > 240 ? check.title() : null);
+            ps.setBoolean(6, check.required());
+            ps.setInt(7, check.position());
+        });
     }
 
     public void removeAssignee(CrmAssignment task) {

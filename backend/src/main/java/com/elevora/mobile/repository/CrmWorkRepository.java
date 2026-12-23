@@ -18,6 +18,24 @@ public class CrmWorkRepository {
         this.db = db;
     }
 
+    public CrmWorkEvent recovery(MaintenanceRepository.Scope s, String expected) {
+        if (!("atandi".equals(expected) || "devam_ediyor".equals(expected)
+                || "duzeltme_bekliyor".equals(expected))) return null;
+        var operation = db.query("""
+                select case when g.crm_durumu='onay_bekliyor' and a.onay_durumu='CRM_BEKLIYOR'
+                            then 'ONAYA_GONDERILDI'
+                       when g.crm_durumu='devam_ediyor' and ?='duzeltme_bekliyor' and a.onay_durumu='CRM_IADE'
+                            then 'REVIZYON_BASLATILDI' end
+                from gorevler g join onay_islemleri a on a.organizasyon_id=g.organizasyon_id
+                  and a.gorev_id=g.id and a.gonderen_kullanici_id=g.atanan_kullanici_id
+                  and a.crm_atama_id=g.crm_atama_id and a.mobil_olay_id is not null
+                where g.organizasyon_id=? and g.atanan_kullanici_id=? and g.id=? and g.crm_durumu<>?
+                order by a.form_surumu desc limit 1
+                """, (rs,i) -> rs.getString(1), expected,s.organization(),s.person(),s.task(),expected);
+        if (operation.isEmpty() || operation.get(0)==null) return null;
+        return snapshot(s.organization(),s.person(),s.task(),operation.get(0));
+    }
+
     public CrmWorkEvent snapshot(long org, long person, long task, String operation) {
         // The transition holds the task row lock through commit. Read the exact persisted timer and event.
         return db.queryForObject("""

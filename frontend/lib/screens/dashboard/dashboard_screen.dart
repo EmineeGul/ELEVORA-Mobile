@@ -10,6 +10,7 @@ import '../../widgets/dashboard_task_cards.dart';
 
 enum TaskFilter {
   all('Tümü'),
+  summary('Toplam Görev'),
   pending('Bekleyen'),
   inProgress('Devam Eden'),
   completed('Tamamlanan'),
@@ -48,6 +49,11 @@ class DashboardScreen extends StatelessWidget {
       children: [
         _Greeting(profile, dashboard.summary?.date),
         const SizedBox(height: 16),
+        if (dashboard.summary != null && dashboard.failure != null)
+          DashboardMessage(
+            'Görevler yenilenemedi. Son alınan bilgiler gösteriliyor.',
+            retry: dashboard.load,
+          ),
         if (dashboard.summary case final summary?)
           ..._sections(summary)
         else if (dashboard.loading)
@@ -90,7 +96,7 @@ class DashboardScreen extends StatelessWidget {
         summary.total,
         Icons.assignment_outlined,
         AppColors.navy,
-        () => onTasks(TaskFilter.today),
+        () => onTasks(TaskFilter.summary),
       ),
       DashboardStat(
         'Bekleyen',
@@ -142,12 +148,12 @@ class DashboardScreen extends StatelessWidget {
       _spaced(DashboardTaskCard(task, () => onTask(task.id))),
     const SizedBox(height: 16),
     DashboardSection(
-      'Yaklaşan Bakımlar',
+      'Yaklaşan Görevler',
       action: 'Takvimi Gör',
       onTap: onCalendar,
     ),
     if (summary.maintenance.isEmpty)
-      const DashboardMessage('Yaklaşan bakım bulunmuyor.'),
+      const DashboardMessage('Yaklaşan görev bulunmuyor.'),
     for (final task in summary.maintenance)
       _spaced(DashboardMaintenanceCard(task, () => onTask(task.id))),
     const SizedBox(height: 20),

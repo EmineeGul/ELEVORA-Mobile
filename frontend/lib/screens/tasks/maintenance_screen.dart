@@ -138,7 +138,6 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
     }
     if (mounted &&
         widget.finishOnOpen &&
-        !_form.dirty &&
         _form.data?.editable == true &&
         _form.data?.task.paused != true) {
       await _verify(finish: true);
@@ -163,7 +162,10 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
   Future<void> _leave([Object? destination]) async {
     if (_leaving || _form.saving || _checking) return;
     _leaving = true;
+    _form.leaving = true;
     try {
+      await _form.waitForDraft();
+      if (!mounted || _form.sessionExpired) return;
       if (_form.dirty) {
         final choice = await showDialog<bool>(
           context: context,
@@ -193,6 +195,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
       if (mounted) Navigator.pop(context, destination);
     } finally {
       _leaving = false;
+      _form.leaving = false;
     }
   }
 
@@ -209,7 +212,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
             await confirmTaskSubmission(context,issues);
             return;
           }
-        } else if (_form.dirty && !await _form.save()) {
+        } else if ((_form.dirty || _form.autosaving) && !await _form.save()) {
           return;
         }
         if (!mounted) return;
@@ -280,7 +283,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
   );
 
   bool get _canEdit =>
-      _form.data?.editable == true && !_form.saving && !_checking;
+      _form.editable && !_form.saving && !_checking;
 
   Widget _content(MaintenanceOperation data) {
     final items = _form.items.toList();
@@ -480,7 +483,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                 TaskOperationCard('Kayıt durumu', [
                   if (!data.editable) const Text('Salt okunur bakım kaydı.'),
                   Text(
-                    _form.saving
+                    _form.saving || _form.autosaving
                         ? 'Kaydediliyor…'
                         : _form.error ??
                               (_form.dirty

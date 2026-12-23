@@ -204,7 +204,7 @@ class TaskDetailScreen extends StatelessWidget {
                           : detail.paused
                           ? provider.transition('resume')
                           : detail.action == TaskAction.correct &&
-                                detail.item.approval == 'YEREL_IADE'
+                                const {'YEREL_IADE', 'CRM_IADE'}.contains(detail.item.approval)
                           ? provider.transition('revision/start')
                           : onAction(detail),
                 icon: provider.starting
@@ -218,7 +218,7 @@ class TaskDetailScreen extends StatelessWidget {
                       ? 'Görev başlatılıyor'
                       : detail.paused
                       ? 'Göreve Devam Et'
-                      : detail.item.approval == 'YEREL_IADE' &&
+                      : const {'YEREL_IADE', 'CRM_IADE'}.contains(detail.item.approval) &&
                             detail.action == TaskAction.correct
                       ? 'Revizyona Başla'
                       : active

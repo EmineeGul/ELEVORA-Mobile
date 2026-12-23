@@ -734,7 +734,7 @@ class _HistoryCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (item['decision'] == 'YEREL_IADE')
+                if (const {'YEREL_IADE', 'CRM_IADE'}.contains(item['decision']))
                   FilledButton.icon(
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.navy,

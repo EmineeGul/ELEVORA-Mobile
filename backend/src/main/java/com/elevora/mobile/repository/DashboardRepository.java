@@ -14,7 +14,6 @@ public interface DashboardRepository extends Repository<DashboardTask, Long> {
         ) state
         where organizasyon_id = :organization and atanan_kullanici_id = :person
         """;
-    String TODAY = " and planlanan_baslangic >= :start and planlanan_baslangic < :end and crm_durumu <> 'iptal_edildi' ";
     String OPEN = " and crm_durumu not in ('tamamlandi', 'kapatildi', 'iptal_edildi') ";
     String HIGH_PRIORITY = "oncelik in ('yuksek', 'kritik')";
     String URGENT = " and " + HIGH_PRIORITY + " ";
@@ -22,6 +21,23 @@ public interface DashboardRepository extends Repository<DashboardTask, Long> {
     String DASHBOARD_PENDING_STATUSES = PENDING_STATUSES + ",'onay_bekliyor'";
     String PROGRESS_STATUSES = "'devam_ediyor','sorun_devam_ediyor'";
     String COMPLETED_STATUSES = "'tamamlandi','kapatildi'";
+    // Assignment notifications are tied to the recipient, including on reassignment.
+    String TODAY = """
+         and crm_durumu <> 'iptal_edildi' and (
+             (planlanan_baslangic >= :start and planlanan_baslangic < :end)
+             or (planlanan_baslangic is null and exists (
+                 select 1 from bildirimler b
+                 where b.organizasyon_id = gorevler.organizasyon_id
+                   and b.kullanici_id = gorevler.atanan_kullanici_id
+                   and b.gorev_id = gorevler.id and b.bildirim_turu = 'GOREV_ATAMA'
+                   and b.olusturulma_tarihi >= :start and b.olusturulma_tarihi < :end
+             ))
+         )
+        """;
+    String DAILY_SCOPE = " and (task_status in (" + PROGRESS_STATUSES + ")"
+            + " or (task_status in (" + DASHBOARD_PENDING_STATUSES + ")"
+            + " and (planlanan_baslangic is null or (planlanan_baslangic >= :start and planlanan_baslangic < :end)))"
+            + " or (task_status in (" + COMPLETED_STATUSES + ") and bitis_tarihi >= :start and bitis_tarihi < :end)) ";
     String TASK = """
         select id, gorev_no as number, baslik as title, gorev_turu as type,
                task_status as status, oncelik as priority,
@@ -41,7 +57,7 @@ public interface DashboardRepository extends Repository<DashboardTask, Long> {
                )) as "inProgress",
                count(*) filter (where crm_durumu in (""" + COMPLETED_STATUSES + """
                )) as completed
-        """ + ASSIGNED + TODAY, nativeQuery = true)
+        """ + ASSIGNED + DAILY_SCOPE, nativeQuery = true)
     Counts daily(long organization, long person, Instant start, Instant end);
 
     @Query(value = """
@@ -61,7 +77,7 @@ public interface DashboardRepository extends Repository<DashboardTask, Long> {
     String UNFINISHED = " bitis_tarihi is null and task_status not in ('tamamlandi', 'kapatildi', 'onay_bekliyor') ";
     String UPCOMING = "gorev_turu = 'bakim' and planlanan_baslangic > :now "
             + "and planlanan_baslangic <= :upcomingEnd and " + UNFINISHED;
-    String OVERDUE = "son_tarih < :now and " + UNFINISHED;
+    String OVERDUE = "son_tarih is not null and son_tarih < :now and " + UNFINISHED;
 
     @Query(value = """
         select count(*) filter (where planlanan_baslangic >= :start and planlanan_baslangic < :end) as today,
@@ -111,7 +127,7 @@ public interface DashboardRepository extends Repository<DashboardTask, Long> {
     long urgentCount(long organization, long person);
 
     @Query(value = TASK + ", null as description " + ASSIGNED + OPEN
-        + " and gorev_turu = 'bakim' and planlanan_baslangic > :now " + BY_SCHEDULE + "limit 10", nativeQuery = true)
+        + " and planlanan_baslangic > :now and " + UNFINISHED + BY_SCHEDULE + "limit 10", nativeQuery = true)
     List<TaskRow> maintenance(long organization, long person, Instant now);
 
     @Query(value = """

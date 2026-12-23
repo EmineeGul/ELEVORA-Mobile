@@ -35,7 +35,9 @@ public class MobileSecurityConfig {
                 throws Exception {
             configureStateless(http, errors);
             String token = properties.crmServiceToken();
-            return http.securityMatcher("/internal/crm/task-assignments")
+            return http.securityMatcher("/internal/crm/task-assignments",
+                            "/internal/crm/field-records", "/internal/crm/field-files/{fileId}",
+                            "/internal/crm/reports/{event}/{part}", "/internal/crm/review")
                     .authorizeHttpRequests(rules -> rules.anyRequest().access((authentication, context) -> {
                         var request = context.getRequest();
                         var headers = request.getHeaders("Authorization");

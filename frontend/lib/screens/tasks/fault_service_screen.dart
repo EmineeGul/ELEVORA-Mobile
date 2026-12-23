@@ -140,7 +140,6 @@ class _FaultServiceScreenState extends State<FaultServiceScreen> {
     }
     if (mounted &&
         widget.finishOnOpen &&
-        !_form.dirty &&
         _form.data?.editable == true &&
         _form.data?.task.paused != true) {
       await _verify(finish: true);
@@ -160,12 +159,15 @@ class _FaultServiceScreenState extends State<FaultServiceScreen> {
   }
 
   bool get _editable =>
-      _form.data?.editable == true && !_form.saving && !_checking;
+      _form.editable && !_form.saving && !_checking;
 
   Future<void> _leave([Object? destination]) async {
     if (_leaving || _form.saving || _checking) return;
     _leaving = true;
+    _form.leaving = true;
     try {
+      await _form.waitForDraft();
+      if (!mounted || _form.sessionExpired) return;
       if (_form.dirty) {
         final choice = await showDialog<bool>(
           context: context,
@@ -192,6 +194,7 @@ class _FaultServiceScreenState extends State<FaultServiceScreen> {
       if (mounted) Navigator.pop(context, destination);
     } finally {
       _leaving = false;
+      _form.leaving = false;
     }
   }
 
@@ -208,7 +211,7 @@ class _FaultServiceScreenState extends State<FaultServiceScreen> {
             await confirmTaskSubmission(context,issues);
             return;
           }
-        } else if (_form.dirty && !await _form.save()) {
+        } else if ((_form.dirty || _form.autosaving) && !await _form.save()) {
           return;
         }
         if (!mounted) return;
@@ -577,7 +580,7 @@ class _FaultServiceScreenState extends State<FaultServiceScreen> {
               ]),
               TaskOperationCard('Kayıt durumu', [
                 Text(
-                  _form.saving
+                  _form.saving || _form.autosaving
                       ? 'Kaydediliyor…'
                       : _form.error ??
                             (_form.dirty

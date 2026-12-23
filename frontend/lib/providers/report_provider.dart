@@ -109,7 +109,7 @@ class ReportProvider extends ChangeNotifier {
       } catch (e) {
         if (e == AuthFailure.invalidCredentials) rethrow;
         _accept(await repository.report(id));
-        if (data!.detail.item.task.status != 'onay_bekliyor') rethrow;
+        rethrow;
       }
     });
   }

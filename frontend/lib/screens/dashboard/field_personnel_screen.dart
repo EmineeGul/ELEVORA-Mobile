@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../tasks/approval_history_screen.dart';
 
@@ -50,6 +52,7 @@ class FieldPersonnelScreen extends StatefulWidget {
 
 class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with WidgetsBindingObserver {
   late final DashboardProvider _dashboard;
+  Timer? _dashboardTimer;
   late final TaskListProvider _tasks;
   late final CustomerProvider _customers;
   AppTab _tab = AppTab.home;
@@ -94,7 +97,19 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
       });
     if (widget.auth.profile?.role == MobileRole.fieldPersonnel) {
       _dashboard.load();
+      _dashboardTimer = Timer.periodic(
+        const Duration(seconds: 30),
+        (_) => _refreshHome(),
+      );
     }
+  }
+
+  void _refreshHome() {
+    if (!mounted || _endingSession || _tab != AppTab.home ||
+        _detail != null || _customerDetail != null ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
+        ModalRoute.of(context)?.isCurrent != true) return;
+    _dashboard.load();
   }
 
   void _dashboardUpdated() {
@@ -133,6 +148,7 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refreshHome();
     if (state == AppLifecycleState.resumed && _tab == AppTab.settings) {
       widget.auth.refreshDeviceStatus();
     }
@@ -140,6 +156,7 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
 
   @override
   void dispose() {
+    _dashboardTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _detail?.dispose();
     _tasks.dispose();
@@ -174,6 +191,7 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
     if (_detail?.starting == true) return;
     _closeDetail(closeCustomer: true);
     setState(() => _tab = tab);
+    if (tab == AppTab.home) _refreshHome();
     if (tab == AppTab.settings) _loadProfile();
     if (tab == AppTab.customers) _customers.load();
     if (tab != AppTab.tasks) return;
@@ -181,18 +199,19 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
     _tasksOpened = true;
     final values = switch (filter) {
       TaskFilter.today => {'range': 'today', 'dashboardToday': 'true'},
+      TaskFilter.summary => {'range': 'dashboardSummary', 'dashboardToday': 'true'},
       TaskFilter.pending => {
-        'range': 'today',
+        'range': 'dashboardSummary',
         'dashboardToday': 'true',
         'status': 'dashboardPending',
       },
       TaskFilter.inProgress => {
-        'range': 'today',
+        'range': 'dashboardSummary',
         'dashboardToday': 'true',
         'status': 'inProgress',
       },
       TaskFilter.completed => {
-        'range': 'today',
+        'range': 'dashboardSummary',
         'dashboardToday': 'true',
         'status': 'completed',
       },
@@ -273,6 +292,7 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
     });
     detail?.dispose();
     customer?.dispose();
+    if (!closeCustomer) _refreshHome();
   }
 
   void _taskChanged() {
@@ -443,10 +463,11 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
     if (!mounted || _endingSession) return;
     if (destination is AppTab) _select(destination);
     if (destination is int && _detail?.starting != true) _showDetail(destination);
+    if (destination == null) _refreshHome();
   }
 
-  void _openPending(String title, {int? taskId}) {
-    Navigator.of(context).push<void>(
+  Future<void> _openPending(String title, {int? taskId}) async {
+    await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
         settings: RouteSettings(name: title, arguments: taskId),
         builder: (_) => Scaffold(
@@ -455,6 +476,7 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
         ),
       ),
     );
+    _refreshHome();
   }
 
   @override

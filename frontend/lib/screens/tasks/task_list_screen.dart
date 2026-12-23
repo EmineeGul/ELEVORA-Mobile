@@ -92,6 +92,8 @@ class _TaskListScreenState extends State<TaskListScreen> {
       if (values['range'] case final range?)
         'range': range == 'custom'
             ? "${values['dateFrom']} – ${values['dateTo']}"
+            : range == 'dashboardSummary'
+            ? 'Ana sayfa • Günlük özet'
             : values.containsKey('dashboardToday')
             ? 'Ana sayfa • Bugün'
             : taskDateRanges[range]!,

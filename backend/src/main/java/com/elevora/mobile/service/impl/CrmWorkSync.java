@@ -12,6 +12,8 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
 @Profile("!bootstrap")
@@ -34,11 +36,24 @@ public class CrmWorkSync {
         var event = repository.snapshot(organization,person,task,operation);
         var key = UUID.randomUUID();
         repository.pending(organization,key,event);
-        events.publishEvent(new Pending(organization,key,event));
+        var pending = new Pending(organization,key,event);
+        if ("ONAYA_GONDERILDI".equals(operation) || "REVIZYON_BASLATILDI".equals(operation)) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override public void afterCommit() {
+                    if (!deliver(pending)) throw new org.springframework.web.server.ResponseStatusException(
+                            org.springframework.http.HttpStatus.BAD_GATEWAY,
+                            "Mobil kayıt korundu. CRM aktarımı doğrulanamadı.");
+                }
+            });
+        } else events.publishEvent(pending);
     }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void send(Pending pending) {
+        deliver(pending);
+    }
+
+    private boolean deliver(Pending pending) {
         long start = System.nanoTime();
         String failure = null;
         try {
@@ -55,5 +70,6 @@ public class CrmWorkSync {
             LOG.error("CRM work sync audit failed org={} event={} key={}",pending.organization(),
                     pending.event().eventId(),pending.key());
         }
+        return failure == null;
     }
 }

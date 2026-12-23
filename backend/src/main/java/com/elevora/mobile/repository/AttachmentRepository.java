@@ -1,6 +1,7 @@
 package com.elevora.mobile.repository;
 
 import com.elevora.mobile.dto.response.Attachment;
+import com.elevora.mobile.dto.response.CrmFieldRecords;
 import com.elevora.mobile.dto.response.Attachment.Metadata;
 import com.elevora.mobile.repository.MaintenanceRepository.Scope;
 import java.util.*;
@@ -15,6 +16,33 @@ public class AttachmentRepository {
     public AttachmentRepository(JdbcTemplate sql) { this.sql = sql; }
 
     public record Entry(Attachment file, UUID request, String checksum, String key, boolean deleted) {}
+
+    public List<CrmFieldRecords.File> fieldFiles(Scope s) {
+        return sql.query("""
+                select dosya_id,dosya_adi,mime_type,dosya_boyutu,yuklenme_tarihi,fotograf_kategorisi,
+                       aciklama,madde_id,guncelleme from saha_fotograflari
+                where organizasyon_id=? and gorev_id=? and kullanici_id=? and silinme is null and temizleme is null
+                union all
+                select dosya_id,dosya_adi,mime_type,dosya_boyutu,yuklenme_tarihi,kategori,
+                       aciklama,madde_id,guncelleme from saha_belgeleri
+                where organizasyon_id=? and gorev_id=? and kullanici_id=? and silinme is null and temizleme is null
+                order by yuklenme_tarihi desc, dosya_id
+                """, (r,i) -> new CrmFieldRecords.File(new Attachment(r.getObject(1,UUID.class),r.getString(2),
+                r.getString(3),r.getLong(4),r.getTimestamp(5).toInstant(),r.getString(6),r.getString(7),
+                r.getObject(8,Long.class)),r.getTimestamp(9).toInstant().toString()),
+                s.organization(),s.task(),s.person(),s.organization(),s.task(),s.person());
+    }
+
+    public record StoredFile(String mime, long size, String checksum) {}
+
+    public Optional<StoredFile> fieldFile(Scope s, UUID fileId) {
+        return sql.query("""
+                select mime_type,dosya_boyutu,dosya_checksum from gorev_dosyalari
+                where organizasyon_id=? and gorev_id=? and kullanici_id=? and dosya_id=?
+                  and depolama_referansi=cast(dosya_id as text) and silinme is null and temizleme is null
+                """, (r,i) -> new StoredFile(r.getString(1),r.getLong(2),r.getString(3)),
+                s.organization(),s.task(),s.person(),fileId).stream().findFirst();
+    }
 
     public List<Entry> entries(Scope s) {
         return sql.query("""

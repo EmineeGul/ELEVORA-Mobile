@@ -109,9 +109,17 @@ public class TaskRepository {
         filter(where, params, "oncelik", "priority", query.priority());
         filter(where, params, "crm_musteri_id", "customer", query.customerId());
         if (criteria.from() != null) {
-            where.append(SCHEDULE_RANGE);
-            params.addValue("from", criteria.from().atOffset(java.time.ZoneOffset.UTC));
-            params.addValue("until", criteria.until().atOffset(java.time.ZoneOffset.UTC));
+            boolean summary = query.range() == TaskQuery.DateRange.dashboardSummary;
+            boolean today = query.range() == TaskQuery.DateRange.today && Boolean.TRUE.equals(query.dashboardToday());
+            if (summary || today) {
+                where.append(summary ? DashboardRepository.DAILY_SCOPE : DashboardRepository.TODAY);
+                params.addValue("start", criteria.from().atOffset(java.time.ZoneOffset.UTC));
+                params.addValue("end", criteria.until().atOffset(java.time.ZoneOffset.UTC));
+            } else {
+                where.append(SCHEDULE_RANGE);
+                params.addValue("from", criteria.from().atOffset(java.time.ZoneOffset.UTC));
+                params.addValue("until", criteria.until().atOffset(java.time.ZoneOffset.UTC));
+            }
         }
         if (Boolean.TRUE.equals(query.urgent())) {
             where.append(DashboardRepository.OPEN).append(DashboardRepository.URGENT);

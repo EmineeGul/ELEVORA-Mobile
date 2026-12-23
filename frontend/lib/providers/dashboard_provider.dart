@@ -19,20 +19,24 @@ class DashboardProvider extends ChangeNotifier {
 
   Future<void> reload() async {
     await _request;
-    if (!_disposed) await load();
+    if (!_disposed && failure != AuthFailure.invalidCredentials) await load();
   }
 
   Future<void> _load() async {
-    loading = true;
-    failure = null;
-    notifyListeners();
+    if (summary == null) {
+      loading = true;
+      failure = null;
+      notifyListeners();
+    }
     try {
       summary = await _repository.summary();
+      failure = null;
     } on AuthFailure catch (error) {
-      summary = null;
+      if (error != AuthFailure.connection && error != AuthFailure.timeout) {
+        summary = null;
+      }
       failure = error;
     } catch (_) {
-      summary = null;
       failure = AuthFailure.unexpected;
     } finally {
       loading = false;

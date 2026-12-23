@@ -10,7 +10,7 @@ public record TaskQuery(String search, Status status, String priority, String ty
         @DateTimeFormat(iso = DATE) LocalDate dateTo, Boolean urgent, Boolean dashboardToday,
         Sort sort, Integer page, Integer size) {
     public enum Status { pending, inProgress, approval, completed, cancelled, correction, dashboardPending }
-    public enum DateRange { today, week, month }
+    public enum DateRange { today, week, month, dashboardSummary }
     public enum Sort { priority, scheduled }
 
     public static final Set<String> TYPES = Set.of(

@@ -123,6 +123,15 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-028.10 | Çevrimdışı Çıkış ve Oturum İptali | 028.10 | Mobil oturum yönetimi | Kısmi, çevrimdışı iptal için sunucu desteği gerekiyor | [Birleşik prompt](028-09-10-form-protection-offline-logout.md) |
 | PDD-028.11 | Hedefli Testler ve Doğrulama | 028.11 | CRM, mobil backend ve Flutter | Kısmi, 96/97 test geçti | [Birleşik prompt](028-11-12-session-tests-closure.md) |
 | PDD-028.12 | Dokümantasyon ve Kapanış | 028.12 | Güvenli mobil oturum yönetimi | Rapor hazır, kapanış açık | [Birleşik prompt](028-11-12-session-tests-closure.md) |
+| PDD-029.1 | Mobil Ana Sayfa Görev Verilerinin Düzeltilmesi | 029.1 | Ana sayfa | Test çalıştırılmadı | [Prompt](029-01-mobile-dashboard-task-data.md) |
+| PDD-029.1-R01 | Dashboard Tarih Filtrelerinin Tamamlanması | 029.1-R01 | Ana sayfa | Uygulandı, test çalıştırılmadı | [Prompt](029-01-R01-dashboard-date-filters.md) |
+| PDD-030.1 | Otomatik Taslak Kaydetme ve CRM Saha Takibi | 030.1 | Mobil formlar ve CRM görev detayı | Uygulandı, test çalıştırılmadı | [Prompt](030-01-mobile-autosave-crm-field-tracking.md) |
+| PDD-030.2 | CRM Bakım Görevi Kontrol Listesi Entegrasyonunun Düzeltilmesi | 030.2 | Bakım kontrol listesi | A seçeneği R01 ile onaylandı | [Prompt](030-02-crm-maintenance-checklist.md) |
+| PDD-030.2-R01 | CRM Bakım Kontrol Listesi Aktarımı | 030.2-R01 | Bakım kontrol listesi | Uygulandı, test çalıştırılmadı | [Prompt](030-02-R01-crm-maintenance-checklist-transfer.md) |
+| PDD-030.3 | Fotoğraf Aktarımı | 030.3 | CRM görev detayı | Uygulandı, manuel doğrulama bekliyor | [Birleşik prompt](030-03-04-mobile-photos-documents-materials.md) |
+| PDD-030.4 | Belge ve Malzeme Aktarımı | 030.4 | CRM görev detayı | Uygulandı, manuel doğrulama bekliyor | [Birleşik prompt](030-03-04-mobile-photos-documents-materials.md) |
+| PDD-030.5 | Servis Raporu ve Müşteri İmzası | 030.5 | CRM görev detayı | Uygulandı, manuel doğrulama bekliyor | [Birleşik prompt](030-05-06-report-signature-approval.md) |
+| PDD-030.6 | Yönetici Onayı ve Revizyon | 030.6 | CRM ve mobil görev akışı | Uygulandı, manuel doğrulama bekliyor | [Birleşik prompt](030-05-06-report-signature-approval.md) |
 
 [PDD-028 aşama tablosu, test sonuçları ve kapanış koşulları](../modules/authentication/19-pdd-028-session-closure.md)
 

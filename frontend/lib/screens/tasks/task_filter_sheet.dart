@@ -112,7 +112,11 @@ class _TaskFilterSheetState extends State<TaskFilterSheet> {
             _selector(
               'range',
               'Tarih Aralığı',
-              taskDateRanges,
+              {
+                ...taskDateRanges,
+                if (values['range'] == 'dashboardSummary')
+                  'dashboardSummary': 'Ana sayfa • Günlük özet',
+              },
               allLabel: 'Tüm Tarihler',
             ),
             if (custom)

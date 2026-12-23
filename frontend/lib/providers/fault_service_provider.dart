@@ -1,50 +1,43 @@
-import 'dart:async';
+import 'draft_autosave.dart';
 import '../core/storage/form_draft.dart';
 import '../repositories/task_detail_repository.dart';
-import 'package:flutter/foundation.dart';
-
 import '../core/errors/auth_failure.dart';
 import '../models/fault_service_operation.dart';
 import '../models/maintenance_operation.dart';
 import '../repositories/fault_service_repository.dart';
 
-class FaultServiceProvider extends ChangeNotifier {
+class FaultServiceProvider extends DraftAutosave {
   FaultServiceProvider(this.taskId, this.repository)
-      : _draft = repository is FormDraftRepository
+      : super(taskId, repository is FormDraftRepository
             ? (repository as FormDraftRepository).localDraft(taskId, 'fault_service')
-            : null;
-
-  final FormDraft? _draft;
+            : null);
 
   final int taskId;
   final FaultServiceRepository repository;
   FaultServiceOperation? data;
+  @override
   final fields = <String, dynamic>{};
   final checks = <int, Map<String, dynamic>>{};
-  bool loading = false;
-  bool saving = false;
-  bool dirty = false;
-  bool sessionExpired = false;
-  bool _disposed = false;
-  String? error;
 
   Iterable<MaintenanceItem> get items =>
       data?.categories.expand((category) => category.items) ?? [];
 
   Future<void> load() async {
-    if (loading || saving || dirty || _draft?.isCurrent() == false) return;
+    if (disposed || loading || saving || dirty || local?.isCurrent() == false) return;
     loading = true;
     error = null;
     notifyListeners();
     try {
+      await waitForDraft();
+      if (disposed || local?.isCurrent() == false) return;
       final value = await repository.openFaultService(taskId);
-      if (_disposed || dirty || _draft?.isCurrent() == false) return;
+      if (disposed || dirty || local?.isCurrent() == false) return;
       if (value.task.item.task.id != taskId) throw AuthFailure.unexpected;
-      final local = value.editable
-          ? await _draft?.read(value.draft['version'] as int)
+      final restored = value.editable
+          ? await local?.read(value.draft['version'] as int)
           : null;
-      if (!_disposed && !dirty && _draft?.isCurrent() != false) {
-        _use(value, local);
+      if (!disposed && !dirty && local?.isCurrent() != false) {
+        _use(value, restored);
       }
     } catch (failure) {
       _error(failure, 'İşlem formu yüklenemedi.');
@@ -54,43 +47,30 @@ class FaultServiceProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> save() async {
-    if (loading || saving || data?.editable != true || _draft?.isCurrent() == false) return false;
-    saving = true;
-    error = null;
-    notifyListeners();
-    try {
-      final version = fields['version'];
-      final value = await repository.saveFaultService(taskId, {
-        ...fields,
-        'checks': checks.values.toList(),
-      });
-      if (value.task.item.task.id != taskId) throw AuthFailure.unexpected;
-      if (_draft != null && version is int) {
-        if (value.draft['version'] != version + 1) throw AuthFailure.conflict;
-        try {
-          await _draft.acknowledge(version);
-        } catch (_) {
-          error = 'Sunucu kaydı tamamlandı ancak yerel kopya temizlenemedi.';
-        }
-      }
-      if (_disposed || _draft?.isCurrent() == false) return false;
-      _use(value);
-      return true;
-    } catch (failure) {
-      _error(
-        failure,
-        'Taslak kaydedilemedi. Kontrol ve güvenlik bilgilerini gözden geçirin.',
-      );
-      return false;
-    } finally {
-      saving = false;
-      _notify();
-    }
+  @override
+  bool get editable => data?.editable == true && data?.task.paused != true;
+
+  @override
+  Map<String, dynamic> snapshot() => {
+    ...fields,
+    'checks': [for (final entry in checks.values) Map<String, dynamic>.of(entry)],
+  };
+
+  @override
+  Future<void> sendDraft(Map<String, dynamic> body, int expectedVersion) async {
+    final saved = await repository.saveFaultService(taskId, body);
+    if (saved.task.item.task.id != taskId) throw AuthFailure.unexpected;
+    if (saved.draft['version'] != expectedVersion) throw AuthFailure.conflict;
+    if (!disposed && local?.isCurrent() != false) data = saved;
   }
 
+  @override
+  void saveError(Object failure) => _error(failure, 'Taslak kaydedilemedi. Değişikliklerinizi kontrol edin.');
+
   Future<bool> submit() async {
-    if (_draft?.isCurrent() == false) return false;
+    if ((dirty || autosaving) && !await save()) return false;
+    if (disposed || sessionExpired) return false;
+    if (local?.isCurrent() == false) return false;
     final workflow = repository;
     if (workflow is! TaskWorkflow ||
         dirty ||
@@ -113,7 +93,7 @@ class FaultServiceProvider extends ChangeNotifier {
       saving = false;
       _notify();
     }
-    if (!_disposed && !sessionExpired) {
+    if (!disposed && !sessionExpired) {
       final message = error;
       await load();
       if (data?.task.item.task.status == 'onay_bekliyor') return true;
@@ -124,8 +104,9 @@ class FaultServiceProvider extends ChangeNotifier {
   }
 
   Future<List<String>?> verify() async {
-    if (_draft?.isCurrent() == false) return null;
-    if (dirty && !await save() || _disposed) return null;
+    if (local?.isCurrent() == false) return null;
+    if ((dirty || autosaving) && !await save()) return null;
+    if (dirty || disposed || sessionExpired) return null;
     try {
       return await repository.faultServiceReadiness(taskId);
     } catch (failure) {
@@ -149,18 +130,22 @@ class FaultServiceProvider extends ChangeNotifier {
           (check) => MapEntry(check['itemId'] as int, Map.of(check)),
         ),
       );
-    dirty = local != null;
+    startAutosave({
+      for (final entry in value.draft.entries)
+        if (entry.key != 'checks') entry.key: entry.value,
+      'checks': value.draft['checks'],
+    }, restored: local != null);
   }
 
   void change(String key, Object? value) {
-    if (saving || data?.editable != true) return;
+    if (saving || !editable || fields[key] == value) return;
     fields[key] = value;
     if (key == 'faultFound') fields['outcome'] = null;
     _edit();
   }
 
   void changeCheck(int id, String key, Object? value) {
-    if (saving || data?.editable != true) return;
+    if (saving || !editable || checks[id]?[key] == value) return;
     final previous = checks[id];
     final current = key == 'result' && previous?[key] != value
         ? <String, dynamic>{'itemId': id}
@@ -175,19 +160,7 @@ class FaultServiceProvider extends ChangeNotifier {
       fields['recommendation'] = null;
     }
     error = null;
-    dirty = true;
-    unawaited(_persist());
-    _notify();
-  }
-
-  Future<void> _persist() async {
-    try {
-      await _draft?.persist({...fields, 'checks': checks.values.toList()});
-    } catch (_) {
-      if (_disposed || !dirty) return;
-      error = 'Yerel taslak kaydedilemedi. Formu kapatmadan önce kaydedin.';
-      _notify();
-    }
+    edited();
   }
 
   static bool text(Object? value) => value is String && value.trim().isNotEmpty;
@@ -300,7 +273,7 @@ class FaultServiceProvider extends ChangeNotifier {
   }
 
   void _error(Object failure, String fallback) {
-    if (_disposed) return;
+    if (disposed) return;
     sessionExpired = failure == AuthFailure.invalidCredentials;
     error = switch (failure) {
       AuthFailure.conflict =>
@@ -314,12 +287,6 @@ class FaultServiceProvider extends ChangeNotifier {
   }
 
   void _notify() {
-    if (!_disposed) notifyListeners();
-  }
-
-  @override
-  void dispose() {
-    _disposed = true;
-    super.dispose();
+    if (!disposed) notifyListeners();
   }
 }

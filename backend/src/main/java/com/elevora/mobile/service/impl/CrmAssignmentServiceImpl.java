@@ -58,6 +58,17 @@ public class CrmAssignmentServiceImpl implements CrmAssignmentService {
                 atZone(task.scheduled(), zone), atZone(task.deadline(), zone))) {
             throw AuthFailure.forbidden();
         }
+        if ("bakim".equals(task.type()) && task.checks() != null && !task.checks().isEmpty()) {
+            var ids = new java.util.HashSet<Long>();
+            int position = 0;
+            for (var check : task.checks()) {
+                if (check == null || check.id() <= 0 || !ids.add(check.id()) || check.position() != ++position
+                        || check.title() == null || check.title().isBlank() || check.title().length() > 250) {
+                    throw AuthFailure.unavailable();
+                }
+            }
+            tasks.appendMaintenanceChecks(identity.organization().id(), identity.user().id(), task);
+        }
     }
 
     @Override

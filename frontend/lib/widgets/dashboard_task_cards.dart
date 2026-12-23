@@ -185,11 +185,11 @@ class DashboardTaskCard extends StatelessWidget {
                 style: const TextStyle(fontSize: 12),
               ),
             ),
-          if (time != null)
+          if (time != null || !urgent)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 5),
               child: Text(
-                '◷ ${_time(time)}',
+                time == null ? 'Planlanmamış' : '◷ ${_time(time)}',
                 style: const TextStyle(color: AppColors.muted, fontSize: 12),
               ),
             ),
@@ -282,7 +282,7 @@ class DashboardMaintenanceCard extends StatelessWidget {
                   [
                     if (task.customerId != null) 'Müşteri #${task.customerId}',
                     if (task.elevatorId != null) 'Asansör #${task.elevatorId}',
-                    'Planlı Bakım',
+                    task.type == 'bakim' ? 'Planlı Bakım' : taskTypes[task.type] ?? task.type,
                   ].join(' • '),
                   style: const TextStyle(fontSize: 12, color: AppColors.muted),
                 ),
