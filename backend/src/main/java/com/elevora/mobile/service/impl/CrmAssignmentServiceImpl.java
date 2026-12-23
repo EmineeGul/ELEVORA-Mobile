@@ -42,6 +42,17 @@ public class CrmAssignmentServiceImpl implements CrmAssignmentService {
                 || task.crmTaskId() != ref.crmTaskId() || task.version() < 0) {
             throw AuthFailure.forbidden();
         }
+        if (ref.editVersion() != null && (ref.cancellationVersion() != null || task.cancelled()
+                || !task.mobile() || ref.editVersion() != task.version() || ref.linksChanged() == null)) {
+            throw AuthFailure.forbidden();
+        }
+        if (ref.cancellationVersion() != null || task.cancelled()) {
+            if (!task.cancelled() || !task.mobile() || !Long.valueOf(task.version()).equals(ref.cancellationVersion())
+                    || task.assignmentId() == null || task.assignmentId() <= 0 || !tasks.cancel(task)) {
+                throw AuthFailure.forbidden();
+            }
+            return;
+        }
         if (!task.mobile()) {
             tasks.removeAssignee(task);
             return;
@@ -54,6 +65,13 @@ public class CrmAssignmentServiceImpl implements CrmAssignmentService {
         }
         var identity = mapping.mapAssignment(crm);
         var zone = ZoneId.of(crm.timeZone());
+        if (ref.editVersion() != null) {
+            if (!tasks.edit(identity.organization().id(), identity.user().id(), task,
+                    atZone(task.scheduled(), zone), atZone(task.deadline(), zone), ref.linksChanged())) {
+                throw AuthFailure.forbidden();
+            }
+            return;
+        }
         if (!tasks.assign(identity.organization().id(), identity.user().id(), task,
                 atZone(task.scheduled(), zone), atZone(task.deadline(), zone))) {
             throw AuthFailure.forbidden();
@@ -79,7 +97,7 @@ public class CrmAssignmentServiceImpl implements CrmAssignmentService {
                 .orElseThrow(AuthFailure::forbidden);
         var task = client.assignment(new CrmAssignmentReference(owner.crmOrganizationId(), owner.crmTaskId(),
                 owner.crmUserId()));
-        if (!task.mobile() || task.crmOrganizationId() != owner.crmOrganizationId()
+        if (task.cancelled() || !task.mobile() || task.crmOrganizationId() != owner.crmOrganizationId()
                 || task.crmUserId() != owner.crmUserId() || task.crmTaskId() != owner.crmTaskId()
                 || (owner.assignmentId() == null ? task.version() != owner.version()
                     : !owner.assignmentId().equals(task.assignmentId()))) throw AuthFailure.forbidden();

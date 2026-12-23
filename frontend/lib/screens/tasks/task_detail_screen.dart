@@ -86,7 +86,8 @@ class TaskDetailScreen extends StatelessWidget {
           ),
         );
       }
-      final active =
+      final cancelled = detail.item.task.status == 'iptal_edildi';
+      final active = !cancelled &&
           detail.running &&
           const {'bakim', 'ariza', 'kontrol'}.contains(detail.item.task.type);
       final busy =
@@ -102,11 +103,13 @@ class TaskDetailScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(16),
                 children: [
                   TaskDetailSummary(detail),
+                  if (cancelled)
+                    const Text('Görev CRM üzerinden iptal edildi. Yeni işlem yapılamaz.'),
                   if (detail.planning.startedAt case final started?)
                     TaskElapsedTime(
                       startedAt: started,
                       milliseconds: detail.milliseconds,
-                      running: detail.running,
+                      running: !cancelled && detail.running,
                     ),
                   const SizedBox(height: 12),
                   TaskDetailSections(detail, onReference: onReference),
@@ -158,7 +161,7 @@ class TaskDetailScreen extends StatelessWidget {
                 ],
               ),
             ),
-          if (detail.planning.acceptanceVersion case final version?)
+          if (detail.planning.acceptanceVersion case final version? when !cancelled)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               child: SizedBox(
@@ -178,7 +181,7 @@ class TaskDetailScreen extends StatelessWidget {
               child: Text('Kabul edildi · ${MaterialLocalizations.of(context).formatShortDate(date)} '
                   '${TimeOfDay.fromDateTime(date).format(context)}'),
             ),
-          if (detail.action != TaskAction.none)
+          if (!cancelled && detail.action != TaskAction.none)
             Container(
               width: double.infinity,
               decoration: const BoxDecoration(

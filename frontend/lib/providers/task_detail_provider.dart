@@ -53,6 +53,7 @@ class TaskDetailProvider extends ChangeNotifier {
         starting ||
         loading ||
         loadingHistory ||
+        data?.item.task.status == 'iptal_edildi' ||
         data?.action != TaskAction.start) {
       return;
     }
@@ -104,7 +105,8 @@ class TaskDetailProvider extends ChangeNotifier {
 
   Future<void> transition(String action, {int? version}) async {
     final workflow = _repository;
-    if (workflow is! TaskWorkflow ||
+    if (data?.item.task.status == 'iptal_edildi' ||
+        workflow is! TaskWorkflow ||
         starting ||
         loading ||
         loadingHistory ||

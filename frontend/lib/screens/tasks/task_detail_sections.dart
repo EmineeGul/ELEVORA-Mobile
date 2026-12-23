@@ -229,6 +229,7 @@ class TaskHistorySection extends StatelessWidget {
                   children: [
                     Text(switch (entry.operation) {
                       'GOREV_BASLATILDI' => 'Görev Başlatıldı',
+                      'GOREV_IPTAL_EDILDI' => 'Görev CRM üzerinden iptal edildi',
                       'ARA_VERILDI' => 'Ara verildi',
                       'GOREVE_DEVAM_EDILDI' => 'Göreve devam edildi',
                       'ONAYA_GONDERILDI' => 'Yönetici onayına gönderildi',

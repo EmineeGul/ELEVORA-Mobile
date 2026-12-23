@@ -68,6 +68,7 @@ public class WorkflowServiceImpl implements WorkflowService {
         var s = new Scope(user.organizationId(), user.userId(), id);
         if (!tasks.lockAssignedTask(s.organization(), s.person(), id)) throw missing();
         var row = tasks.detail(s.organization(), s.person(), id).orElseThrow(WorkflowServiceImpl::missing);
+        if ("iptal_edildi".equals(row.task().status())) throw conflict();
         boolean admin = user.role() == MobileRole.COMPANY_ADMIN;
         boolean upkeep = "bakim".equals(row.task().type());
         if (upkeep ? admin : !Set.of("ariza","kontrol").contains(row.task().type())) throw missing();

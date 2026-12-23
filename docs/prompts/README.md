@@ -132,6 +132,10 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-030.4 | Belge ve Malzeme Aktarımı | 030.4 | CRM görev detayı | Uygulandı, manuel doğrulama bekliyor | [Birleşik prompt](030-03-04-mobile-photos-documents-materials.md) |
 | PDD-030.5 | Servis Raporu ve Müşteri İmzası | 030.5 | CRM görev detayı | Uygulandı, manuel doğrulama bekliyor | [Birleşik prompt](030-05-06-report-signature-approval.md) |
 | PDD-030.6 | Yönetici Onayı ve Revizyon | 030.6 | CRM ve mobil görev akışı | Uygulandı, manuel doğrulama bekliyor | [Birleşik prompt](030-05-06-report-signature-approval.md) |
+| PDD-030.7.1 | Derleme ve Migration Kontrolü | 030.7.1 | CRM ve mobil | Kontrol edildi | [Prompt](030-07-01-compile-migration-check.md) |
+| PDD-031.1 | CRM ve Mobil Bütüncül Entegrasyon Eksiklerinin Tespiti | 031.1 | CRM ve mobil | İncelendi | [Prompt](031-01-crm-mobile-integration-gaps.md) |
+| PDD-031.2.1 | Görev İptal Senkronizasyonu | 031.2.1 | CRM ve mobil | Uygulandı, doğrulama bekliyor | [Prompt](031-02-01-task-cancellation-sync.md) |
+| PDD-031.2.2 | Görev Düzenleme Senkronizasyonu | 031.2.2 | CRM ve mobil | Uygulandı, doğrulama bekliyor | [Prompt](031-02-02-task-edit-sync.md) |
 
 [PDD-028 aşama tablosu, test sonuçları ve kapanış koşulları](../modules/authentication/19-pdd-028-session-closure.md)
 

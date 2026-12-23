@@ -33,8 +33,14 @@ public class CrmAssignmentController {
     }
 
     @PostMapping("/internal/crm/task-assignments")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void receive(@RequestBody CrmAssignmentReference reference) {
+    public org.springframework.http.ResponseEntity<Void> receive(@RequestBody CrmAssignmentReference reference) {
         assignments.receive(reference);
+        var response = org.springframework.http.ResponseEntity.noContent();
+        if (reference.cancellationVersion() != null) {
+            response.header("X-Cancellation-Version", reference.cancellationVersion().toString());
+        } else if (reference.editVersion() != null) {
+            response.header("X-Edit-Version", reference.editVersion().toString());
+        }
+        return response.build();
     }
 }
