@@ -136,6 +136,8 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-031.1 | CRM ve Mobil Bütüncül Entegrasyon Eksiklerinin Tespiti | 031.1 | CRM ve mobil | İncelendi | [Prompt](031-01-crm-mobile-integration-gaps.md) |
 | PDD-031.2.1 | Görev İptal Senkronizasyonu | 031.2.1 | CRM ve mobil | Uygulandı, doğrulama bekliyor | [Prompt](031-02-01-task-cancellation-sync.md) |
 | PDD-031.2.2 | Görev Düzenleme Senkronizasyonu | 031.2.2 | CRM ve mobil | Uygulandı, doğrulama bekliyor | [Prompt](031-02-02-task-edit-sync.md) |
+| PDD-031.2.3 | Personel değişikliği | 031.2.3 | CRM ve mobil | Uygulandı, doğrulama bekliyor | [Prompt](031-02-03-task-reassignment.md) |
+| PDD-031.2.4-A | Kalıcı aktarım kuyruğu | 031.2.4-A | CRM backend | Migration ve doğrulama bekliyor | [Prompt](031-02-04-a-transfer-outbox.md) |
 
 [PDD-028 aşama tablosu, test sonuçları ve kapanış koşulları](../modules/authentication/19-pdd-028-session-closure.md)
 

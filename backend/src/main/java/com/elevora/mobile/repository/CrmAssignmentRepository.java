@@ -150,13 +150,22 @@ public class CrmAssignmentRepository {
     }
 
     public void removeAssignee(CrmAssignment task) {
-        db.update("""
+        int changed = db.update("""
                 update gorevler g set atanan_kullanici_id=null, crm_version=?,
                     crm_atama_id=null, kabul_eden_id=null, kabul_tarihi=null,
                     son_senkronizasyon_tarihi=current_timestamp, guncellenme_tarihi=current_timestamp
                 from organizasyonlar o where g.organizasyon_id=o.id and o.crm_organizasyon_id=?
                     and g.crm_gorev_id=? and g.crm_version < ?
+                    and g.baslama_tarihi is null and g.mobil_durumu='TASLAK'
+                    and g.crm_durumu in ('acik','atandi')
                 """, task.version(), task.crmOrganizationId(), task.crmTaskId(), task.version());
+        if (changed == 0 && Boolean.TRUE.equals(db.queryForObject("""
+                select exists(select 1 from gorevler g join organizasyonlar o on o.id=g.organizasyon_id
+                    where o.crm_organizasyon_id=? and g.crm_gorev_id=?
+                      and (g.crm_version<>? or g.atanan_kullanici_id is not null))
+                """, Boolean.class, task.crmOrganizationId(), task.crmTaskId(), task.version()))) {
+            throw com.elevora.mobile.exception.AuthFailure.forbidden();
+        }
     }
 
     public boolean edit(long organization, long user, CrmAssignment task,
@@ -209,6 +218,8 @@ public class CrmAssignmentRepository {
                     crm_version, planlanan_baslangic, son_tarih, crm_atama_id, crm_bakim_id, crm_durumu, son_senkronizasyon_tarihi)
                 values (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'atandi',current_timestamp)
                 on conflict (organizasyon_id, crm_gorev_id) do update set
+                    crm_durumu=case when g.crm_atama_id=excluded.crm_atama_id
+                        and g.atanan_kullanici_id=excluded.atanan_kullanici_id then g.crm_durumu else 'atandi' end,
                     crm_atama_id=excluded.crm_atama_id,
                     crm_bakim_id=case when g.baslama_tarihi is null then excluded.crm_bakim_id else g.crm_bakim_id end,
                     kabul_eden_id=case when g.crm_atama_id=excluded.crm_atama_id
@@ -222,6 +233,9 @@ public class CrmAssignmentRepository {
                     son_tarih=excluded.son_tarih, son_senkronizasyon_tarihi=current_timestamp,
                     guncellenme_tarihi=current_timestamp
                 where g.crm_version < excluded.crm_version
+                  and ((g.crm_atama_id=excluded.crm_atama_id and g.atanan_kullanici_id=excluded.atanan_kullanici_id)
+                       or (g.baslama_tarihi is null and g.mobil_durumu='TASLAK'
+                           and g.crm_durumu in ('acik','atandi')))
                   and (g.baslama_tarihi is null or (g.crm_musteri_id is not distinct from excluded.crm_musteri_id
                        and g.crm_asansor_id is not distinct from excluded.crm_asansor_id
                        and g.gorev_turu=excluded.gorev_turu
@@ -243,7 +257,7 @@ public class CrmAssignmentRepository {
         }
         return Boolean.TRUE.equals(db.queryForObject("""
                 select exists(select 1 from gorevler where organizasyon_id=? and crm_gorev_id=?
-                    and atanan_kullanici_id=? and crm_version=?)
-                """, Boolean.class, organization, task.crmTaskId(), user, task.version()));
+                    and atanan_kullanici_id=? and crm_atama_id=? and crm_version=?)
+                """, Boolean.class, organization, task.crmTaskId(), user, task.assignmentId(), task.version()));
     }
 }
