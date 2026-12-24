@@ -138,6 +138,10 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-031.2.2 | Görev Düzenleme Senkronizasyonu | 031.2.2 | CRM ve mobil | Uygulandı, doğrulama bekliyor | [Prompt](031-02-02-task-edit-sync.md) |
 | PDD-031.2.3 | Personel değişikliği | 031.2.3 | CRM ve mobil | Uygulandı, doğrulama bekliyor | [Prompt](031-02-03-task-reassignment.md) |
 | PDD-031.2.4-A | Kalıcı aktarım kuyruğu | 031.2.4-A | CRM backend | Migration ve doğrulama bekliyor | [Prompt](031-02-04-a-transfer-outbox.md) |
+| PDD-031.2.5 | Outbox Otomatik Retry Mekanizması | 031.2.5 | CRM backend | Migration ve doğrulama bekliyor | [Prompt](031-02-05-outbox-retry.md) |
+| PDD-031.2.6 | Onay ve Revizyon İşlem Güvenliği | 031.2.6 | CRM backend | Migration ve doğrulama bekliyor | [Prompt](031-02-06-review-outbox.md) |
+| PDD-031.2.7 | CRM Aktarım Durumu ve Manuel Retry Yönetimi | 031.2.7 | CRM görev detayı | Uygulandı, doğrulama bekliyor | [Prompt](031-02-07-transfer-management.md) |
+| PDD-031.2.8 | Bütünleşik Doğrulama ve Kapanış | 031.2.8 | PDD-031.2.1–031.2.7 | PARTIAL, kapanış açık | [Prompt](031-02-08-integrated-verification.md) · [Rapor](031-02-08-verification-report.md) |
 
 [PDD-028 aşama tablosu, test sonuçları ve kapanış koşulları](../modules/authentication/19-pdd-028-session-closure.md)
 

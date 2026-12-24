@@ -30,7 +30,7 @@ class TaskServiceTests {
         var now = Instant.parse("2026-12-13T22:00:00Z");
         when(tenant.identity()).thenReturn(new AccessIdentity(5,7,MobileRole.FIELD_PERSONNEL,UUID.randomUUID()));
         when(dashboard.zone(7)).thenReturn("Europe/Istanbul");
-        var service = new TaskServiceImpl(tasks,dashboard,tenant,new TaskMapper(),Clock.fixed(now,ZoneOffset.UTC));
+        var service = new TaskServiceImpl(tasks,dashboard,tenant,new TaskMapper(),Clock.fixed(now,ZoneOffset.UTC), Optional.empty());
         for (String status : List.of("devam_ediyor","onay_bekliyor","duzeltme_bekliyor","tamamlandi")) {
             var row = new TaskRepository.Row(9,"T","Bakım","bakim",status,"orta",null,null,null,null,null,null,0,0,null);
             for (long offset : new long[]{-5000,5000}) {
@@ -51,7 +51,7 @@ class TaskServiceTests {
         var clock = Clock.fixed(now, ZoneOffset.UTC);
         when(tenant.identity()).thenReturn(new AccessIdentity(5, 7, MobileRole.FIELD_PERSONNEL, UUID.randomUUID()));
         when(dashboard.zone(7)).thenReturn("Europe/Istanbul");
-        var service = new TaskServiceImpl(tasks, dashboard, tenant, new TaskMapper(), clock);
+        var service = new TaskServiceImpl(tasks, dashboard, tenant, new TaskMapper(), clock, Optional.empty());
 
         for (String status : List.of("onay_bekliyor", "tamamlandi", "kapatildi", "iptal_edildi")) {
             var row = new TaskRepository.Row(9, "GRV-9", "Bakım", "bakim", status, "kritik",
@@ -72,7 +72,7 @@ class TaskServiceTests {
         when(tenant.identity()).thenReturn(new AccessIdentity(5, 7, MobileRole.FIELD_PERSONNEL, UUID.randomUUID()));
         when(dashboard.zone(7)).thenReturn("Europe/Istanbul");
         when(tasks.list(any())).thenReturn(new TaskRepository.Result(List.of(), 0, new TaskPage.Counts(0, 0, 0, 0, 0)));
-        var service = new TaskServiceImpl(tasks, dashboard, tenant, new TaskMapper(), Clock.systemUTC());
+        var service = new TaskServiceImpl(tasks, dashboard, tenant, new TaskMapper(), Clock.systemUTC(), Optional.empty());
         service.list(new TaskQuery("  İğne Işık ÇÖŞÜ  ", null, null, null, null, null,
                 null, null, null, null, null, null, null));
         verify(tasks).list(argThat(c -> c.search().equals("İğne Işık ÇÖŞÜ")));
@@ -87,7 +87,7 @@ class TaskServiceTests {
         when(tenant.identity()).thenReturn(new AccessIdentity(5, 7, MobileRole.FIELD_PERSONNEL, UUID.randomUUID()));
         when(dashboard.zone(7)).thenReturn("Europe/Istanbul");
         when(tasks.list(any())).thenReturn(new TaskRepository.Result(List.of(), 0, new TaskPage.Counts(0, 0, 0, 0, 0)));
-        var service = new TaskServiceImpl(tasks, dashboard, tenant, new TaskMapper(), clock);
+        var service = new TaskServiceImpl(tasks, dashboard, tenant, new TaskMapper(), clock, Optional.empty());
 
         var page = service.list(new TaskQuery("  bakım  ", null, null, null, null, TaskQuery.DateRange.week,
                 null, null, null, null, null, null, null));

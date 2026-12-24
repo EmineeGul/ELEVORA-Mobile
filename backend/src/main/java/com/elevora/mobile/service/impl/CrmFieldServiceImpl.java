@@ -93,6 +93,8 @@ public class CrmFieldServiceImpl implements CrmFieldService {
         var delivery = (ObjectNode)json.readTree(row.delivery());
         delivery.remove("checksum");
         data.set("delivery",delivery);
+        data.put("reviewable", "CRM_BEKLIYOR".equals(row.decision())
+                && "onay_bekliyor".equals(row.status()) && row.frozen());
         return data;
     }
 
