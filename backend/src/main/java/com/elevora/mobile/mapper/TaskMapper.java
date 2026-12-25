@@ -18,6 +18,14 @@ public class TaskMapper {
                 local(row.deadline(), zone), local(row.completedAt(), zone), overdue, progress, row.approval());
     }
 
+    public TaskDetail.Relations relations(Row task, com.elevora.mobile.service.CrmTaskAssetService.Assets assets) {
+        if (!java.util.Objects.equals(task.customerId(), assets.crmCustomerId())) return null;
+        boolean elevator = task.elevatorId() != null && task.elevatorId().equals(assets.crmElevatorId());
+        return new TaskDetail.Relations(assets.customerName(), assets.customerPhone(), assets.customerAddress(),
+                null, null, elevator ? assets.elevatorCode() : null, elevator ? assets.brand() : null,
+                elevator ? assets.model() : null, elevator ? assets.elevatorLocationAddress() : null);
+    }
+
     public TaskDetail.Planning planning(TaskRepository.DetailRow row, ZoneId zone) {
         return new TaskDetail.Planning(local(row.createdAt(), zone), local(row.startedAt(), zone));
     }

@@ -141,15 +141,40 @@ public class CrmAssignmentRepository {
                 """,target.organization(),target.task(),target.status());
         var key = "cancel:" + event.crmOrganizationId() + ":" + event.crmTaskId() + ":" + event.version();
         var id = java.util.UUID.nameUUIDFromBytes(key.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        return db.update("""
+        db.update("""
                 insert into bildirimler (organizasyon_id,kullanici_id,gorev_id,bildirim_turu,baslik,mesaj,olay_kimligi)
                 select organizasyon_id,atanan_kullanici_id,id,'GOREV_DEGISIKLIK','Görev iptal edildi',
                        concat(gorev_no,' numaralı görev CRM üzerinden iptal edildi.'),?
                 from gorevler where organizasyon_id=? and id=? and atanan_kullanici_id=?
-                """,id,target.organization(),target.task(),target.person()) == 1;
+                on conflict (organizasyon_id,kullanici_id,olay_kimligi) do nothing
+                """,id,target.organization(),target.task(),target.person());
+        return true;
+    }
+
+    private record Previous(long organization, long person, long task, String number) {}
+
+    private Previous previous(CrmAssignment task) {
+        return db.query("""
+                select g.organizasyon_id,g.atanan_kullanici_id,g.id,g.gorev_no
+                from gorevler g join organizasyonlar o on o.id=g.organizasyon_id
+                where o.crm_organizasyon_id=? and g.crm_gorev_id=? and g.atanan_kullanici_id is not null
+                  and g.crm_version < ? for update of g
+                """, (rs,i) -> new Previous(rs.getLong(1),rs.getLong(2),rs.getLong(3),rs.getString(4)),
+                task.crmOrganizationId(),task.crmTaskId(),task.version()).stream().findFirst().orElse(null);
+    }
+
+    private void notifyPrevious(Previous old, CrmAssignment task) {
+        var key = "removed:" + task.crmOrganizationId() + ":" + task.crmTaskId() + ":" + task.version();
+        db.update("""
+                insert into bildirimler (organizasyon_id,kullanici_id,gorev_id,bildirim_turu,baslik,mesaj,olay_kimligi)
+                values (?,?,?,'GOREV_DEGISIKLIK','Görev ataması kaldırıldı',?,?)
+                on conflict (organizasyon_id,kullanici_id,olay_kimligi) do nothing
+                """, old.organization(),old.person(),old.task(),old.number() + " numaralı görev artık size atanmamış.",
+                java.util.UUID.nameUUIDFromBytes(key.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
     }
 
     public void removeAssignee(CrmAssignment task) {
+        var old = previous(task);
         int changed = db.update("""
                 update gorevler g set atanan_kullanici_id=null, crm_version=?,
                     crm_atama_id=null, kabul_eden_id=null, kabul_tarihi=null,
@@ -159,6 +184,7 @@ public class CrmAssignmentRepository {
                     and g.baslama_tarihi is null and g.mobil_durumu='TASLAK'
                     and g.crm_durumu in ('acik','atandi')
                 """, task.version(), task.crmOrganizationId(), task.crmTaskId(), task.version());
+        if (changed == 1 && old != null) notifyPrevious(old, task);
         if (changed == 0 && Boolean.TRUE.equals(db.queryForObject("""
                 select exists(select 1 from gorevler g join organizasyonlar o on o.id=g.organizasyon_id
                     where o.crm_organizasyon_id=? and g.crm_gorev_id=?
@@ -212,6 +238,7 @@ public class CrmAssignmentRepository {
 
     public boolean assign(long organization, long user, CrmAssignment task,
                           OffsetDateTime scheduled, OffsetDateTime deadline) {
+        var old = previous(task);
         int changed = db.update("""
                 insert into gorevler as g (organizasyon_id, crm_gorev_id, atanan_kullanici_id,
                     crm_musteri_id, crm_asansor_id, gorev_no, baslik, gorev_turu, oncelik, aciklama,
@@ -244,6 +271,7 @@ public class CrmAssignmentRepository {
                 task.title(), task.type(), task.priority(), task.description(), task.version(), scheduled, deadline,
                 task.assignmentId(),task.maintenanceId());
         if (changed == 1) {
+            if (old != null && old.person() != user) notifyPrevious(old, task);
             var key = "assignment:" + task.crmOrganizationId() + ":" + task.crmTaskId() + ":" + task.assignmentId();
             var event = java.util.UUID.nameUUIDFromBytes(key.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             db.update("""

@@ -25,6 +25,8 @@ public class NotificationServiceImpl implements NotificationService {
     private final WorkflowRepository workflow;
     private final DashboardRepository dashboard;
     private final Clock clock;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.elevora.mobile.service.CrmTaskAssetService assets;
 
     public NotificationServiceImpl(TenantContext tenant, WorkflowRepository workflow,
             DashboardRepository dashboard, Clock clock) {
@@ -63,7 +65,12 @@ public class NotificationServiceImpl implements NotificationService {
         boolean admin = user.role() == MobileRole.COMPANY_ADMIN;
         var records = workflow.notifications(user.organizationId(), user.userId(), admin,
                 query, zone);
-        return new NotificationPage(records.items(), records.counts(), records.filteredTotal(), query.page(),
+        var items = records.items();
+        if (assets != null) {
+            var labels = assets.labels(items.stream().map(NotificationPage.Item::crmTaskId).toList());
+            items = items.stream().map(item -> item.withLabels(labels)).toList();
+        }
+        return new NotificationPage(items, records.counts(), records.filteredTotal(), query.page(),
                 (query.page() + 1L) * query.size() < records.filteredTotal(), LocalDate.now(clock.withZone(zone)));
     }
 

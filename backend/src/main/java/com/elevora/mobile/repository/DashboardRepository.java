@@ -39,7 +39,7 @@ public interface DashboardRepository extends Repository<DashboardTask, Long> {
             + " and (planlanan_baslangic is null or (planlanan_baslangic >= :start and planlanan_baslangic < :end)))"
             + " or (task_status in (" + COMPLETED_STATUSES + ") and bitis_tarihi >= :start and bitis_tarihi < :end)) ";
     String TASK = """
-        select id, gorev_no as number, baslik as title, gorev_turu as type,
+        select id, crm_gorev_id as "crmTaskId", gorev_no as number, baslik as title, gorev_turu as type,
                task_status as status, oncelik as priority,
                crm_musteri_id as "customerId", crm_asansor_id as "elevatorId",
                planlanan_baslangic as scheduled
@@ -145,6 +145,7 @@ public interface DashboardRepository extends Repository<DashboardTask, Long> {
 
     interface TaskRow {
         long getId();
+        Long getCrmTaskId();
         String getNumber();
         String getTitle();
         String getType();

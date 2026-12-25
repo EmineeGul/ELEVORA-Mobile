@@ -25,6 +25,14 @@ public class DashboardServiceImpl implements DashboardService {
     private final DashboardMapper mapper;
     private final TenantContext tenant;
     private final Clock clock;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.elevora.mobile.service.CrmTaskAssetService assets;
+
+    private com.elevora.mobile.service.CrmTaskAssetService.Labels labels(
+            java.util.stream.Stream<? extends DashboardRepository.TaskRow> rows) {
+        return assets == null ? new com.elevora.mobile.service.CrmTaskAssetService.Labels(java.util.Map.of())
+                : assets.labels(rows.map(DashboardRepository.TaskRow::getCrmTaskId).toList());
+    }
 
     public DashboardServiceImpl(DashboardRepository repository, DashboardMapper mapper, TenantContext tenant, Clock clock) {
         this.repository = repository;
@@ -43,15 +51,17 @@ public class DashboardServiceImpl implements DashboardService {
         var until = now.atZone(zone).plusDays(7).toInstant();
         var today = now.atZone(zone).toLocalDate();
         var monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
-        return repository.calendarItems(identity.organizationId(), identity.userId(), now, until,
+        var items = repository.calendarItems(identity.organizationId(), identity.userId(), now, until,
                         today.atStartOfDay(zone).toInstant(), today.plusDays(1).atStartOfDay(zone).toInstant(),
-                        monday.atStartOfDay(zone).toInstant(), monday.plusWeeks(1).atStartOfDay(zone).toInstant()).stream()
-                .map(row -> new DashboardSummary.CalendarItem(row.getId(), row.getNumber(), row.getType(),
+                        monday.atStartOfDay(zone).toInstant(), monday.plusWeeks(1).atStartOfDay(zone).toInstant());
+        var labels = labels(items.stream());
+        return items.stream().map(row -> new DashboardSummary.CalendarItem(row.getId(), row.getNumber(), row.getType(),
                         row.getStatus(), row.getPriority(), row.getCustomerId(), row.getElevatorId(),
                         row.getScheduled() == null ? null : LocalDateTime.ofInstant(row.getScheduled(), zone),
                         row.getUpcoming(), row.getUrgent(),
                         row.getOverdue() ? Duration.between(row.getDeadline(), now).getSeconds() : null,
-                        row.getToday(), row.getThisWeek()))
+                        row.getToday(), row.getThisWeek(), row.getTitle(),
+                        labels.forTask(row.getCrmTaskId(), row.getCustomerId(), row.getElevatorId())))
                 .toList();
     }
 
@@ -85,10 +95,14 @@ public class DashboardServiceImpl implements DashboardService {
         var start = date.atStartOfDay(zone).toInstant();
         var end = date.plusDays(1).atStartOfDay(zone).toInstant();
         var counts = repository.daily(organization, person, start, end);
+        var urgent = repository.urgent(organization, person);
+        var today = repository.today(organization, person, start, end);
+        var maintenance = repository.maintenance(organization, person, now);
+        var labels = labels(java.util.stream.Stream.of(urgent, today, maintenance).flatMap(List::stream));
         return new DashboardSummary(date, counts.getTotal(), counts.getPending(), counts.getInProgress(),
                 counts.getCompleted(), repository.unread(organization, person), repository.urgentCount(organization, person),
-                repository.urgent(organization, person).stream().map(row -> mapper.task(row, zone)).toList(),
-                repository.today(organization, person, start, end).stream().map(row -> mapper.task(row, zone)).toList(),
-                repository.maintenance(organization, person, now).stream().map(row -> mapper.task(row, zone)).toList());
+                urgent.stream().map(row -> mapper.task(row, zone, labels)).toList(),
+                today.stream().map(row -> mapper.task(row, zone, labels)).toList(),
+                maintenance.stream().map(row -> mapper.task(row, zone, labels)).toList());
     }
 }

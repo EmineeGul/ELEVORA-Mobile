@@ -17,7 +17,15 @@ public record NotificationPage(List<Item> items, Counts counts, long filteredTot
     public record Item(long id, String type, String title, String message, String priority,
             String createdAt, boolean read, String readAt, Long taskId,
             String taskNumber, String taskTitle, Long customerId,
-            Boolean urgent, Boolean actionRequired) {
+            Boolean urgent, Boolean actionRequired,
+            @com.fasterxml.jackson.annotation.JsonIgnore Long crmTaskId,
+            @com.fasterxml.jackson.annotation.JsonIgnore Long elevatorId,
+            com.elevora.mobile.service.CrmTaskAssetService.Names names) {
+        public Item withLabels(com.elevora.mobile.service.CrmTaskAssetService.Labels labels) {
+            return new Item(id, type, title, message, priority, createdAt, read, readAt, taskId,
+                    taskNumber, taskTitle, customerId, urgent, actionRequired, crmTaskId, elevatorId,
+                    labels.forTask(crmTaskId, customerId, elevatorId));
+        }
         public String getRelatedRecordType() { return taskId == null ? null : "TASK"; }
         public Long getRelatedRecordId() { return taskId; }
     }

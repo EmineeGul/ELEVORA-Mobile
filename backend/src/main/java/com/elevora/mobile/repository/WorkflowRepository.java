@@ -90,7 +90,7 @@ public class WorkflowRepository {
         var query = """
             with inbox as (
                 select b.*, g.id as visible_task, g.oncelik, g.crm_durumu, g.mobil_durumu, g.kabul_tarihi,
-                       g.gorev_no, g.baslik as task_title, g.crm_musteri_id,
+                       g.gorev_no, g.baslik as task_title, g.crm_musteri_id, g.crm_gorev_id, g.crm_asansor_id,
                        case when b.bildirim_turu='DUZELTME' and g.crm_durumu='duzeltme_bekliyor' then (
                            select a.onay_durumu from onay_islemleri a
                            where a.organizasyon_id=g.organizasyon_id and a.gorev_id=g.id
@@ -116,7 +116,7 @@ public class WorkflowRepository {
                 where b.organizasyon_id=:organization and b.kullanici_id=:person
             ), classified as (
                 select id, bildirim_turu, okundu_mu, olusturulma_tarihi, okunma_tarihi, matches_search,
-                       visible_task, gorev_no, task_title, crm_musteri_id,
+                       visible_task, gorev_no, task_title, crm_musteri_id, crm_gorev_id, crm_asansor_id,
                        oncelik, (""" + DashboardRepository.HIGH_PRIORITY + DashboardRepository.OPEN + """
                        ) as urgent,
                        case
@@ -167,7 +167,8 @@ public class WorkflowRepository {
                         rows.getObject("visible_task", Long.class), rows.getString("gorev_no"),
                         rows.getString("task_title"), rows.getObject("crm_musteri_id", Long.class),
                         rows.getObject("urgent", Boolean.class),
-                        rows.getObject("needs_action", Boolean.class)));
+                        rows.getObject("needs_action", Boolean.class), rows.getObject("crm_gorev_id", Long.class),
+                        rows.getObject("crm_asansor_id", Long.class), null));
             } while (rows.next());
             return new Notifications(items, counts, filteredTotal);
         });
@@ -293,7 +294,9 @@ public class WorkflowRepository {
                 .addValue("type",review.approved() ? "ONAY_SONUCU" : "DUZELTME")
                 .addValue("event",review.approved() ? "GOREV_ONAYLANDI" : "DUZELTME_ISTENDI")
                 .addValue("message",title + (review.note()==null ? "" : " • " + review.note()))
-                .addValue("key",UUID.randomUUID());
+                .addValue("key",UUID.nameUUIDFromBytes(("review:" + s.organization() + ":" + s.task()
+                        + ":" + review.submission() + ":" + review.version())
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8)));
         sql.update("""
             insert into gorev_islem_gecmisi(organizasyon_id,gorev_id,islem_turu,onceki_durum,yeni_durum,
                 aciklama,islem_tarihi,crm_islem_referansi)
@@ -304,6 +307,7 @@ public class WorkflowRepository {
             select :organization,:person,:task,:type,:title,:message,:key
             where :type='DUZELTME' or not exists(select 1 from bildirim_tercihleri
                 where organizasyon_id=:organization and kullanici_id=:person and not onay_bildirimleri)
+            on conflict (organizasyon_id,kullanici_id,olay_kimligi) do nothing
             """,params);
     }
 

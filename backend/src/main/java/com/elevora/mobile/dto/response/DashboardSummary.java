@@ -11,9 +11,9 @@ public record DashboardSummary(
     public record CalendarItem(long id, String number, String type, String status, String priority,
                                Long customerId, Long elevatorId, LocalDateTime scheduled,
                                boolean upcoming, boolean urgent, Long overdueSeconds,
-                               boolean today, boolean thisWeek) {}
+                               boolean today, boolean thisWeek, String title, com.elevora.mobile.service.CrmTaskAssetService.Names names) {}
 
     public record Task(long id, String number, String title, String type, String status,
                        String priority, String description, Long customerId, Long elevatorId,
-                       LocalDateTime scheduled) {}
+                       LocalDateTime scheduled, com.elevora.mobile.service.CrmTaskAssetService.Names names) {}
 }

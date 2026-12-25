@@ -5,6 +5,9 @@ class CalendarItem {
         type = json['type'] as String,
         status = json['status'] as String,
         priority = json['priority'] as String?,
+        title = json['title'] as String?,
+        customerName = (json['names'] as Map?)?['customerName'] as String?,
+        elevatorCode = (json['names'] as Map?)?['elevatorCode'] as String?,
         customerId = json['customerId'] as int?,
         elevatorId = json['elevatorId'] as int?,
         scheduled = json['scheduled'] as String?,
@@ -14,6 +17,7 @@ class CalendarItem {
         urgent = json['urgent'] as bool,
         overdueSeconds = json['overdueSeconds'] as int?;
 
+  final String? title, customerName, elevatorCode;
   final int id;
   final String number, type, status;
   final String? priority, scheduled;

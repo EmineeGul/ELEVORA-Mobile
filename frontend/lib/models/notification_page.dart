@@ -8,6 +8,8 @@ class NotificationItem {
         taskId = json['taskId'] as int?,
         taskNumber = json['taskNumber'] as String?,
         taskTitle = json['taskTitle'] as String?,
+        customerName = (json['names'] as Map?)?['customerName'] as String?,
+        elevatorCode = (json['names'] as Map?)?['elevatorCode'] as String?,
         customerId = json['customerId'] as int?,
         read = json['read'] as bool,
         readAt = json['readAt'] as String?,
@@ -21,9 +23,11 @@ class NotificationItem {
       : id = old.id, type = old.type, title = old.title, message = old.message,
         priority = old.priority, taskId = old.taskId, urgent = old.urgent,
         taskNumber = old.taskNumber, taskTitle = old.taskTitle, customerId = old.customerId,
+        customerName = old.customerName, elevatorCode = old.elevatorCode,
         actionRequired = old.actionRequired, createdAt = old.createdAt,
         read = status.read, readAt = status.readAt;
 
+  final String? customerName, elevatorCode;
   final int id;
   final String type, title, message, createdAt;
   final String? priority, readAt;

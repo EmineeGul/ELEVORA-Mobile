@@ -107,8 +107,8 @@ class DashboardTaskCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final time = task.scheduled;
     final references = [
-      if (task.customerId != null) 'Müşteri #${task.customerId}',
-      if (task.elevatorId != null) 'Asansör #${task.elevatorId}',
+      if (task.customerName != null) task.customerName!,
+      if (task.elevatorCode != null) task.elevatorCode!,
     ];
     return DashboardCard(
       onTap: onTap,
@@ -280,8 +280,8 @@ class DashboardMaintenanceCard extends StatelessWidget {
                 ),
                 Text(
                   [
-                    if (task.customerId != null) 'Müşteri #${task.customerId}',
-                    if (task.elevatorId != null) 'Asansör #${task.elevatorId}',
+                    if (task.customerName != null) task.customerName!,
+                    if (task.elevatorCode != null) task.elevatorCode!,
                     task.type == 'bakim' ? 'Planlı Bakım' : taskTypes[task.type] ?? task.type,
                   ].join(' • '),
                   style: const TextStyle(fontSize: 12, color: AppColors.muted),

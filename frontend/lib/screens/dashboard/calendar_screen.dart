@@ -311,8 +311,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final delay = item.overdueSeconds;
     final type = item.type == 'servis' ? 'Servis' : taskTypes[item.type] ?? item.type;
     final references = [
-      if (item.customerId != null) 'Müşteri #${item.customerId}',
-      if (item.elevatorId != null) 'Asansör #${item.elevatorId}',
+      if (item.title != null) item.title!,
+      if (item.customerName != null) item.customerName!,
+      if (item.elevatorCode != null) item.elevatorCode!,
     ];
     return DashboardCard(
       outlined: true,
@@ -471,13 +472,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
   void _showFilters() {
     final draft = Map<String, String>.of(_calendar.filters);
     final tasks = _calendar.visibleTasks.toList();
-    Map<String, String> ids(Iterable<int?> values, String key) {
-      final options = values.whereType<int>().toSet();
-      if (draft[key] case final selected?) options.add(int.parse(selected));
-      return {for (final id in (options.toList()..sort())) '$id': '#$id'};
-    }
-    final customers = ids(tasks.map((t) => t.customerId), 'customer');
-    final elevators = ids(tasks.map((t) => t.elevatorId), 'elevator');
+    final customers = <String, String>{
+      for (final t in tasks)
+        if (t.customerId != null && t.customerName != null) '${t.customerId}': t.customerName!,
+    };
+    final elevators = <String, String>{
+      for (final t in tasks)
+        if (t.elevatorId != null && t.elevatorCode != null) '${t.elevatorId}': t.elevatorCode!,
+    };
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -492,7 +494,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   decoration: InputDecoration(labelText: label),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
-                      value: draft[key] ?? '',
+                      value: options.containsKey(draft[key]) ? draft[key] : '',
                       isDense: true,
                       isExpanded: true,
                       items: [
@@ -674,7 +676,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(type, style: _heading.copyWith(fontSize: 15)),
-                                Text(task.number),
+                                Text([task.number, if (task.title != null) task.title!].join(' • ')),
                               ],
                             ),
                           ),
@@ -682,8 +684,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         ],
                       ),
                       const SizedBox(height: 8),
-                      if (task.customerId != null) Text('Müşteri #${task.customerId}'),
-                      if (task.elevatorId != null) Text('Asansör #${task.elevatorId}'),
+                      if (task.customerName != null) Text(task.customerName!),
+                      if (task.elevatorCode != null) Text(task.elevatorCode!),
                       if (start != null || end != null)
                         Text([
                           if (start != null) 'Başlangıç $start',

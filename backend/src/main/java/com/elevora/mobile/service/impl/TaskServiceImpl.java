@@ -44,6 +44,20 @@ public class TaskServiceImpl implements TaskService {
     private final Clock clock;
     private final java.util.Optional<CrmWorkSync> workSync;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.elevora.mobile.service.CrmTaskAssetService assets;
+
+    private TaskDetail.Relations relations(TaskRepository.DetailRow row) {
+        if (assets == null || row.crmTaskId() == null || row.task().customerId() == null
+                || tenant.identity().role() != com.elevora.mobile.enums.MobileRole.FIELD_PERSONNEL) return null;
+        try {
+            return mapper.relations(row.task(), assets.assignedTaskAssets(row.crmTaskId()));
+        } catch (com.elevora.mobile.exception.AuthFailure failure) {
+            // Keep the locally authorized task available without CRM contact data.
+            return null;
+        }
+    }
+
     public TaskServiceImpl(TaskRepository tasks, DashboardRepository dashboard, TenantContext tenant,
                            TaskMapper mapper, Clock clock, java.util.Optional<CrmWorkSync> workSync) {
         this.workSync = workSync;
@@ -73,11 +87,15 @@ public class TaskServiceImpl implements TaskService {
         var zone = ZoneId.of(dashboard.zone(identity.organizationId()));
         var from = startDate.atStartOfDay(zone).toInstant();
         var until = endDate.plusDays(1).atStartOfDay(zone).toInstant();
-        return tasks.calendar(identity.organizationId(), identity.userId(), from, until).stream()
+        var rows = tasks.calendar(identity.organizationId(), identity.userId(), from, until);
+        var labels = assets == null ? new com.elevora.mobile.service.CrmTaskAssetService.Labels(java.util.Map.of())
+                : assets.labels(rows.stream().map(TaskRepository.CalendarRow::crmTaskId).toList());
+        return rows.stream()
                 .map(row -> new CalendarTask(row.id(), row.number(), row.type(), row.status(), row.priority(),
                         LocalDateTime.ofInstant(row.scheduled(), zone), null,
                         row.deadline() == null ? null : LocalDateTime.ofInstant(row.deadline(), zone),
-                        row.customerId(), row.elevatorId(), null))
+                        row.customerId(), row.elevatorId(), null, row.title(),
+                        labels.forTask(row.crmTaskId(), row.customerId(), row.elevatorId())))
                 .toList();
     }
 
@@ -242,7 +260,8 @@ public class TaskServiceImpl implements TaskService {
                 row.correction(), tasks.checklistTitles(organization, taskId),
                 tasks.photos(organization, person, taskId).stream().map(mapper::photo).toList(),
                 history(organization, taskId, 0, zone), canAccept ? TaskDetail.Action.NONE : action(row),
-                dashboard.unread(organization, person), WorkTimer.at(row, clock.instant()));
+                dashboard.unread(organization, person), WorkTimer.at(row, clock.instant()),
+                row.maintenancePlanId(), relations(row));
     }
 
     @Override

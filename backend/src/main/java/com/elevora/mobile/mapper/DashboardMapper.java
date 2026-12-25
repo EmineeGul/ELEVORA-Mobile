@@ -7,10 +7,11 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class DashboardMapper {
-    public Task task(TaskRow row, ZoneId zone) {
+    public Task task(TaskRow row, ZoneId zone, com.elevora.mobile.service.CrmTaskAssetService.Labels labels) {
         var scheduled = row.getScheduled();
         return new Task(row.getId(), row.getNumber(), row.getTitle(), row.getType(), row.getStatus(),
                 row.getPriority(), row.getDescription(), row.getCustomerId(), row.getElevatorId(),
-                scheduled == null ? null : scheduled.atZone(zone).toLocalDateTime());
+                scheduled == null ? null : scheduled.atZone(zone).toLocalDateTime(),
+                labels.forTask(row.getCrmTaskId(), row.getCustomerId(), row.getElevatorId()));
     }
 }

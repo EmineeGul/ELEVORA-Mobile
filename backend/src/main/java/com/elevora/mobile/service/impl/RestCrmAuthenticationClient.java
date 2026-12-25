@@ -105,6 +105,13 @@ public class RestCrmAuthenticationClient implements CrmAuthenticationClient {
         return call("/internal/mobile-auth/task-assignment", reference, false, CrmAssignment.class);
     }
 
+    com.elevora.mobile.service.CrmTaskAssetService.Label[] labels(long organization, long person,
+            java.util.List<Long> tasks, long version) {
+        record Request(long organization, long person, java.util.List<Long> tasks, long version) {}
+        return call("/internal/mobile-auth/task-labels", new Request(organization, person, tasks, version),
+                false, com.elevora.mobile.service.CrmTaskAssetService.Label[].class);
+    }
+
     Assets assignedTaskAssets(long organization, long user, long task, long version) {
         return call("/internal/mobile-auth/task-assets",
                 new AssetRequest(organization, user, task, version), false, Assets.class);

@@ -142,6 +142,9 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-031.2.6 | Onay ve Revizyon İşlem Güvenliği | 031.2.6 | CRM backend | Migration ve doğrulama bekliyor | [Prompt](031-02-06-review-outbox.md) |
 | PDD-031.2.7 | CRM Aktarım Durumu ve Manuel Retry Yönetimi | 031.2.7 | CRM görev detayı | Uygulandı, doğrulama bekliyor | [Prompt](031-02-07-transfer-management.md) |
 | PDD-031.2.8 | Bütünleşik Doğrulama ve Kapanış | 031.2.8 | PDD-031.2.1–031.2.7 | PARTIAL, kapanış açık | [Prompt](031-02-08-integrated-verification.md) · [Rapor](031-02-08-verification-report.md) |
+| PDD-031.3 | Görev İlişkilerinin Entegrasyonu | 031.3 | PDD-031.2.8 | PARTIAL, bina kaynağı eksik, doğrulanmadı | [Prompt](031-03-task-relations.md) |
+| PDD-031.4 | Malzeme ve Stok Entegrasyonu | 031.4 | PDD-031.3 | PARTIAL, V35 uygulanmadı, gerçek bakiyeler ve doğrulama bekleniyor | [Prompt](031-04-material-stock.md) |
+| PDD-031.5 | Dashboard, Takvim ve Bildirim Entegrasyonu | 031.5 | PDD-031.4 | Kod güncellendi, çalışma zamanı doğrulaması bekleniyor | [Prompt](031-05-dashboard-calendar-notifications.md) |
 
 [PDD-028 aşama tablosu, test sonuçları ve kapanış koşulları](../modules/authentication/19-pdd-028-session-closure.md)
 

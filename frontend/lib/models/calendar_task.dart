@@ -8,10 +8,14 @@ class CalendarTask {
         scheduled = json['scheduled'] as String,
         scheduledEnd = json['scheduledEnd'] as String?,
         deadline = json['deadline'] as String?,
+        title = json['title'] as String?,
+        customerName = (json['names'] as Map?)?['customerName'] as String?,
+        elevatorCode = (json['names'] as Map?)?['elevatorCode'] as String?,
         customerId = json['customerId'] as int?,
         elevatorId = json['elevatorId'] as int?,
         location = json['location'] as String?;
 
+  final String? title, customerName, elevatorCode;
   final int id;
   final String number, type, status;
   final String? priority, location;

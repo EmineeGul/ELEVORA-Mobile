@@ -17,11 +17,30 @@ enum TaskAction {
   final String label;
 }
 
+class TaskRelations {
+  TaskRelations(Map<String, dynamic>? json)
+    : customerName = json?['customerName'] as String?,
+      customerPhone = json?['customerPhone'] as String?,
+      customerAddress = json?['customerAddress'] as String?,
+      buildingId = json?['buildingId'] as int?,
+      buildingName = json?['buildingName'] as String?,
+      elevatorCode = json?['elevatorCode'] as String?,
+      brand = json?['brand'] as String?,
+      model = json?['model'] as String?,
+      elevatorLocationAddress = json?['elevatorLocationAddress'] as String?;
+
+  final String? customerName, customerPhone, customerAddress;
+  final int? buildingId;
+  final String? buildingName, elevatorCode, brand, model, elevatorLocationAddress;
+}
+
 class TaskDetail {
   TaskDetail.fromJson(Object? json) : this._(json as Map<String, dynamic>);
 
   TaskDetail._(Map<String, dynamic> json)
     : item = TaskListItem.fromJson(json['task'] as Map<String, dynamic>),
+      maintenancePlanId = json['maintenancePlanId'] as int?,
+      relations = TaskRelations(json['relations'] as Map<String, dynamic>?),
       milliseconds = (json['workTime'] as Map?)?['milliseconds'] as int? ?? 0,
       running = (json['workTime'] as Map?)?['running'] == true,
       paused = (json['workTime'] as Map?)?['paused'] == true,
@@ -44,6 +63,8 @@ class TaskDetail {
   final int milliseconds;
   final bool running, paused;
   final TaskListItem item;
+  final int? maintenancePlanId;
+  final TaskRelations relations;
   final String? technician;
   final TaskPlanning planning;
   final String? correction;

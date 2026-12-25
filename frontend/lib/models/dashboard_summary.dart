@@ -49,8 +49,10 @@ class DashboardTask {
     this.description,
     this.customerId,
     this.elevatorId,
-    this.scheduled,
-  );
+    this.scheduled, [
+    this.customerName,
+    this.elevatorCode,
+  ]);
 
   factory DashboardTask.fromJson(Map<String, Object?> json) => DashboardTask(
     json['id'] as int,
@@ -65,11 +67,14 @@ class DashboardTask {
     (json['scheduled'] as String?) == null
         ? null
         : DateTime.parse(json['scheduled'] as String),
+    (json['names'] as Map?)?['customerName'] as String?,
+    (json['names'] as Map?)?['elevatorCode'] as String?,
   );
 
   final int id;
   final String number, title, type, status, priority;
   final String? description;
   final int? customerId, elevatorId;
+  final String? customerName, elevatorCode;
   final DateTime? scheduled;
 }

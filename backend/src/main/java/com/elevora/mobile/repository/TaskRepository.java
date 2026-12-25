@@ -73,7 +73,7 @@ public class TaskRepository {
                       Instant completedAt, long itemCount, long answered, String approval) {}
     public record Result(List<Row> records, long total, Counts counts) {}
     public record CalendarRow(long id, String number, String type, String status, String priority,
-                              Instant scheduled, Instant deadline, Long customerId, Long elevatorId) {}
+                              Instant scheduled, Instant deadline, Long customerId, Long elevatorId, Long crmTaskId, String title) {}
 
     private final NamedParameterJdbcTemplate sql;
 
@@ -87,12 +87,13 @@ public class TaskRepository {
                 .addValue("until", until.atOffset(java.time.ZoneOffset.UTC));
         return sql.query("""
                 select id, gorev_no, gorev_turu, task_status, oncelik, planlanan_baslangic, son_tarih,
-                       crm_musteri_id, crm_asansor_id
+                       crm_musteri_id, crm_asansor_id, crm_gorev_id, baslik
                 """ + ASSIGNED + SCHEDULE_RANGE + DashboardRepository.BY_SCHEDULE, params,
                 (rs, index) -> new CalendarRow(rs.getLong("id"), rs.getString("gorev_no"),
                         rs.getString("gorev_turu"), rs.getString("task_status"), rs.getString("oncelik"),
                         instant(rs, "planlanan_baslangic"), instant(rs, "son_tarih"),
-                        rs.getObject("crm_musteri_id", Long.class), rs.getObject("crm_asansor_id", Long.class)));
+                        rs.getObject("crm_musteri_id", Long.class), rs.getObject("crm_asansor_id", Long.class),
+                        rs.getObject("crm_gorev_id", Long.class), rs.getString("baslik")));
     }
 
     public Result list(Criteria criteria) {
@@ -374,7 +375,13 @@ public class TaskRepository {
 
     public record DetailRow(Row task, String technician, String workStatus, Instant createdAt,
                             Instant startedAt, String correction, Long accumulated, Instant activeSince,
-                            Long assignmentVersion, Instant acceptedAt) {
+                            Long assignmentVersion, Instant acceptedAt, Long crmTaskId, Long maintenancePlanId) {
+        public DetailRow(Row task, String technician, String workStatus, Instant createdAt,
+                         Instant startedAt, String correction, Long accumulated, Instant activeSince,
+                         Long assignmentVersion, Instant acceptedAt) {
+            this(task, technician, workStatus, createdAt, startedAt, correction, accumulated, activeSince,
+                    assignmentVersion, acceptedAt, null, null);
+        }
         public DetailRow(Row task, String technician, String workStatus, Instant createdAt,
                          Instant startedAt, String correction, Long accumulated, Instant activeSince) {
             this(task, technician, workStatus, createdAt, startedAt, correction, accumulated, activeSince, null, null);
@@ -404,7 +411,8 @@ public class TaskRepository {
             (rs, index) -> new DetailRow(ROW.mapRow(rs, index), rs.getString("technician"),
                     rs.getString("mobil_durumu"), instant(rs, "olusturulma_tarihi"), instant(rs, "baslama_tarihi"),
                     rs.getString("correction"), rs.getObject("birikmis_sure_ms", Long.class), instant(rs, "aktif_baslangic"),
-                    rs.getObject("assignment_version", Long.class), instant(rs, "kabul_tarihi"))).stream().findFirst();
+                    rs.getObject("assignment_version", Long.class), instant(rs, "kabul_tarihi"),
+                    rs.getObject("crm_gorev_id", Long.class), rs.getObject("crm_bakim_id", Long.class))).stream().findFirst();
     }
 
     public List<String> checklistTitles(long organization, long taskId) {

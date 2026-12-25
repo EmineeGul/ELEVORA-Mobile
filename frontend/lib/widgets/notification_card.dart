@@ -154,10 +154,10 @@ class NotificationDetailDialog extends StatelessWidget {
         if (task == null)
           const Text('Bağlı görev bulunamadı veya bu göreve erişim yetkiniz yok.')
         else ...[
-          Text('Görev • ${item.taskNumber ?? task}', style: const TextStyle(fontWeight: FontWeight.bold)),
+          Text(item.taskNumber == null ? 'Görev' : 'Görev • ${item.taskNumber}', style: const TextStyle(fontWeight: FontWeight.bold)),
           if (item.taskTitle case final title?) Text(title),
-          Text(item.customerId == null ? 'Müşteri bilgisi mevcut değil.' :
-              'Müşteri No • ${item.customerId}'),
+          if (item.customerName case final name?) Text(name),
+          if (item.elevatorCode case final code?) Text('Asansör • $code'),
         ],
       ]),
       actions: [

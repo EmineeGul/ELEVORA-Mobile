@@ -25,6 +25,30 @@ public class CrmTaskAssetServiceImpl implements CrmTaskAssetService {
     }
 
     @Override
+    public Labels labels(java.util.List<Long> tasks) {
+        var ids = tasks.stream().filter(id -> id != null && id > 0).distinct().toList();
+        var result = new java.util.HashMap<Long, Label>();
+        var principal = tenant.identity();
+        if (ids.isEmpty() || principal.role() != MobileRole.FIELD_PERSONNEL) return new Labels(result);
+        try {
+            var identity = identities.currentAccess(principal.organizationId(), principal.userId());
+            if (identity.role() != MobileRole.FIELD_PERSONNEL) return new Labels(result);
+            long org = identity.organization().crmId();
+            long user = identity.user().crmId();
+            for (int i = 0; i < ids.size(); i += 500) {
+                var batch = ids.subList(i, Math.min(i + 500, ids.size()));
+                for (var label : client.labels(org, user, batch, identity.user().crmVersion())) {
+                    if (label.organization() == org && label.person() == user && batch.contains(label.task()))
+                        result.put(label.task(), label);
+                }
+            }
+        } catch (AuthFailure failure) {
+            return new Labels(java.util.Map.of());
+        }
+        return new Labels(result);
+    }
+
+    @Override
     public Assets assignedTaskAssets(long crmTaskId) {
         var principal = tenant.identity();
         if (principal.role() != MobileRole.FIELD_PERSONNEL || crmTaskId <= 0) {
