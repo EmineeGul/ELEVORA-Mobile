@@ -92,7 +92,9 @@ class NotificationProvider extends ChangeNotifier {
 
   Future<bool> setRead(NotificationItem item, bool value) async {
     if (_disposed || !current() || busy || item.read == value ||
-        _items[item.id] != item) return true;
+        _items[item.id] != item) {
+      return true;
+    }
     saving = item.id;
     final version = _version;
     notifyListeners();

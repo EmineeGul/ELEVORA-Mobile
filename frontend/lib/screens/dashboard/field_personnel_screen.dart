@@ -108,7 +108,9 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
     if (!mounted || _endingSession || _tab != AppTab.home ||
         _detail != null || _customerDetail != null ||
         WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed ||
-        ModalRoute.of(context)?.isCurrent != true) return;
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     _dashboard.load();
   }
 
