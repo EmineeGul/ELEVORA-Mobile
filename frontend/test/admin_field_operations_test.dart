@@ -15,7 +15,7 @@ void main() {
     ('ariza', 'Arıza ve Servis İşlemi'),
     ('kontrol', 'Servis Kontrolü'),
   ]) {
-    testWidgets('admin starts and resumes their assigned $type task', (
+    testWidgets('admin can only read their assigned $type task', (
       tester,
     ) async {
       final row = <String, Object?>{
@@ -51,22 +51,6 @@ void main() {
             };
           case '/api/tasks/field-operations/12':
             return detail;
-          case '/api/tasks/field-operations/12/start':
-            row['status'] = 'devam_ediyor';
-            detail['action'] = 'CONTINUE';
-            detail['planning'] = {'startedAt': '2026-12-14T09:00:00'};
-            return detail;
-          case '/api/tasks/12/fault-service':
-            return {
-              'task': detail,
-              'startedAt': '2026-12-14T06:00:00Z',
-              'editable': true,
-              'report': {'description': 'Gerçek görev açıklaması'},
-              'draft': {'version': 0, 'checks': [], 'operations': []},
-              'categories': [],
-              'materials': [],
-              'photos': [],
-            };
           default:
             return AuthFailure.forbidden;
         }
@@ -101,28 +85,23 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Yöneticiye atanmış görev'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Görevi Başlat'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Görevi Başlat').last);
-      await tester.pumpAndSettle();
-      expect(find.text(screen), findsOneWidget);
-      expect(find.text('Görevler'), findsOneWidget);
-      await tester.tap(find.byType(BackButton));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Göreve Devam Et'));
-      await tester.pumpAndSettle();
-      expect(find.text(screen), findsOneWidget);
+      expect(find.text('Görevi Başlat'), findsNothing);
+      expect(find.text('Göreve Devam Et'), findsNothing);
+      expect(find.text(screen), findsNothing);
+      expect(client.requests.where(
+        (request) => request.path == '/api/tasks/field-operations/12',
+      ), hasLength(1));
       expect(
         client.requests.where(
           (request) => request.path == '/api/tasks/field-operations/12/start',
         ),
-        hasLength(1),
+        isEmpty,
       );
       expect(
         client.requests.where(
           (request) => request.path == '/api/tasks/12/fault-service',
         ),
-        hasLength(2),
+        isEmpty,
       );
       expect(
         client.requests.any((request) => request.path == '/api/tasks'),

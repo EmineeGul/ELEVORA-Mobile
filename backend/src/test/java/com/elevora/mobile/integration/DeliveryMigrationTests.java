@@ -34,8 +34,9 @@ class DeliveryMigrationTests {
                 select id,'V8-019','Test','bakim','orta','tamamlandi','DONDURULDU',1,now(),42000 from org
                 """);
             var latest=Flyway.configure().dataSource(url,user,password).load();
-            assertEquals(2,latest.migrate().migrationsExecuted);
+            assertEquals(6,latest.migrate().migrationsExecuted);
             latest.validate();
+            assertEquals("14",latest.info().current().getVersion().toString());
             assertEquals(0,latest.migrate().migrationsExecuted);
             try (var rows=sql.executeQuery("""
                 select count(*) from gorevler g where gorev_no='V8-019' and crm_durumu='tamamlandi'
@@ -55,7 +56,7 @@ class DeliveryMigrationTests {
                 """)) {
                 assertTrue(rows.next());
                 assertEquals(oid,rows.getLong(1));
-                assertEquals(10,rows.getInt(2));
+                assertEquals(14,rows.getInt(2));
                 assertEquals(4,rows.getInt(3));
                 assertEquals(1,rows.getInt(4));
             }

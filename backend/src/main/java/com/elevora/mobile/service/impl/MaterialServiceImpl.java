@@ -49,6 +49,7 @@ public class MaterialServiceImpl implements MaterialService {
         return result;
     }
 
+    @PreAuthorize("hasRole('FIELD_PERSONNEL')")
     public Map<String,Object> save(long task, MaterialCommand c) {
         var s=scope(task);
         if(!tasks.lockAssignedTask(s.organization(),s.person(),task))throw new ResponseStatusException(HttpStatus.NOT_FOUND);

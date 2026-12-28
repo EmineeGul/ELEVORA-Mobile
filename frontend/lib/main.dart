@@ -14,7 +14,6 @@ import 'repositories/dashboard_repository.dart';
 import 'repositories/notification_repository.dart';
 import 'services/notification_api.dart';
 import 'repositories/task_repository.dart';
-import 'repositories/fault_service_repository.dart';
 import 'repositories/task_detail_repository.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/session_verification_screen.dart';
@@ -130,8 +129,7 @@ class _ElevoraAppState extends State<ElevoraApp> with WidgetsBindingObserver {
     final tasks = _tasks;
     final details = _adminTaskDetails;
     if (_auth.profile?.role != MobileRole.companyAdmin ||
-        tasks is! AdminFieldAssignmentRepository ||
-        details is! FaultServiceRepository) {
+        tasks is! AdminFieldAssignmentRepository) {
       return;
     }
     Navigator.of(context).push<void>(
@@ -140,7 +138,6 @@ class _ElevoraAppState extends State<ElevoraApp> with WidgetsBindingObserver {
           auth: _auth,
           assignmentRepository: tasks as AdminFieldAssignmentRepository,
           detailRepository: details,
-          faultRepository: details as FaultServiceRepository,
         ),
       ),
     );

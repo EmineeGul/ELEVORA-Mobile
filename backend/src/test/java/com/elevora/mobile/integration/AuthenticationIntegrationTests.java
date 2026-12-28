@@ -267,7 +267,7 @@ class AuthenticationIntegrationTests {
         JsonNode admin = login(allow(MobileRole.COMPANY_ADMIN), "device-1");
         long adminTenant = admin.path("user").path("organizationId").asLong();
         mvc.perform(get("/test/field/{tenant}", adminTenant).header("Authorization", bearer(admin)))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden());
         mvc.perform(get("/test/management/{tenant}", tenant).header("Authorization", bearer(admin)))
                 .andExpect(status().isForbidden());
     }
@@ -371,6 +371,8 @@ class AuthenticationIntegrationTests {
         task(organization, field.userId(), 1, "atandi", "yuksek", "ariza", morning);
         task(organization, field.userId(), 2, "devam_ediyor", "orta", "kontrol", morning);
         task(organization, field.userId(), 3, "tamamlandi", "kritik", "ariza", morning.plusHours(1));
+        assertEquals(1, sql.update("update gorevler set bitis_tarihi=? where organizasyon_id=? and atanan_kullanici_id=? and gorev_no='TEST-3'",
+                morning.plusHours(1), organization, field.userId()));
         task(organization, field.userId(), 4, "onay_bekliyor", "orta", "kontrol", morning.plusHours(2));
         task(organization, field.userId(), 5, "iptal_edildi", "kritik", "bakim", tomorrow);
         task(organization, field.userId(), 6, "acik", "kritik", "bakim", tomorrow);
@@ -399,7 +401,9 @@ class AuthenticationIntegrationTests {
                 .andExpect(jsonPath("$.today[3]").doesNotExist())
                 .andExpect(jsonPath("$.today[0].scheduled").value(morning.toLocalDate() + "T08:00:00"))
                 .andExpect(jsonPath("$.maintenance[0].number").value("TEST-6"))
-                .andExpect(jsonPath("$.maintenance[1]").doesNotExist());
+                .andExpect(jsonPath("$.maintenance[1].number").value("TEST-9"))
+                .andExpect(jsonPath("$.maintenance[1].type").value("ariza"))
+                .andExpect(jsonPath("$.maintenance[2]").doesNotExist());
     }
 
     @Test
@@ -1237,7 +1241,7 @@ class AuthenticationIntegrationTests {
         submit(id,token,1).andExpect(status().is(422));
         var input=deliveryInput(id,token);
         deliver(id,other,"draft",input).andExpect(status().isNotFound());
-        deliver(id,outside,"draft",input).andExpect(status().isNotFound());
+        deliver(id,outside,"draft",input).andExpect(status().isForbidden());
         input.put("fields",Map.of("unsigned",true,"reason","Diğer"));
         deliver(id,token,"unsigned",input).andExpect(status().is(422));
         deliver(id,token,"draft",input).andExpect(status().isOk()).andExpect(jsonPath("$.version").value(1));
@@ -1489,7 +1493,7 @@ class AuthenticationIntegrationTests {
         mvc.perform(get(url+"/report/readiness").header("Authorization",token))
                 .andExpect(jsonPath("$.percent").value(100));
         submit(id,colleague,1).andExpect(status().isNotFound());
-        submit(id,outside,1).andExpect(status().isNotFound());
+        submit(id,outside,1).andExpect(status().isForbidden());
         submit(id,token,0).andExpect(status().isConflict());
         sql.execute("alter table bildirimler add constraint reject_workflow_fixture check (bildirim_turu <> 'ONAY_BEKLIYOR')");
         try {
@@ -1742,7 +1746,7 @@ class AuthenticationIntegrationTests {
 
     @ParameterizedTest
     @ValueSource(strings = {"ariza", "kontrol"})
-    void companyAdminCanStartAndWorkOnlyOnTheirOwnFaultServiceAssignments(String type) throws Exception {
+    void companyAdminCanOnlyReadLegacyAssignments(String type) throws Exception {
         var admin = allow(MobileRole.COMPANY_ADMIN);
         long org = organizationOf(admin);
         var technician = createUserInOrganization(org, true, true, "FIELD_PERSONNEL");
@@ -1754,7 +1758,7 @@ class AuthenticationIntegrationTests {
         long sameCompany = nativeTask(org, technician.userId(), type, "TECHNICIAN-OWN");
         long otherCompany = nativeTask(organizationOf(external), external.userId(), type, "EXTERNAL");
         long maintenance = nativeTask(org, admin.userId(), "bakim", "ADMIN-MAINTENANCE");
-        long item = maintenanceItem(org, maintenanceList(org, own), "Son güvenlik kontrolü", false);
+        long item = maintenanceItem(org, maintenanceList(org, sameCompany), "Son güvenlik kontrolü", false);
         sql.update("update kontrol_listesi_maddeleri set guvenlik_kontrolu = true where id = ?", item);
 
         mvc.perform(get("/api/tasks/field-operations").header("Authorization", adminToken))
@@ -1764,18 +1768,18 @@ class AuthenticationIntegrationTests {
         mvc.perform(get("/api/tasks/field-operations").header("Authorization", technicianToken))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/api/tasks/field-operations/" + maintenance + "/start").header("Authorization", adminToken))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isForbidden());
         mvc.perform(post("/api/tasks/" + maintenance + "/maintenance").header("Authorization", adminToken))
                 .andExpect(status().isForbidden());
         for (long unassigned : new long[]{sameCompany, otherCompany}) {
             mvc.perform(get("/api/tasks/field-operations/" + unassigned).header("Authorization", adminToken))
                     .andExpect(status().isNotFound());
             mvc.perform(post("/api/tasks/field-operations/" + unassigned + "/start").header("Authorization", adminToken))
-                    .andExpect(status().isNotFound());
+                    .andExpect(status().isForbidden());
         }
 
         mvc.perform(post("/api/tasks/field-operations/" + own + "/start").header("Authorization", adminToken))
-                .andExpect(status().isOk());
+                .andExpect(status().isForbidden());
         startMaintenance(sameCompany, technicianToken);
         startMaintenance(otherCompany, externalToken);
         var endpoint = "/api/tasks/" + own + "/fault-service";
@@ -1785,10 +1789,17 @@ class AuthenticationIntegrationTests {
             mvc.perform(post(otherEndpoint).header("Authorization", token)).andExpect(status().isOk());
             mvc.perform(get(otherEndpoint).header("Authorization", adminToken)).andExpect(status().isNotFound());
             faultSave(otherEndpoint, adminToken, "{\"version\":0,\"checks\":[],\"operations\":[]}")
-                    .andExpect(status().isNotFound());
+                    .andExpect(status().isForbidden());
         }
 
-        mvc.perform(post(endpoint).header("Authorization", adminToken)).andExpect(status().isOk());
+        mvc.perform(post(endpoint).header("Authorization", adminToken)).andExpect(status().isForbidden());
+        // Existing work remains readable even though the admin cannot start or edit it.
+        sql.update("update gorevler set mobil_durumu='CALISILIYOR', baslama_tarihi=now() where id=?", own);
+        sql.update("""
+                insert into ariza_mudahale_formlari
+                    (organizasyon_id, gorev_id, kullanici_id, baslangic_tarihi, crm_version, form_surumu)
+                values (?, ?, ?, now(), 0, 1)
+                """, org, own, admin.userId());
         mvc.perform(get("/api/tasks/"+own+"/attachments").header("Authorization",adminToken)).andExpect(status().isOk());
         mvc.perform(get("/api/tasks/"+maintenance+"/attachments").header("Authorization",adminToken)).andExpect(status().isForbidden());
         mvc.perform(get("/api/tasks/"+sameCompany+"/attachments").header("Authorization",adminToken)).andExpect(status().isNotFound());
@@ -1798,11 +1809,12 @@ class AuthenticationIntegrationTests {
         String choice="""
             {"requestId":"%s","version":0,"kind":"STATUS","used":true}
             """.formatted(java.util.UUID.randomUUID());
-        material("/api/tasks/"+own+"/materials",adminToken,choice).andExpect(status().isOk());
-        material("/api/tasks/"+sameCompany+"/materials",adminToken,choice).andExpect(status().isNotFound());
-        material("/api/tasks/"+otherCompany+"/materials",adminToken,choice).andExpect(status().isNotFound());
+        material("/api/tasks/"+own+"/materials",adminToken,choice).andExpect(status().isForbidden());
+        material("/api/tasks/"+sameCompany+"/materials",adminToken,choice).andExpect(status().isForbidden());
+        material("/api/tasks/"+otherCompany+"/materials",adminToken,choice).andExpect(status().isForbidden());
         mvc.perform(get("/api/tasks/field-operations/" + own).header("Authorization", adminToken)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.action").value("CONTINUE"));
+                .andExpect(jsonPath("$.action").value("NONE"));
+        submit(own,adminToken,1).andExpect(status().isForbidden());
         String draft = """
             {"version":0,"checks":[{"itemId":%d,"result":"FAILED","explanation":"Kritik bulgu",
             "severity":"CRITICAL","intervention":"REQUIRED","blocksSafeUse":true}],
@@ -1812,22 +1824,24 @@ class AuthenticationIntegrationTests {
             "outcome":"UNRESOLVED","recommendation":"KEEP_OUT","followUp":true,"followUpReason":"SAFETY_REVIEW",
             "followUpNotes":"Takip gerekli","followUpPriority":"kritik","followUpDate":"2026-12-15"}
             """.formatted(item);
-        faultSave(endpoint, adminToken, draft.replace("KEEP_OUT", "REOPEN")).andExpect(status().isBadRequest());
-        faultSave(endpoint, adminToken, draft).andExpect(status().isOk())
+        faultSave(endpoint, adminToken, draft).andExpect(status().isForbidden());
+        endpoint = "/api/tasks/" + sameCompany + "/fault-service";
+        faultSave(endpoint, technicianToken, draft.replace("KEEP_OUT", "REOPEN")).andExpect(status().isBadRequest());
+        faultSave(endpoint, technicianToken, draft).andExpect(status().isOk())
                 .andExpect(jsonPath("$.draft.checks[0].result").value("FAILED"));
-        mvc.perform(get(endpoint + "/readiness").header("Authorization", adminToken))
+        mvc.perform(get(endpoint + "/readiness").header("Authorization", technicianToken))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.errors").isEmpty());
-        declareReport(own,adminToken);
-        submit(own,adminToken,1).andExpect(status().isOk()).andExpect(jsonPath("$.task.status").value("onay_bekliyor"));
-        mvc.perform(get("/api/tasks/history").header("Authorization",adminToken))
-            .andExpect(jsonPath("$.items[0].id").value((int)own))
+        declareReport(sameCompany,technicianToken);
+        submit(sameCompany,technicianToken,1).andExpect(status().isOk()).andExpect(jsonPath("$.task.status").value("onay_bekliyor"));
+        mvc.perform(get("/api/tasks/history").header("Authorization",technicianToken))
+            .andExpect(jsonPath("$.items[0].id").value((int)sameCompany))
             .andExpect(jsonPath("$.counts.pending").value(1));
-        long approval = sql.queryForObject("select id from onay_islemleri where gorev_id=?",Long.class,own);
-        mvc.perform(post("/api/tasks/approvals/"+approval+"/approve").header("Authorization",adminToken))
-                .andExpect(status().isNotFound());
-        faultSave(endpoint, adminToken, draft.replace("\"version\":0", "\"version\":1")).andExpect(status().isConflict());
-        assertEquals(admin.userId(), sql.queryForObject(
-                "select kullanici_id from ariza_mudahale_formlari where gorev_id = ?", Long.class, own));
+        long approval = sql.queryForObject("select id from onay_islemleri where gorev_id=?",Long.class,sameCompany);
+        mvc.perform(post("/api/tasks/approvals/"+approval+"/approve").header("Authorization",technicianToken))
+                .andExpect(status().isForbidden());
+        faultSave(endpoint, technicianToken, draft.replace("\"version\":0", "\"version\":1")).andExpect(status().isConflict());
+        assertEquals(technician.userId(), sql.queryForObject(
+                "select kullanici_id from ariza_mudahale_formlari where gorev_id = ?", Long.class, sameCompany));
     }
 
     private long organizationOf(Identity identity) {

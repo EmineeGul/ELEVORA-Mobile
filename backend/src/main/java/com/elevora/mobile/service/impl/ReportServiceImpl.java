@@ -66,6 +66,7 @@ public class ReportServiceImpl implements ReportService {
     }
 
     @Override
+    @PreAuthorize("hasRole('FIELD_PERSONNEL')")
     public ServiceReport save(long id, ReportDraft input) {
         var s=scope(id,true);
         var report=assemble(s);
@@ -84,6 +85,7 @@ public class ReportServiceImpl implements ReportService {
 
     @Override
     @Transactional(propagation=Propagation.MANDATORY)
+    @PreAuthorize("hasRole('FIELD_PERSONNEL')")
     public String snapshot(long id, Submission request, long milliseconds) {
         var report=assemble(scope(id,true));
         var draft=report.draft();

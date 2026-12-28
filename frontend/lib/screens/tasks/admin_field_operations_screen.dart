@@ -7,12 +7,10 @@ import '../../models/task_detail.dart';
 import '../../models/task_list.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/task_detail_provider.dart';
-import '../../repositories/fault_service_repository.dart';
 import '../../repositories/task_detail_repository.dart';
 import '../../repositories/task_repository.dart';
 import '../../widgets/app_shell.dart';
 import '../../widgets/dashboard_task_cards.dart';
-import 'fault_service_screen.dart';
 import 'task_detail_screen.dart';
 
 class AdminFieldOperationsScreen extends StatefulWidget {
@@ -21,13 +19,11 @@ class AdminFieldOperationsScreen extends StatefulWidget {
     required this.auth,
     required this.assignmentRepository,
     required this.detailRepository,
-    required this.faultRepository,
   });
 
   final AuthProvider auth;
   final AdminFieldAssignmentRepository assignmentRepository;
   final TaskDetailRepository detailRepository;
-  final FaultServiceRepository faultRepository;
 
   @override
   State<AdminFieldOperationsScreen> createState() =>
@@ -39,7 +35,6 @@ class _AdminFieldOperationsScreenState
   late Future<TaskPage> _assignments;
   TaskDetailProvider? _detail;
   int _page = 0;
-  bool _operationOpen = false;
   bool _endingSession = false;
 
   @override
@@ -78,7 +73,7 @@ class _AdminFieldOperationsScreenState
     final result = await Navigator.push<Object>(
       context,
       MaterialPageRoute<Object>(
-        builder: (_) => ApprovalHistoryScreen(repo.approvals),
+        builder: (_) => ApprovalHistoryScreen(repo.approvals, readOnly: true),
       ),
     );
     if (!mounted) return;
@@ -91,11 +86,7 @@ class _AdminFieldOperationsScreenState
       return;
     }
     if (result is TaskDetail) {
-      if (result.paused) {
-        _showDetail(result.item.task.id);
-      } else {
-        await _openOperation(result);
-      }
+      _showDetail(result.item.task.id);
     } else if (result == 'notifications') {
       _showUnavailable();
     } else if (result is AppTab && result != AppTab.tasks) {
@@ -127,56 +118,6 @@ class _AdminFieldOperationsScreenState
     final old = _detail;
     setState(() => _detail = null);
     old?.dispose();
-  }
-
-  Future<void> _openOperation(TaskDetail detail, {bool finish = false}) async {
-    if (_operationOpen ||
-        widget.auth.profile?.role != MobileRole.companyAdmin ||
-        !const {'ariza', 'kontrol'}.contains(detail.item.task.type)) {
-      return;
-    }
-    final submitted =
-        (detail.action == TaskAction.report ||
-            detail.action == TaskAction.completed) &&
-        const {'YEREL_BEKLIYOR', 'YEREL_ONAY'}.contains(detail.item.approval);
-    if (!submitted &&
-        detail.action != TaskAction.resume &&
-        detail.action != TaskAction.intervention) {
-      _showUnavailable();
-      return;
-    }
-    _operationOpen = true;
-    try {
-      final destination = await Navigator.of(context).push<Object>(
-        MaterialPageRoute<Object>(
-          builder: (_) => FaultServiceScreen(
-            finishOnOpen: finish,
-            taskId: detail.item.task.id,
-            repository: widget.faultRepository,
-            unread: detail.unread,
-            service: detail.item.task.type == 'kontrol',
-          ),
-        ),
-      );
-      if (!mounted) return;
-      if (destination == 'sessionExpired') {
-        await _endSession();
-        return;
-      }
-      if (destination is AppTab) {
-        _closeDetail();
-        if (destination != AppTab.tasks) {
-          Navigator.of(context).pop();
-          return;
-        }
-      } else if (destination == 'notifications') {
-        _showUnavailable();
-      }
-      _detail?.load();
-      _selectPage(_page);
-    } finally {
-      _operationOpen = false;
-    }
   }
 
   void _showUnavailable() {
@@ -218,9 +159,8 @@ class _AdminFieldOperationsScreenState
               ? _buildAssignments()
               : TaskDetailScreen(
                   provider: detail,
-                  onAction: _openOperation,
-                  onFinish: (detail) => _openOperation(detail, finish: true),
-                  onStarted: _openOperation,
+                  readOnly: true,
+                  onAction: (_) => _showUnavailable(),
                   onReference: (_, _) => _showUnavailable(),
                 ),
         ),

@@ -103,6 +103,7 @@ public class AttachmentServiceImpl implements AttachmentService {
         return FileContent.render(original.bytes(), original.mime(), page);
     }
 
+    @PreAuthorize("hasRole('FIELD_PERSONNEL')")
     public Attachment upload(long task, UUID request, String name, String mime, byte[] data, Metadata m) {
         access(task, false);
         FileContent.validate(name, mime, data, limits.bytes());
@@ -135,6 +136,7 @@ public class AttachmentServiceImpl implements AttachmentService {
         return files.entries(a.scope()).stream().map(Entry::file).filter(f -> f.id().equals(id)).findFirst().orElseThrow();
     }
 
+    @PreAuthorize("hasRole('FIELD_PERSONNEL')")
     public void change(long task, UUID id, Metadata m) {
         var a = access(task, true);
         var f = a.find(id).file();

@@ -239,6 +239,7 @@ void main() {
         addTearDown(tester.view.reset);
         final client = ControlledClient((request) async {
           if (request.path == '/api/auth/logout') return null;
+          if (request.path == '/api/auth/me') return profileJson('FIELD_PERSONNEL');
           final session = sessionJson(role: 'FIELD_PERSONNEL');
           if (request.json?['email'] != 'ikinci@example.test') return session;
           return {
@@ -302,7 +303,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(dashboard.calls, 3);
         await tester.scrollUntilVisible(
-          find.text('Yaklaşan bakım bulunmuyor.'),
+          find.text('Yaklaşan görev bulunmuyor.'),
           150,
           scrollable: scroll,
         );
@@ -311,7 +312,7 @@ void main() {
         expect(find.byTooltip('Bildirimler (2 okunmamış)'), findsOneWidget);
         await tester.tap(find.text('Takvim'));
         await tester.pumpAndSettle();
-        expect(find.text('Bu ekran geliştirme aşamasında.'), findsOneWidget);
+        expect(find.text('Takvim ve Bakım Planları'), findsOneWidget);
         await tester.tap(find.text('Ana Sayfa'));
         await tester.pumpAndSettle();
         await tester.scrollUntilVisible(
@@ -329,7 +330,8 @@ void main() {
           tasks.queries.single,
           containsPair('status', 'dashboardPending'),
         );
-        expect(tasks.queries.single, containsPair('range', 'today'));
+        expect(tasks.queries.single, containsPair('range', 'dashboardSummary'));
+        expect(tasks.queries.single, containsPair('dashboardToday', 'true'));
         expect(find.text('Ana sayfa • Bekleyen'), findsOneWidget);
         expect(find.text('İlk hesabın görevi'), findsOneWidget);
         await tester.ensureVisible(find.text('İlk hesabın görevi'));
@@ -369,7 +371,13 @@ void main() {
         );
         await tester.tap(find.text('Ayarlar'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Çıkış yap'));
+        final logout = find.text('Çıkış Yap');
+        await tester.scrollUntilVisible(logout, 200, scrollable: find.byType(Scrollable).last);
+        await Scrollable.ensureVisible(tester.element(logout), alignment: 0.5);
+        await tester.pumpAndSettle();
+        await tester.tap(logout);
+        await tester.pumpAndSettle();
+        await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: logout));
         await tester.pumpAndSettle();
         expect(client.requests.last.path, '/api/auth/logout');
         expect(find.byType(AppShell), findsNothing);

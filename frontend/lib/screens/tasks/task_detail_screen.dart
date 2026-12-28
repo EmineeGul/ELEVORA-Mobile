@@ -15,8 +15,10 @@ class TaskDetailScreen extends StatelessWidget {
     required this.onReference,
     this.onStarted,
     this.onFinish,
+    this.readOnly = false,
   });
 
+  final bool readOnly;
   final TaskDetailProvider provider;
   final ValueChanged<TaskDetail> onAction;
   final ValueChanged<TaskDetail>? onStarted;
@@ -87,7 +89,7 @@ class TaskDetailScreen extends StatelessWidget {
         );
       }
       final cancelled = detail.item.task.status == 'iptal_edildi';
-      final active = !cancelled &&
+      final active = !readOnly && !cancelled &&
           detail.running &&
           const {'bakim', 'ariza', 'kontrol'}.contains(detail.item.task.type);
       final busy =
@@ -161,7 +163,7 @@ class TaskDetailScreen extends StatelessWidget {
                 ],
               ),
             ),
-          if (detail.planning.acceptanceVersion case final version? when !cancelled)
+          if (detail.planning.acceptanceVersion case final version? when !readOnly && !cancelled)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               child: SizedBox(
@@ -181,7 +183,7 @@ class TaskDetailScreen extends StatelessWidget {
               child: Text('Kabul edildi · ${MaterialLocalizations.of(context).formatShortDate(date)} '
                   '${TimeOfDay.fromDateTime(date).format(context)}'),
             ),
-          if (!cancelled && detail.action != TaskAction.none)
+          if (!readOnly && !cancelled && detail.action != TaskAction.none)
             Container(
               width: double.infinity,
               decoration: const BoxDecoration(

@@ -103,6 +103,7 @@ public class DeliveryServiceImpl implements DeliveryService {
             && (!"Yetkili Diğer Kişi".equals(f.authority()) || filled(f.other()));
     }
 
+    @PreAuthorize("hasRole('FIELD_PERSONNEL')")
     public Delivery save(long id, DeliveryRequest input, Action action) {
         var s=scope(id);
         var report=reports.read(id);
@@ -167,6 +168,7 @@ public class DeliveryServiceImpl implements DeliveryService {
     }
 
     @Transactional(propagation=Propagation.MANDATORY)
+    @PreAuthorize("hasRole('FIELD_PERSONNEL')")
     public String bind(long id, Submission request, String snapshot) {
         var s=scope(id);
         var e=records.latest(s);

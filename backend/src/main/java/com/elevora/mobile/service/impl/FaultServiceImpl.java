@@ -63,6 +63,7 @@ public class FaultServiceImpl implements FaultService {
 
     @Override
     @Transactional
+    @PreAuthorize("hasRole('FIELD_PERSONNEL')")
     public FaultServiceOperation open(long taskId) {
         var scope = scope(taskId);
         var access = access(scope, true);
@@ -82,6 +83,7 @@ public class FaultServiceImpl implements FaultService {
 
     @Override
     @Transactional
+    @PreAuthorize("hasRole('FIELD_PERSONNEL')")
     public FaultServiceOperation save(long taskId, FaultServiceDraft draft) {
         var scope = scope(taskId);
         var access = access(scope, true);

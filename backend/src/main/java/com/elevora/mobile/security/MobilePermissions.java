@@ -14,7 +14,7 @@ public final class MobilePermissions {
         var mobileRole = new SimpleGrantedAuthority("ROLE_" + role.name());
         var field = new SimpleGrantedAuthority(FIELD_WORK);
         return switch (role) {
-            case COMPANY_ADMIN -> List.of(mobileRole, field, new SimpleGrantedAuthority(COMPANY_MANAGEMENT));
+            case COMPANY_ADMIN -> List.of(mobileRole, new SimpleGrantedAuthority(COMPANY_MANAGEMENT));
             case FIELD_PERSONNEL -> List.of(mobileRole, field);
         };
     }

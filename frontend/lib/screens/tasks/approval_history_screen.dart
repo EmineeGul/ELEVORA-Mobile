@@ -29,7 +29,8 @@ class HistoryLink extends StatelessWidget {
 }
 
 class ApprovalHistoryScreen extends StatefulWidget {
-  const ApprovalHistoryScreen(this.repository, {super.key});
+  const ApprovalHistoryScreen(this.repository, {super.key, this.readOnly = false});
+  final bool readOnly;
   final ApprovalRepository repository;
   @override
   State<ApprovalHistoryScreen> createState() => _HistoryState();
@@ -476,7 +477,7 @@ class _HistoryState extends State<ApprovalHistoryScreen> {
                         p,
                         p.rows[i],
                         preview,
-                        revise,
+                        widget.readOnly ? null : revise,
                         key: ValueKey((p.generation, p.rows[i]['id'])),
                       ),
                     ),
@@ -524,7 +525,7 @@ class _HistoryCard extends StatelessWidget {
   final ApprovalHistoryProvider p;
   final ReportMap item;
   final void Function(int, int) preview;
-  final ValueChanged<ReportMap> revise;
+  final ValueChanged<ReportMap>? revise;
   int get id => item['id'];
 
   Widget links(ReportMap data) {
@@ -734,12 +735,13 @@ class _HistoryCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (const {'YEREL_IADE', 'CRM_IADE'}.contains(item['decision']))
+                if (revise != null &&
+                    const {'YEREL_IADE', 'CRM_IADE'}.contains(item['decision']))
                   FilledButton.icon(
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.navy,
                     ),
-                    onPressed: p.working ? null : () => revise(item),
+                    onPressed: p.working ? null : () => revise!(item),
                     icon: const Icon(Icons.edit_outlined),
                     label: Text(
                       started ? 'Düzeltmeye Devam Et' : 'Düzeltmeleri Yap',

@@ -57,6 +57,7 @@ public class CrmAssignmentServiceImpl implements CrmAssignmentService {
             tasks.removeAssignee(task);
             return;
         }
+        if (!task.fieldEligible()) throw AuthFailure.forbidden();
         if (task.assignmentId() == null || task.assignmentId() <= 0) throw AuthFailure.unavailable();
         var crm = client.currentAccess(ref.crmOrganizationId(), ref.crmUserId());
         if (!Long.valueOf(ref.crmOrganizationId()).equals(crm.crmOrganizationId())
@@ -97,7 +98,8 @@ public class CrmAssignmentServiceImpl implements CrmAssignmentService {
                 .orElseThrow(AuthFailure::forbidden);
         var task = client.assignment(new CrmAssignmentReference(owner.crmOrganizationId(), owner.crmTaskId(),
                 owner.crmUserId()));
-        if (task.cancelled() || !task.mobile() || task.crmOrganizationId() != owner.crmOrganizationId()
+        if (task.cancelled() || !task.mobile() || !task.fieldEligible()
+                || task.crmOrganizationId() != owner.crmOrganizationId()
                 || task.crmUserId() != owner.crmUserId() || task.crmTaskId() != owner.crmTaskId()
                 || (owner.assignmentId() == null ? task.version() != owner.version()
                     : !owner.assignmentId().equals(task.assignmentId()))) throw AuthFailure.forbidden();

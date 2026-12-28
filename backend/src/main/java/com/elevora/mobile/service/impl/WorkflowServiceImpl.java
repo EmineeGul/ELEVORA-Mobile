@@ -62,7 +62,7 @@ public class WorkflowServiceImpl implements WorkflowService {
     }
 
     @Override
-    @PreAuthorize("hasAnyRole('FIELD_PERSONNEL','COMPANY_ADMIN')")
+    @PreAuthorize("hasRole('FIELD_PERSONNEL')")
     public TaskDetail transition(long id, Action action, com.elevora.mobile.dto.request.Submission request) {
         var user = tenant.identity();
         var s = new Scope(user.organizationId(), user.userId(), id);

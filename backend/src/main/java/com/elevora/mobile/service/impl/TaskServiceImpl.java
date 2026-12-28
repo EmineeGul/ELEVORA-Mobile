@@ -203,17 +203,6 @@ public class TaskServiceImpl implements TaskService {
     @PreAuthorize("hasRole('FIELD_PERSONNEL')")
     @Transactional
     public TaskDetail start(long taskId) {
-        return start(taskId, false);
-    }
-
-    @Override
-    @PreAuthorize("hasRole('COMPANY_ADMIN')")
-    @Transactional
-    public TaskDetail startAssignedFault(long taskId) {
-        return start(taskId, true);
-    }
-
-    private TaskDetail start(long taskId, boolean faultOperationsOnly) {
         var identity = tenant.identity();
         long organization = identity.organizationId();
         long person = identity.userId();
@@ -221,8 +210,7 @@ public class TaskServiceImpl implements TaskService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
         var row = requireDetail(organization, person, taskId);
-        if (faultOperationsOnly) requireFault(row);
-        boolean crmFieldTask = !faultOperationsOnly && workSync.isPresent();
+        boolean crmFieldTask = workSync.isPresent();
         if ((crmFieldTask && (row.acceptedAt() == null || row.assignmentVersion() == null))
                 || action(row) != TaskDetail.Action.START ||
                 !tasks.recordStart(organization, person, taskId, row.task().status(), clock.instant())) {
@@ -230,6 +218,12 @@ public class TaskServiceImpl implements TaskService {
         }
         if (crmFieldTask) workSync.orElseThrow().capture(organization, person, taskId, "GOREV_BASLATILDI");
         return detail(organization, person, taskId);
+    }
+
+    @Override
+    @PreAuthorize("denyAll()")
+    public TaskDetail startAssignedFault(long taskId) {
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN);
     }
 
     @Override
@@ -259,7 +253,8 @@ public class TaskServiceImpl implements TaskService {
                         row.acceptedAt() == null ? null : LocalDateTime.ofInstant(row.acceptedAt(), zone)),
                 row.correction(), tasks.checklistTitles(organization, taskId),
                 tasks.photos(organization, person, taskId).stream().map(mapper::photo).toList(),
-                history(organization, taskId, 0, zone), canAccept ? TaskDetail.Action.NONE : action(row),
+                history(organization, taskId, 0, zone), canAccept || tenant.identity().role() != com.elevora.mobile.enums.MobileRole.FIELD_PERSONNEL
+                        ? TaskDetail.Action.NONE : action(row),
                 dashboard.unread(organization, person), WorkTimer.at(row, clock.instant()),
                 row.maintenancePlanId(), relations(row));
     }
