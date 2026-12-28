@@ -231,12 +231,9 @@ class FaultServiceProvider extends DraftAutosave {
                 fields['category'] != 'UNKNOWN' &&
                 text(fields['component']) &&
                 fields['severity'] != null);
-    final complete =
-        items.isNotEmpty &&
-        items.every(
-          (item) =>
-              !item.required && !checks.containsKey(item.id) || recorded(item),
-        );
+    final complete = items.every(
+      (item) => !item.required && !checks.containsKey(item.id) || recorded(item),
+    );
     final unresolved = checks.values.any(
       (check) =>
           check['result'] == 'NOT_PERFORMED' ||

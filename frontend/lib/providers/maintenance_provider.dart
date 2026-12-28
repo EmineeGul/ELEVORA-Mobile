@@ -205,9 +205,6 @@ class MaintenanceProvider extends DraftAutosave {
 
   List<String> get readinessIssues {
     final issues = <String>[];
-    if (items.isEmpty) {
-      issues.add('Bu bakım görevine henüz kontrol listesi atanmamıştır.');
-    }
     for (final item in items) {
       final answer = answers[item.id];
       if (item.required && !counted(item)) {

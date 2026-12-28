@@ -19,7 +19,7 @@ class _Repository implements FaultServiceRepository {
   final bool? safety;
   final pending = Completer<FaultServiceOperation>();
   int? opened;
-  bool fail = false;
+  AuthFailure? failure;
   bool submitted = false;
 
   FaultServiceOperation response([Map<String, Object?>? draft]) =>
@@ -74,7 +74,7 @@ class _Repository implements FaultServiceRepository {
     int id,
     Map<String, Object?> draft,
   ) async {
-    if (fail) throw AuthFailure.conflict;
+    if (failure != null) throw failure!;
     return response({...draft, 'version': 1});
   }
 
@@ -216,16 +216,22 @@ void main() {
       );
       expect(provider.recorded(provider.items.single), isTrue);
       expect(provider.needsFollowUp, isTrue);
-      repo.fail = true;
+      repo.failure = AuthFailure.connection;
       expect(await provider.save(), isFalse);
       expect(provider.dirty, isTrue);
       expect(
         provider.checks[8]?['explanation'],
         'Güvenli test koşulu oluşturulamadı.',
       );
-      repo.fail = false;
+      repo.failure = null;
       expect(await provider.save(), isTrue);
       expect(provider.fields['version'], 1);
+      provider.change('notes', 'Yeni not');
+      repo.failure = AuthFailure.conflict;
+      expect(await provider.save(), isFalse);
+      repo.failure = null;
+      expect(await provider.save(), isFalse);
+      expect(provider.dirty, isTrue);
     },
   );
 

@@ -761,7 +761,7 @@ class AuthenticationIntegrationTests {
     }
 
     @Test
-    void maintenanceWithoutListCanSaveButCannotPrepareSummary() throws Exception {
+    void maintenanceWithoutListCanPrepareSummaryAfterAssessment() throws Exception {
         var technician = allow(MobileRole.FIELD_PERSONNEL);
         var authorization = bearer(login(technician, "empty-maintenance-device"));
         long org = organizationOf(technician);
@@ -776,8 +776,7 @@ class AuthenticationIntegrationTests {
                         {"version":0,"answers":[],"operations":[],"assessment":"SUITABLE","notes":"Taslak"}
                         """)).andExpect(status().isOk()).andExpect(jsonPath("$.draft.notes").value("Taslak"));
         mvc.perform(get(endpoint + "/readiness").header("Authorization", authorization))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.errors[0]")
-                    .value("Bu bakım görevine henüz kontrol listesi atanmamıştır."));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.errors").isEmpty());
         sql.update("update gorevler set crm_durumu = 'onay_bekliyor' where id = ?", id);
         mvc.perform(get(endpoint).header("Authorization", authorization))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.editable").value(false));

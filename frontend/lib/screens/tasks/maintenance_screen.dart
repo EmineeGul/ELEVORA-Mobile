@@ -492,9 +492,7 @@ class _MaintenanceScreenState extends State<MaintenanceScreen> {
                   ),
                   if (data.savedAt case final savedAt?)
                     Text('Son kayıt ${formatTaskDate(savedAt.toLocal())}'),
-                  if (data.editable &&
-                      items.isNotEmpty &&
-                      readinessIssues.isNotEmpty) ...[
+                  if (data.editable && readinessIssues.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     const Text('İşlem özeti için eksik bilgiler'),
                     for (final issue in readinessIssues) Text('• $issue'),

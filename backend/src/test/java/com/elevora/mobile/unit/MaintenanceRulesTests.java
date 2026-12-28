@@ -1,13 +1,28 @@
 package com.elevora.mobile.unit;
 
+import com.elevora.mobile.dto.request.MaintenanceDraft;
 import com.elevora.mobile.dto.request.MaintenanceDraft.*;
 import com.elevora.mobile.dto.response.MaintenanceOperation.Item;
 import com.elevora.mobile.validation.MaintenanceRules;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class MaintenanceRulesTests {
+    @Test
+    void onlyMissingRequiredItemsPreventSubmissionAfterAssessment() {
+        var draft = new MaintenanceDraft(0L, List.of(), Set.of(), null, null,
+                Assessment.SUITABLE, false, null, null, null);
+        var optional = new Item(1, "Ek kontrol", null, false, true);
+        var required = new Item(2, "Kapı", null, true, true);
+        assertTrue(MaintenanceRules.readiness(List.of(), Map.of(), draft).errors().isEmpty());
+        assertTrue(MaintenanceRules.readiness(List.of(optional), Map.of(), draft).errors().isEmpty());
+        assertEquals(List.of("Kapı değerlendirilmeli."),
+                MaintenanceRules.readiness(List.of(optional, required), Map.of(), draft).errors());
+    }
+
     @Test
     void unresolvedSafetyRiskOverridesNonBlockingFindings() {
         var low = finding(Severity.LOW, Intervention.REQUIRED, false, null, false);

@@ -145,9 +145,12 @@ void main() {
       final form = MaintenanceProvider(4, repository);
       repository.pending.complete(repository.operation());
       await form.load();
-      form.dirty = true;
+      form.setField('notes', 'Kontrol edildi');
+      repository.failSave = true;
       expect(await form.submit(), isFalse);
       expect(repository.submittedVersion, isNull);
+      expect(form.dirty, isTrue);
+      repository.failSave = false;
       expect(await form.verify(), isEmpty);
       repository.openedTask = null;
       expect(await form.submit(), isFalse);
@@ -250,6 +253,17 @@ void main() {
       expect(form.dirty, isFalse);
     },
   );
+
+  test('empty checklist still requires the maintenance assessment', () async {
+    final repo = _Repository(empty: true);
+    final form = MaintenanceProvider(4, repo);
+    addTearDown(form.dispose);
+    repo.pending.complete(repo.operation());
+    await form.load();
+    expect(form.readinessIssues, ['Genel bakım değerlendirmesi seçilmeli.']);
+    form.setField('assessment', 'SUITABLE');
+    expect(form.canVerify, isTrue);
+  });
 
   testWidgets('unassigned list, loading, selected tab and save before exit', (
     tester,

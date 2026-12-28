@@ -39,7 +39,6 @@ public final class MaintenanceRules {
 
     public static Readiness readiness(List<Item> items, Map<Long, Answer> answers, MaintenanceDraft draft) {
         var errors = new ArrayList<String>();
-        if (items.isEmpty()) errors.add("Bu bakım görevine henüz kontrol listesi atanmamıştır.");
         for (var item : items) {
             var answer = answers.get(item.id());
             if (item.required() && !counted(item, answer)) {

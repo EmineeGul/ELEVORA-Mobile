@@ -120,6 +120,15 @@ class _SummaryState extends State<OperationSummaryScreen> {
     if (!mounted) return;
     if (!p.data!.ready) {
       _scroll(validation);
+      final missing = p.data!.sections.entries
+          .where((entry) => entry.value == false)
+          .map((entry) => entry.key)
+          .toList();
+      if (missing.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Eksik bilgiler — ${missing.join(', ')}')),
+        );
+      }
       return;
     }
     await _delivery();

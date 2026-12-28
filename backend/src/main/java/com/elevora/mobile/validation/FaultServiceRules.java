@@ -85,9 +85,8 @@ public final class FaultServiceRules {
                 "Müdahale veya müdahale yapılamama açıklamasını girin.");
         long recorded = 0;
         long passed = 0;
-        boolean requiredComplete = !items.isEmpty();
+        boolean requiredComplete = true;
         boolean unresolved = false;
-        if (items.isEmpty()) errors.add("Göreve henüz kontrol listesi atanmamıştır.");
         for (var item : items) {
             var check = checks.get(item.id());
             if (recorded(item, check)) recorded++;

@@ -616,12 +616,7 @@ class _FaultServiceScreenState extends State<FaultServiceScreen> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: FilledButton(
-                    onPressed:
-                        _editable &&
-                            (widget.repository is ReportRepository ||
-                                _form.items.isNotEmpty)
-                        ? _verify
-                        : null,
+                    onPressed: _editable ? _verify : null,
                     child: const Text(
                       'İşlem Özetine Geç',
                       textAlign: TextAlign.center,
