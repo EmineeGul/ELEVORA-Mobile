@@ -98,6 +98,13 @@ class TaskDetailSections extends StatelessWidget {
     final item = detail.item;
     final task = item.task;
     final planning = detail.planning;
+    final r = detail.relations;
+    String? clean(String? value) =>
+        value == null || value.trim().isEmpty ? null : value.trim();
+    final addresses = {
+      ?clean(r.customerAddress),
+      ?clean(r.elevatorLocationAddress),
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -143,20 +150,31 @@ class TaskDetailSections extends StatelessWidget {
         ]),
         _Section('Müşteri Bilgileri', Icons.people_outline, [
           if (task.customerId case final id?) ...[
-            Text('Müşteri #$id'),
+            Text(clean(r.customerName) ?? 'Müşteri #$id'),
             TextButton(
               onPressed: () => onReference('Müşteri Detayı', id),
               child: const Text('Müşteri Detayı'),
             ),
           ] else
             const Text('Müşteri bilgisi bulunmuyor.'),
-          const Text(
-            'Müşteriyi aramak için kayıtlı telefon numarası bulunmuyor.',
-          ),
+          if (clean(r.customerPhone) case final phone?)
+            _InfoRow(Icons.phone_outlined, 'Telefon', phone)
+          else
+            const Text(
+              'Müşteriyi aramak için kayıtlı telefon numarası bulunmuyor.',
+            ),
         ]),
         _Section('Asansör Bilgileri', Icons.elevator_outlined, [
           if (task.elevatorId case final id?) ...[
-            Text('Asansör #$id'),
+            Text(clean(r.elevatorCode) ?? 'Asansör #$id'),
+            if (clean(r.buildingName) case final name?)
+              _InfoRow(Icons.apartment, 'Bina', name),
+            if (clean(r.brand) case final brand?)
+              _InfoRow(Icons.elevator_outlined, 'Marka', brand),
+            if (clean(r.model) case final model?)
+              _InfoRow(Icons.elevator_outlined, 'Model', model),
+            if (detail.maintenancePlanId case final plan?)
+              _InfoRow(Icons.build_outlined, 'Bakım planı', '#$plan'),
             TextButton(
               onPressed: () => onReference('Asansör Detayı', id),
               child: const Text('Asansör Detayını Görüntüle'),
@@ -164,8 +182,12 @@ class TaskDetailSections extends StatelessWidget {
           ] else
             const Text('Asansör bilgisi bulunmuyor.'),
         ]),
-        const _Section('Adres ve Konum', Icons.location_on_outlined, [
-          Text('Yol tarifi için kayıtlı adres veya koordinat bulunmuyor.'),
+        _Section('Adres ve Konum', Icons.location_on_outlined, [
+          for (final address in addresses) Text(address),
+          if (addresses.isEmpty)
+            const Text(
+              'Yol tarifi için kayıtlı adres veya koordinat bulunmuyor.',
+            ),
         ]),
         if (detail.checklist.isNotEmpty ||
             task.type == 'bakim' ||
@@ -229,7 +251,8 @@ class TaskHistorySection extends StatelessWidget {
                   children: [
                     Text(switch (entry.operation) {
                       'GOREV_BASLATILDI' => 'Görev Başlatıldı',
-                      'GOREV_IPTAL_EDILDI' => 'Görev CRM üzerinden iptal edildi',
+                      'GOREV_IPTAL_EDILDI' =>
+                        'Görev CRM üzerinden iptal edildi',
                       'ARA_VERILDI' => 'Ara verildi',
                       'GOREVE_DEVAM_EDILDI' => 'Göreve devam edildi',
                       'ONAYA_GONDERILDI' => 'Yönetici onayına gönderildi',

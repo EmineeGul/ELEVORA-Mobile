@@ -8,11 +8,15 @@ import 'approval_history_provider.dart';
 import '../repositories/task_repository.dart';
 
 class CustomerDetailProvider extends ChangeNotifier {
-  CustomerDetailProvider(this._repository, this.customerId, {TaskDetailRepository? resources})
-      : _resources = resources is MobileTaskDetailRepository ? resources : null {
+  CustomerDetailProvider(
+    this._repository,
+    this.customerId, {
+    TaskDetailRepository? resources,
+  }) : _resources = resources is MobileTaskDetailRepository ? resources : null {
     final repo = _resources;
     if (repo != null) {
-      reports = ApprovalHistoryProvider(repo.approvals)..addListener(_reportChanged);
+      reports = ApprovalHistoryProvider(repo.approvals)
+        ..addListener(_reportChanged);
     }
   }
 
@@ -42,8 +46,7 @@ class CustomerDetailProvider extends ChangeNotifier {
   int? get buildingId => _buildingId;
   CustomerElevator? get selectedElevator => _elevators[_elevatorId];
   Set<int> get buildingIds => {
-    for (final elevator in _elevators.values)
-      if (elevator.buildingId case final id?) id,
+    for (final elevator in _elevators.values) ?elevator.buildingId,
   };
   List<int> get elevatorIds => [
     for (final elevator in _elevators.values)
@@ -54,7 +57,9 @@ class CustomerDetailProvider extends ChangeNotifier {
   void _syncSelection() {
     if (!buildingIds.contains(_buildingId)) _buildingId = null;
     final ids = elevatorIds;
-    if (!ids.contains(_elevatorId)) _elevatorId = ids.isEmpty ? null : ids.first;
+    if (!ids.contains(_elevatorId)) {
+      _elevatorId = ids.isEmpty ? null : ids.first;
+    }
   }
 
   void selectBuilding(int? id) {
@@ -76,7 +81,9 @@ class CustomerDetailProvider extends ChangeNotifier {
     failure = null;
     notifyListeners();
     try {
-      final result = await (_repository as CustomerRepository).customerDetail(customerId);
+      final result = await (_repository as CustomerRepository).customerDetail(
+        customerId,
+      );
       if (_disposed) return;
       if (result != null && result.customer.customerId != customerId) {
         throw AuthFailure.unexpected;
