@@ -36,7 +36,7 @@ class _Reports implements DeliveryRepository, TaskResources {
       record = {
         ...record,
         'fields': body['fields'],
-        'version': 1,
+        'version': (record['version'] as int) + 1,
         'ready': path != '/draft',
         'status': path == '/unsigned'
             ? 'UNSIGNED'
@@ -148,6 +148,40 @@ Future<void> tap(WidgetTester t, String label) async {
 void main() {
   _Reports readyRepo() =>
       _Reports()..saved = {'declared': true, 'description': 'Ölçüm'};
+  testWidgets('İmzasız taslakta yorum gerekçe değildir, geçerli gerekçe kaydedilip gönderilir', (t) async {
+    final repo = readyRepo();
+    repo.record.addAll({
+      'status': 'DRAFT', 'version': 2,
+      'fields': {'unsigned': true, 'comment': 'örnek'},
+      'checks': <String, dynamic>{'İmzasız gönderim gerekçesi': false},
+    });
+    await _open(t, repo);
+    await tap(t, 'Müşteri İmzası');
+    const submit = 'Yönetici Onayına Gönder';
+    bool enabled() => t.widget<FilledButton>(find.widgetWithText(FilledButton, submit)).onPressed != null;
+    expect(enabled(), isFalse);
+    await tap(t, 'İmza alınamama nedenini seçin.');
+    await t.tap(find.byType(DropdownButtonFormField<String>).first);
+    await t.pumpAndSettle();
+    await tap(t, 'Diğer');
+    expect(enabled(), isFalse);
+    final explanation = find.byType(TextFormField).first;
+    await t.enterText(explanation, '   ');
+    await t.pumpAndSettle();
+    expect(enabled(), isFalse);
+    await t.enterText(explanation, 'Yetkili toplantıda');
+    await t.pumpAndSettle();
+    expect(enabled(), isTrue);
+    expect(find.text('Bekliyor'), findsNothing);
+    await tap(t, 'Taslak Kaydet');
+    expect(repo.record['status'], 'DRAFT');
+    expect(enabled(), isTrue);
+    await tap(t, submit);
+    await tap(t, 'Onaya Gönder');
+    expect(repo.record['status'], 'UNSIGNED');
+    expect((repo.record['fields'] as Map)['explanation'], 'Yetkili toplantıda');
+    expect(repo.submitted?['deliveryVersion'], 4);
+  });
   test(
     'İmzalı kayıt beyan sürümünü ve çizimi yollar, yeniden onay ister',
     () async {
@@ -202,6 +236,7 @@ void main() {
       p.edit('reason', 'Diğer');
       expect(await p.save(), isFalse);
       p.edit('explanation', 'İşlem denendi');
+      expect(p.canSubmit, isTrue);
       expect(await p.save(), isTrue);
       expect(p.canSubmit, isTrue);
       expect(repo.deliveryBody!['accepted'], false);
@@ -371,7 +406,7 @@ void main() {
       await tap(t, 'İşleme Dön');
       await tap(t, 'Taslak Kaydet');
       expect((repo.deliveryBody!['fields'] as Map)['name'], 'Çağrı Örnek');
-      await tap(t, 'Müşteri imzası alınamadı');
+      await tap(t, 'İmza Almadan Devam Et');
       expect(find.byType(SignaturePad), findsNothing);
       expect(find.text('Girişimi Kaydet'), findsOneWidget);
       expect(

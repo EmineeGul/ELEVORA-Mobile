@@ -25,6 +25,8 @@ class _DeliveryState extends State<DeliveryScreen> {
   var pad = GlobalKey<SignaturePadState>();
   int padGeneration = 0;
   bool leaving = false;
+  final reasonSection = GlobalKey();
+  String? savedMessage;
   @override
   void initState() {
     super.initState();
@@ -114,17 +116,13 @@ class _DeliveryState extends State<DeliveryScreen> {
       draw: () => pad.currentState!.png(),
     );
     if (saved && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            draft
-                ? 'Taslak kaydedildi.'
-                : p.unsigned
-                ? 'İmzasız girişim kaydedildi.'
-                : 'İmza kaydedildi.',
-          ),
-        ),
-      );
+      setState(() {
+        savedMessage = draft
+            ? 'Taslak kaydedildi.'
+            : p.unsigned
+            ? 'İmzasız girişim kaydedildi.'
+            : 'İmza kaydedildi.';
+      });
     }
     return saved;
   }
@@ -267,7 +265,9 @@ class _DeliveryState extends State<DeliveryScreen> {
           _field('phone', 'Telefon (isteğe bağlı)', 32),
         ]),
       TaskOperationCard('Teslim ve İmza Durumu', [
-        for (final flag in [false, true])
+        if (p.signatureRequired)
+          const Text('İmzalanan rapor değişti. Yeni sürüm için müşteri imzası gerekiyor.'),
+        for (final flag in [false, if (!p.signatureRequired) true])
           ListTile(
             contentPadding: EdgeInsets.zero,
             selected: p.unsigned == flag,
@@ -278,7 +278,7 @@ class _DeliveryState extends State<DeliveryScreen> {
                   : Icons.radio_button_off,
             ),
             title: Text(
-              flag ? 'Müşteri imzası alınamadı' : 'Müşteri imzası alınacak',
+              flag ? 'İmza Almadan Devam Et' : 'Müşteri imzası alınacak',
             ),
             onTap: () {
               if (p.unsigned != flag) p.edit('unsigned', flag);
@@ -293,7 +293,10 @@ class _DeliveryState extends State<DeliveryScreen> {
       if (p.unsigned)
         TaskOperationCard('İmzasız Teslim Girişimi', [
           const Text('Bu girişim müşteri onayı veya başarılı teslim sayılmaz.'),
-          _select('reason', 'İmza alınamama nedeni *', reasons),
+          KeyedSubtree(
+            key: reasonSection,
+            child: _select('reason', 'İmza alınamama nedeni *', reasons),
+          ),
           _field('explanation', 'Gerekçe açıklaması *', 1000, lines: 3),
           if (evidence.isNotEmpty)
             _select(
@@ -350,7 +353,7 @@ class _DeliveryState extends State<DeliveryScreen> {
         ]),
       ],
       TaskOperationCard('Müşteri Görüşü ve Açıklaması', [
-        _field('comment', 'İsteğe bağlı', 2000, lines: 3),
+        _field('comment', p.unsigned ? 'Ek görüş (gerekçe yerine geçmez)' : 'İsteğe bağlı', 2000, lines: 3),
         const Text(
           'Bilgileri değiştirirseniz teslim kaydını yeniden doğrulayın.',
         ),
@@ -359,6 +362,20 @@ class _DeliveryState extends State<DeliveryScreen> {
   }
 
   Widget _content(Delivery d) {
+    final checks = {...d.checks};
+    if (r.ready && (p.unsigned || p.dirty && d.fields['unsigned'] == true)) {
+      checks.remove('Müşteri imzası');
+      checks.remove('İmzasız gönderim gerekçesi');
+      if (p.unsigned) {
+        checks['Teslim alan kişi bilgileri'] = null;
+        checks['Müşteri teslim beyanı'] = null;
+        checks['İmzasız gönderim gerekçesi'] = p.reasonError == null;
+      } else {
+        checks['Teslim alan kişi bilgileri'] = false;
+        checks['Müşteri teslim beyanı'] = false;
+        checks['Müşteri imzası'] = false;
+      }
+    }
     final t = r.detail.item.task;
     final f = d.fields;
     return SingleChildScrollView(
@@ -439,7 +456,7 @@ class _DeliveryState extends State<DeliveryScreen> {
             if (f['comment'] != null) Text(f['comment'].toString()),
           ]),
           TaskOperationCard('Gönderim Öncesi Kontrol', [
-            for (final e in d.checks.entries)
+            for (final e in checks.entries)
               Row(
                 children: [
                   Icon(
@@ -464,7 +481,14 @@ class _DeliveryState extends State<DeliveryScreen> {
                   ),
                 ],
               ),
-            if (p.dirty)
+            if (p.reasonError != null && r.ready)
+              TextButton(
+                onPressed: () => Scrollable.ensureVisible(reasonSection.currentContext!),
+                child: Text(p.reasonError!),
+              )
+            else if (p.unsigned && p.canSubmit && (p.dirty || !d.ready))
+              const Text('Gönderdiğinizde imza alınmama gerekçesi kaydedilir.')
+            else if (p.dirty)
               const Text(
                 'Kontroller son kayda aittir. Değişiklikler kaydedilmedi.',
               ),
@@ -551,6 +575,8 @@ class _DeliveryState extends State<DeliveryScreen> {
             ),
             if (p.error != null)
               Text(p.error!, style: const TextStyle(color: AppColors.error)),
+            if (savedMessage != null && !p.dirty && !p.busy && p.error == null)
+              Text(savedMessage!, style: const TextStyle(color: AppColors.teal)),
             if (r.editable && p.data != null && !p.stale)
               Material(
                 color: Colors.white,

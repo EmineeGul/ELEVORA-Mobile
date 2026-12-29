@@ -22,13 +22,25 @@ class DeliveryProvider extends ChangeNotifier {
   String? error;
   int generation = 0;
   bool get unsigned => fields['unsigned'] == true;
-  bool get editable => report.ready && !busy && !stale && data != null;
-  bool get canSubmit => editable && !dirty && data!.ready;
+  bool get editable => report.ready && report.errors.isEmpty && !busy && !stale && data != null;
+  bool get signatureRequired => data?.raw['signatureRequired'] == true;
+  bool get canSubmit => unsigned
+      ? canSave && (dirty || data!.ready || data!.raw['status'] == 'DRAFT')
+      : editable && !dirty && data!.ready;
+  String? get reasonError {
+    if (!unsigned) return null;
+    if (!reasons.contains(fields['reason'])) return 'İmza alınamama nedenini seçin.';
+    if (!_filled('explanation')) return 'Gerekçe açıklamasını yazın.';
+    if (fields['explanation'].toString().length > 1000) {
+      return 'Gerekçe açıklamasını kısaltın.';
+    }
+    return null;
+  }
   bool _filled(String k) => fields[k]?.toString().trim().isNotEmpty == true;
   bool get canSave =>
       editable &&
       (unsigned
-          ? _filled('reason') && _filled('explanation')
+          ? !signatureRequired && reasonError == null
           : ink &&
                 accepted &&
                 _filled('name') &&
@@ -67,6 +79,7 @@ class DeliveryProvider extends ChangeNotifier {
     }
     data = Delivery(raw);
     fields = data!.fields;
+    if (signatureRequired && unsigned) fields = {};
     dirty = accepted = ink = false;
     generation++;
   }
@@ -150,6 +163,8 @@ class DeliveryProvider extends ChangeNotifier {
 
   Future<bool> submit() async {
     if (!canSubmit) return false;
+    if (unsigned && (dirty || !data!.ready) && !await save()) return false;
+    if (_closed || dirty || !data!.ready) return false;
     return _run(() async {
       final detail = await repository.submitReport(id, version);
       if (detail.item.task.status != 'onay_bekliyor') {

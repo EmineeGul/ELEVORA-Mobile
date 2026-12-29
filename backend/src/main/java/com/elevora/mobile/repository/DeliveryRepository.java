@@ -24,6 +24,14 @@ public class DeliveryRepository {
             long reportVersion, String hash, String key, String checksum, Instant attempt,
             Instant signed, String invalidated, String declaration, String declarationVersion) {}
 
+    public boolean requiresNewSignature(Scope s, long reportVersion) {
+        return Boolean.TRUE.equals(sql.queryForObject("""
+            select exists(select 1 from musteri_imzalari
+                where organizasyon_id=:organization and gorev_id=:task
+                  and durum='SIGNED' and rapor_surumu<>:reportVersion)
+            """, s.parameters().addValue("reportVersion", reportVersion), Boolean.class));
+    }
+
     public Entry latest(Scope s) {
         return sql.query("""
             select * from musteri_imzalari where organizasyon_id=:organization and gorev_id=:task

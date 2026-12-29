@@ -145,6 +145,10 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-031.3 | Görev İlişkilerinin Entegrasyonu | 031.3 | PDD-031.2.8 | PARTIAL, bina kaynağı eksik, doğrulanmadı | [Prompt](031-03-task-relations.md) |
 | PDD-031.4 | Malzeme ve Stok Entegrasyonu | 031.4 | PDD-031.3 | PARTIAL, V35 uygulanmadı, gerçek bakiyeler ve doğrulama bekleniyor | [Prompt](031-04-material-stock.md) |
 | PDD-031.5 | Dashboard, Takvim ve Bildirim Entegrasyonu | 031.5 | PDD-031.4 | Kod güncellendi, çalışma zamanı doğrulaması bekleniyor | [Prompt](031-05-dashboard-calendar-notifications.md) |
+| PDD-032.1 | Bakım işlemi erişim hatası | 032.1 | Saha görevleri | CRM görev ve bakım izinleri incelendi | [Prompt](032-01-maintenance-access.md) |
+| PDD-032.2 | Gerekçeli imzasız gönderim | 032.2 | Teslim ve yönetici onayı | Kod güncellendi, manuel doğrulama bekleniyor | [Prompt](032-02-optional-customer-signature.md) |
+| PDD-032.2.1 | İmzasız teslim taslağı ve gönderim | 032.2.1 | Teslim ve yönetici onayı | Hedefli testler eklendi | [Prompt](032-02-01-unsigned-delivery.md) |
+| PDD-032.3 | Mobil görev onayıyla bakım tamamlama | 032.3 | CRM bakım ve görev yönetimi | CRM akışı güncellendi | [Prompt](032-03-maintenance-approval.md) |
 
 [PDD-028 aşama tablosu, test sonuçları ve kapanış koşulları](../modules/authentication/19-pdd-028-session-closure.md)
 

@@ -121,6 +121,11 @@ final class ReportPdf {
             case "UNSIGNED" -> "Müşteri İmzası Alınamadı";
             default -> "Teslim kaydı bulunmuyor";
         },false);
+        if ("UNSIGNED".equals(field(data,"signature")) && data.hasNonNull("delivery")) {
+            var fields=data.path("delivery").path("fields");
+            text("Müşteri teslim onayı yok. İmza alınmama nedeni   "+field(fields,"reason"),false);
+            text("Gerekçe   "+field(fields,"explanation"),false);
+        }
         text("Teknik işlem özeti",true);
         text(field(r,"description"),false);
         text("Değerlendirme   "+field(c,"assessment"),false);

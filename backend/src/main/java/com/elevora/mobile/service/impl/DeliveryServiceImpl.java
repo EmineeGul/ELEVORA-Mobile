@@ -77,7 +77,8 @@ public class DeliveryServiceImpl implements DeliveryService {
                 e.reportVersion()==d.version() && e.hash().equals(d.contentHash());
         boolean changed=e!=null && (!current || !declared && !"DRAFT".equals(e.status()));
         boolean signed=current && complete && "SIGNED".equals(e.status());
-        boolean unsigned=current && complete && "UNSIGNED".equals(e.status());
+        boolean required=records.requiresNewSignature(s,d.version());
+        boolean unsigned=current && complete && !required && "UNSIGNED".equals(e.status()) && justified(e.fields());
         if (signed) bytes(e);
         Fields fields=current?e.fields():null;
         var checks=new LinkedHashMap<String,Boolean>();
@@ -94,10 +95,14 @@ public class DeliveryServiceImpl implements DeliveryService {
         return new Delivery(e==null?0:e.version(),current?e.id():null,changed?"INVALID":current?e.status():"EMPTY",
             fields,current?e.attempt():null,signed?e.signed():null,signed?e.signed():null,
             signed?e.declaration():TEXT,signed?e.declarationVersion():VERSION,changed,
-            report.editable() && (signed||unsigned),checks,d.contentHash(),d.version());
+            report.editable() && (signed||unsigned),checks,d.contentHash(),d.version(),required);
     }
 
     private static boolean filled(String value) { return value!=null && !value.isBlank(); }
+    private static boolean justified(Fields f) {
+        return f!=null && f.unsigned() && filled(f.reason()) && REASONS.contains(f.reason())
+                && filled(f.explanation()) && f.explanation().length()<=1000;
+    }
     private static boolean recipient(Fields f) {
         return f!=null && filled(f.name()) && filled(f.authority()) && ROLES.contains(f.authority())
             && (!"Yetkili Diğer Kişi".equals(f.authority()) || filled(f.other()));
@@ -123,8 +128,7 @@ public class DeliveryServiceImpl implements DeliveryService {
         boolean sign=action==Action.SIGNED;
         if (!sign && (input.png()!=null || input.accepted()) || sign && (!recipient(f) || f.unsigned()
                 || !input.accepted() || !VERSION.equals(input.declarationVersion()))) throw invalid();
-        if (action==Action.UNSIGNED && (!f.unsigned() || !filled(f.reason()) || !REASONS.contains(f.reason())
-                || !filled(f.explanation()))) throw invalid();
+        if (action==Action.UNSIGNED && (!justified(f) || records.requiresNewSignature(s,d.version()))) throw invalid();
         if (f.unsigned()) f=new Fields(null,null,null,null,true,f.reason(),f.explanation(),f.comment(),f.evidenceId());
         else f=new Fields(f.name(),f.authority(),"Yetkili Diğer Kişi".equals(f.authority())?f.other():null,
                 f.phone(),false,null,null,f.comment(),null);
@@ -176,6 +180,8 @@ public class DeliveryServiceImpl implements DeliveryService {
         if (!Objects.equals(request.deliveryVersion(),e.version()) || !Objects.equals(request.reportVersion(),e.reportVersion())
             || !e.hash().equals(request.contentHash())) throw conflict();
         if ("SIGNED".equals(e.status())) bytes(e);
+        else if (!"UNSIGNED".equals(e.status()) || !justified(e.fields())
+                || records.requiresNewSignature(s,e.reportVersion())) throw invalid();
         var tree=(ObjectNode)json.readTree(snapshot);
         var delivery=tree.putObject("delivery");
         delivery.put("id",e.id());

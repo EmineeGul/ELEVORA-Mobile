@@ -108,6 +108,9 @@ public class CrmFieldServiceImpl implements CrmFieldService {
             return new AttachmentService.Content("image/png",signatures.read(UUID.fromString(row.key()),row.checksum()));
         }
         if (!"pdf".equals(part)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        if ("UNSIGNED".equals(data.path("signature").asString())) {
+            data.set("delivery",json.readTree(row.delivery()));
+        }
         try {
             var bytes = ReportPdf.render(data,clock.instant());
             if (bytes.length > 8*1024*1024) throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE);
