@@ -1,5 +1,17 @@
 # ELEVORA Mobile
 
+[PDD-033.07](docs/prompts/033-07-privacy.md) • [Veri envanteri, Google Play Data Safety ve hesap silme değerlendirmesi](docs/033-07-privacy.md). KVKK, gizlilik ve kullanım koşulları taslakları giriş ekranından ve ayarlardan okunabilir. **BLOCKED** — kurum, iletişim, saklama, aktarım ve yayın bilgileri doğrulanmalıdır.
+
+[PDD-033.06](docs/prompts/033-06-android-permissions.md) kapsamında Android uygulama yedekleri kapatıldı. [Android yedekleme kuralları](https://developer.android.com/identity/data/autobackup) ile uygulama verileri bulut yedeğinden ve cihazlar arası aktarımdan dışlandı. Kamera ve dosya seçimi kullanıcı işlemiyle başlar. Kullanıcının dışa aktardığı belgeler bu korumanın dışındadır.
+
+[PDD-033.05](docs/prompts/033-05-release-signing.md) **BLOCKED** — Google Play yükleme anahtarı yapılandırılmadı. Keystore dosyasını depo dışında tutun. Korumalı CI ortamında `ELEVORA_UPLOAD_STORE_FILE` için mutlak yolu, `ELEVORA_UPLOAD_STORE_PASSWORD`, `ELEVORA_UPLOAD_KEY_ALIAS` ve `ELEVORA_UPLOAD_KEY_PASSWORD` için gizli değerleri sağlayın.
+
+Paket `com.elevora.elevora_mobile`, hedef SDK yerel Flutter ile 36, sürüm `1.0.0+1`. Her yeni Play yüklemesinde versionCode değerini artırın. Üretim adresi ve imzalama hazır olduğunda `frontend` dizininde PowerShell ile `flutter build appbundle --release --dart-define=MOBILE_PROD_API_BASE_URL=$env:MOBILE_PROD_API_BASE_URL` kullanın. Çıktı `build/app/outputs/bundle/release/app-release.aab` dosyasıdır.
+
+[PDD-033.04](docs/prompts/033-04-api-config.md) **BLOCKED** — Üretim adresi henüz doğrulanmadı. Release için onaylı HTTPS kök adresini korumalı CI ayarından `--dart-define=MOBILE_PROD_API_BASE_URL=...` ile aktarın. Adres yoksa istek gönderilmez. IP, localhost, ngrok ve bilinen test ortamı etiketleri reddedilir. Alan adı kontrolü tek başına ortamı doğrulamaz. Derlemeye gömülen adrese gizli bilgi eklemeyin.
+
+[PDD-033.03](docs/prompts/033-03-offline-logout-backend.md) kapsamında mobil backend rotasyondan hemen önce oturum süresini tekrar kontrol eder. Aynı çıkış isteğinin tekrarı ilk iptal nedenini değiştirmez.
+
 [PDD-033.01](docs/prompts/033-01-session-policy.md) kapsamında soğuk başlangıçta boş giriş formu gösterilir. Arka plandan dönüşte geçerli oturum doğrulanarak korunur.
 
 [PDD-033.02](docs/prompts/033-02-logout-account-isolation.md) kapsamında mobil backend giriş ve yenileme yanıtlarında yalnızca ilgili oturumun çıkışında geçerli bir `logoutToken` verir. Önce mobil backend güncellenmelidir. Eski oturumlarda bu anahtar yoksa çevrimdışı iptal tekrar denenemez. Yeni oturumlarda bekleyen iptal, uygulama açıldığında, ön plana döndüğünde ve ön planda dakikada bir denenir. Kaydedilmemiş formlar ve yüklemeye alınan ekler şifreli olarak hesap ve görev bazında korunur.
@@ -53,9 +65,9 @@ Başlangıç projeleri ve katmanlı mimari PDD-001 kapsamında hazırlandı. Pro
 
 ## Mobil kimlik doğrulama
 
-PDD-006, Flutter giriş ekranını ve güvenli cihaz oturumu yönetimini sağlar. Android emülatöründe debug API adresi `http://10.0.2.2:8082` olur. Fiziksel cihaz ve canlı ortam için `--dart-define=MOBILE_API_BASE_URL=https://...` ile Mobile Backend adresi verilir. [Flutter gereksinimleri](docs/modules/authentication/08-login-frontend-requirements.md) · [Mimari](docs/modules/authentication/09-login-frontend-architecture.md) · [Test sonuçları](docs/modules/authentication/10-login-frontend-test-results.md)
+PDD-006, Flutter giriş ekranını ve güvenli cihaz oturumu yönetimini sağlar. Android emülatöründe debug API adresi `http://10.0.2.2:8082` olur. Geliştirmede fiziksel cihaz için `--dart-define=MOBILE_API_BASE_URL=https://...` ile Mobile Backend adresi verilir. [Flutter gereksinimleri](docs/modules/authentication/08-login-frontend-requirements.md) · [Mimari](docs/modules/authentication/09-login-frontend-architecture.md) · [Test sonuçları](docs/modules/authentication/10-login-frontend-test-results.md)
 
-PDD-006, Flutter giriş ekranını ve güvenli cihaz oturumu yönetimini sağlar. Android emülatöründe debug API adresi `http://10.0.2.2:8082` olur. Fiziksel cihaz ve canlı ortam için `--dart-define=MOBILE_API_BASE_URL=https://...` ile Mobile Backend adresi verilir. [Flutter gereksinimleri](docs/modules/authentication/08-login-frontend-requirements.md) · [Mimari](docs/modules/authentication/09-login-frontend-architecture.md)
+PDD-006, Flutter giriş ekranını ve güvenli cihaz oturumu yönetimini sağlar. Android emülatöründe debug API adresi `http://10.0.2.2:8082` olur. Geliştirmede fiziksel cihaz için `--dart-define=MOBILE_API_BASE_URL=https://...` ile Mobile Backend adresi verilir. [Flutter gereksinimleri](docs/modules/authentication/08-login-frontend-requirements.md) · [Mimari](docs/modules/authentication/09-login-frontend-architecture.md)
 
 PDD-005 Spring Security, JWT, tenant ve oturum yönetimini mobil backend'e ekledi. O aşamadaki CRM bağlantı planı tarihsel kayıttır. PDD-007-B ile mobil kullanıcı girişi yerel sağlayıcı üzerinden çalışır.
 

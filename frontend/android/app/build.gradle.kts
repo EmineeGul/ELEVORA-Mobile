@@ -4,6 +4,16 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+val uploadStore = providers.environmentVariable("ELEVORA_UPLOAD_STORE_FILE")
+    .orNull?.takeIf { it.isNotBlank() }?.let { file(it) }
+val uploadStorePassword = providers.environmentVariable("ELEVORA_UPLOAD_STORE_PASSWORD").orNull
+val uploadAlias = providers.environmentVariable("ELEVORA_UPLOAD_KEY_ALIAS").orNull
+val uploadKeyPassword = providers.environmentVariable("ELEVORA_UPLOAD_KEY_PASSWORD").orNull
+val signingReady = uploadStore?.let { it.isFile && it.canRead() &&
+        !it.name.equals("debug.keystore", ignoreCase = true) } == true &&
+    !uploadAlias.equals("androiddebugkey", ignoreCase = true) &&
+    listOf(uploadStorePassword, uploadAlias, uploadKeyPassword).none { it.isNullOrBlank() }
+
 android {
     namespace = "com.elevora.elevora_mobile"
     compileSdk = flutter.compileSdkVersion
@@ -15,7 +25,6 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.elevora.elevora_mobile"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -25,11 +34,26 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = uploadStore
+            storePassword = uploadStorePassword
+            keyAlias = uploadAlias
+            keyPassword = uploadKeyPassword
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
+        }
+    }
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    doFirst {
+        check(signingReady) {
+            "BLOCKED: Configure the ELEVORA_UPLOAD_* variables with a readable release keystore."
         }
     }
 }

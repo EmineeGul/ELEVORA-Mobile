@@ -106,7 +106,12 @@ public class AuthServiceImpl implements AuthService {
         }
         Identity access = checkCurrentAccess(session);
         sessions.recordConsumedHash(hash, session.id());
-        return issue(session, access, clock.instant());
+        // Access checks and history writes can outlast the remaining session lifetime.
+        Instant now = clock.instant();
+        if (!session.isActive(now)) {
+            throw AuthFailure.unauthorized();
+        }
+        return issue(session, access, now);
     }
 
     @Override

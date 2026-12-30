@@ -1,0 +1,12 @@
+# Android upload keys and local signing secrets
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pkcs12
+key.properties
+signing.properties
+keystore.properties
+.env
+.env.*
+!.env.example

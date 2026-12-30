@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import '../../core/constants/privacy_documents.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -92,6 +93,7 @@ class _LoginScreenState extends State<LoginScreen> {
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
+        scrollable: true,
         title: Text(title),
         content: Text(message),
         actions: [
@@ -373,6 +375,25 @@ class _LoginScreenState extends State<LoginScreen> {
           'Yöneticinizle iletişime geçin',
           textAlign: TextAlign.center,
         ),
+      ),
+      TextButton(
+        onPressed: () => showDialog<void>(
+          context: context,
+          builder: (dialog) => SimpleDialog(
+            title: const Text('Gizlilik ve Yasal Bilgiler'),
+            children: [
+              for (final doc in privacyDocuments.entries)
+                SimpleDialogOption(
+                  onPressed: () {
+                    Navigator.pop(dialog);
+                    _showInfo(doc.key, doc.value);
+                  },
+                  child: Text(doc.key),
+                ),
+            ],
+          ),
+        ),
+        child: const Text('Gizlilik ve Yasal Bilgiler'),
       ),
     ],
   );

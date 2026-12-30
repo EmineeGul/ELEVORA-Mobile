@@ -151,6 +151,11 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-032.3 | Mobil görev onayıyla bakım tamamlama | 032.3 | CRM bakım ve görev yönetimi | CRM akışı güncellendi | [Prompt](032-03-maintenance-approval.md) |
 | PDD-033.01 | Oturum başlangıç politikası | 033.01 | Boş giriş formu ve arka plan dönüşü | Doğrulama bekliyor | [Prompt](033-01-session-policy.md) |
 | PDD-033.02 | Güvenli çıkış ve hesap izolasyonu | 033.02 | Çevrimdışı iptal, görevler, bildirimler ve şifreli taslaklar | Doğrulama bekliyor | [Prompt](033-02-logout-account-isolation.md) |
+| PDD-033.03 | Çevrimdışı çıkış için mobil backend | 033.03 | Oturum süresi ve token gizliliği | Doğrulama bekliyor | [Prompt](033-03-offline-logout-backend.md) |
+| PDD-033.04 | API ortam ayrımı | 033.04 | Flutter release HTTPS denetimi | BLOCKED — üretim adresi bekleniyor | [Prompt](033-04-api-config.md) |
+| PDD-033.05 | Android release imzalama | 033.05 | Google Play AAB | BLOCKED — yükleme anahtarı bekleniyor | [Prompt](033-05-release-signing.md) |
+| PDD-033.06 | Android izinleri ve yedekleme | 033.06 | Cihazda veri güvenliği | Doğrulama bekliyor | [Prompt](033-06-android-permissions.md) |
+| PDD-033.07 | Gizlilik ve KVKK | 033.07 | Data Safety ve hesap silme | BLOCKED — kurum ve yayın bilgileri | [Prompt](033-07-privacy.md) |
 
 [PDD-028 aşama tablosu, test sonuçları ve kapanış koşulları](../modules/authentication/19-pdd-028-session-closure.md)
 

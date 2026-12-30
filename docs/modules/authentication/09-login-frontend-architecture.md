@@ -14,7 +14,7 @@
 
 Android Keystore AES-GCM anahtarını tutar. Access ve refresh çifti ve kurulum kimliği, uygulamanın yedeklenmeyen özel dizininde atomik şifreli kayıtlar olarak saklanır. Güvenli rastgele kurulum kimliği donanım verisi kullanmaz. Soğuk başlangıçta oturum kaydı silinir ve aynı origin’deki eski oturuma `/logout` denenir. Sona ermiş access token için yalnızca iptal amacıyla bir kez refresh denenir. Bu tokenlar tekrar saklanmaz. Çalışan oturumda refresh çağrıları birleştirilir. Başarısız yenileme yerel oturumu kaldırır. [PDD-006-R01 sonuçları](18-login-and-session-behavior-revision.md)
 
-Debug varsayılanı `http://10.0.2.2:8082` adresidir. Android debug ağ politikası HTTP istisnasını bu ana bilgisayarla sınırlar. Fiziksel cihaz veya canlı ortam için `--dart-define=MOBILE_API_BASE_URL=https://...` kullanılır. Normal uygulama yalnızca Mobile Backend ile görüşür. HTTP yönlendirmeleri izlenmez.
+Debug varsayılanı `http://10.0.2.2:8082` adresidir. Android debug ağ politikası HTTP istisnasını bu ana bilgisayarla sınırlar. Geliştirmede `MOBILE_API_BASE_URL`, release için yalnızca `MOBILE_PROD_API_BASE_URL` kullanılır (PDD-033.04). Normal uygulama yalnızca Mobile Backend ile görüşür. HTTP yönlendirmeleri izlenmez.
 
 `dart:io`, Flutter platform kanalı ve Android Keystore mevcut SDK’larla kullanılır. Ek paket gerekmedi.
 

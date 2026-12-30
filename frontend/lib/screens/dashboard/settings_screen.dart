@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/privacy_documents.dart';
 import '../../core/constants/mobile_role.dart';
 import '../../core/errors/auth_failure.dart';
 import '../../core/storage/photo_quality.dart';
@@ -374,10 +375,8 @@ class SettingsScreen extends StatelessWidget {
           _pending('Sorun Bildir', 'Uygulama içi sorun bildirme kanalı bulunmuyor.'),
         ]),
         _section(Icons.policy_outlined, 'Gizlilik ve Yasal Bilgiler', [
-          for (final title in const [
-            'KVKK Aydınlatma Metni', 'Gizlilik Politikası', 'Kullanım Koşulları',
-          ])
-            _pending(title, 'Bu metin uygulamada henüz yayımlanmadı.'),
+          for (final doc in privacyDocuments.entries)
+            _info(context, doc.key, Icons.description_outlined, doc.value),
           _info(context, 'Veri Güvenliği Bilgilendirmesi',
               Icons.verified_user_outlined, _securityInfo),
           _action('Açık Kaynak Lisansları', Icons.description_outlined, () {
