@@ -252,6 +252,8 @@ CRM kapalıyken iki kalıcı yerel test hesabıyla giriş, profil ve çıkış A
 
 ## PDD-006-R01 kapsamı
 
+[PDD-033.01](prompts/033-01-session-policy.md) ile FR-001–FR-007 için soğuk başlangıçta eski tokenlar temizlenir ve boş giriş formu gösterilir. PDD-028.7 otomatik giriş kuralı kaldırıldı. PDD-028.8 arka plan doğrulaması korunur. Yeni davranışın test ve manuel kabulü bekliyor.
+
 | Gereksinim | Revizyon | Kanıt |
 | --- | --- | --- |
 | FR-001–FR-005, BR-003–BR-004 | Soğuk açılışta giriş formu ve geçerli parola sonrasında rol yönlendirmesi | Giriş widget testleri |

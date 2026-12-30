@@ -45,15 +45,27 @@ public class TokenService {
     }
 
     public String issue(AccessIdentity identity, Instant now) {
+        return issue(identity, now, AUDIENCE, now.plus(properties.accessTtl()));
+    }
+
+    public String issueLogout(AccessIdentity identity, Instant now) {
+        return issue(identity, now, AUDIENCE + "-logout", now.plus(properties.refreshTtl()));
+    }
+
+    private String issue(AccessIdentity identity, Instant now, String audience, Instant expiry) {
         String payload = URL_ENCODER.encodeToString(json.writeValueAsBytes(Map.of(
-                "iss", ISSUER, "aud", AUDIENCE, "sub", Long.toString(identity.userId()),
+                "iss", ISSUER, "aud", audience, "sub", Long.toString(identity.userId()),
                 "org", identity.organizationId(), "role", identity.role().name(), "sid", identity.sessionId(),
-                "iat", now.getEpochSecond(), "exp", now.plus(properties.accessTtl()).getEpochSecond())));
+                "iat", now.getEpochSecond(), "exp", expiry.getEpochSecond())));
         String input = HEADER + "." + payload;
         return input + "." + URL_ENCODER.encodeToString(sign(input));
     }
 
     public AccessIdentity verify(String token, Instant now) {
+        return verify(token, now, false);
+    }
+
+    AccessIdentity verify(String token, Instant now, boolean logout) {
         if (token.length() > 2048) {
             throw AuthFailure.unauthorized();
         }
@@ -70,7 +82,9 @@ public class TokenService {
             var claims = json.readTree(URL_DECODER.decode(parts[1]));
             var expires = claims.path("exp");
             var organization = claims.path("org");
-            if (!ISSUER.equals(claims.path("iss").asString()) || !AUDIENCE.equals(claims.path("aud").asString())
+            String audience = claims.path("aud").asString();
+            boolean validAudience = AUDIENCE.equals(audience) || (logout && (AUDIENCE + "-logout").equals(audience));
+            if (!ISSUER.equals(claims.path("iss").asString()) || !validAudience
                     || !expires.isIntegralNumber() || !expires.canConvertToLong()
                     || expires.asLong() <= now.getEpochSecond() || !organization.isIntegralNumber()
                     || !organization.canConvertToLong() || organization.asLong() <= 0) {

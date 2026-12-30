@@ -10,7 +10,7 @@ class MobileMaterials implements MaterialRepository {
   MobileMaterials(this.api, this.auth, int task)
     : path = '/api/tasks/$task/materials';
   final ApiClient api;
-  final MobileAuthRepository auth;
+  final SessionAccess auth;
   final String path;
   @override
   Future<Fields> fetch([Fields? command]) async {

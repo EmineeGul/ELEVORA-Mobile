@@ -10,6 +10,6 @@ PDD-006, şirket admini ve saha personeli için ortak bir Türkçe giriş ekran�
 | NFR-003, NFR-012–NFR-014 | Kaydırılabilir form, Türkçe alan ve bağlantı hataları, eşzamanlı gönderim engeli ve yüklenme göstergesi. |
 | NFR-006, NFR-007, NFR-018 | Canlı ortamda HTTPS, Android Keystore ile şifreli saklama ve parola saklanmaması. |
 
-“Beni Hatırla” yalnızca e-postayı hatırlar. Yeni başlangıçta parola alanı boştur. Uygulama arka plandan döndüğünde çalışan oturum korunur. Şifre ve destek bağlantıları şirket yöneticisiyle iletişim açıklaması açar. [PDD-006-R01 sonuçları](18-login-and-session-behavior-revision.md)
+PDD-033.01 uyarınca yeni başlangıçta e-posta ve parola alanları boştur. Uygulama arka plandan döndüğünde çalışan oturum korunur. Şifre ve destek bağlantıları şirket yöneticisiyle iletişim açıklaması açar. [PDD-006-R01 sonuçları](18-login-and-session-behavior-revision.md)
 
 [API sözleşmesi](03-api-contract.md) · [Mimari](09-login-frontend-architecture.md) · [PDD-006 arşivi](../../prompts/006-login-frontend.md)

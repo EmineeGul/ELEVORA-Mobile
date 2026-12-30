@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import '../core/storage/photo_quality.dart';
@@ -18,6 +19,22 @@ class _NamedDocument extends XFile {
 
 class DeviceAttachmentPicker implements AttachmentPicker {
   const DeviceAttachmentPicker();
+  static final _copies = Expando<String>();
+
+  static Future<void> releaseCopy(Upload upload) async {
+    final path = _copies[upload.bytes];
+    if (path == null) return;
+    try {
+      await const MethodChannel('elevora/storage').invokeMethod<void>(
+        'releaseAttachmentCopy', {'path': path, 'size': upload.bytes.length},
+      );
+      _copies[upload.bytes] = null;
+    } on PlatformException {
+      // A cache cleanup failure must not discard or duplicate a field upload.
+    } on MissingPluginException {
+      // Only the Android picker has an app-private cache handler.
+    }
+  }
   @override
   Future<List<XFile>> pick(int source) async {
     if (source == 0 || source == 1) {
@@ -64,10 +81,12 @@ Future<Upload> readUpload(XFile file, int limit) async {
     'pdf' => 'application/pdf',
     _ => throw 'JPG, JPEG, PNG veya PDF seçin.',
   };
+  final bytes = await file.readAsBytes();
+  DeviceAttachmentPicker._copies[bytes] = file.path;
   return (
     name: file.name,
     mime: mime,
-    bytes: await file.readAsBytes(),
+    bytes: bytes,
     key: requestKey(),
   );
 }

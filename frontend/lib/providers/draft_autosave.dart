@@ -11,7 +11,8 @@ abstract class DraftAutosave extends ChangeNotifier {
 
   final int draftTaskId;
   final FormDraft? local;
-  static final _requests = <int, Future<bool>>{};
+  static final _requests = <Object, Future<bool>>{};
+  Object get _requestKey => local?.scope ?? draftTaskId;
   Timer? _timer;
   bool disposed = false;
   bool loading = false;
@@ -43,7 +44,7 @@ abstract class DraftAutosave extends ChangeNotifier {
     if (!editable) return;
     _timer = Timer.periodic(const Duration(seconds: 30), (_) {
       if (_current && dirty && _retry && !_blocked && !leaving && !saving && !loading &&
-          !_requests.containsKey(draftTaskId)) {
+          !_requests.containsKey(_requestKey)) {
         unawaited(_start(automatic: true));
       }
     });
@@ -68,11 +69,11 @@ abstract class DraftAutosave extends ChangeNotifier {
   }
 
   Future<void> waitForDraft() async {
-    await _requests[draftTaskId];
+    await _requests[_requestKey];
   }
 
   Future<bool> save() async {
-    final active = _requests[draftTaskId];
+    final active = _requests[_requestKey];
     if (active != null && !await active) return false;
     if (!_current || loading || saving || !editable) return false;
     if (_blocked) {
@@ -85,9 +86,9 @@ abstract class DraftAutosave extends ChangeNotifier {
   }
 
   Future<bool> _start({required bool automatic}) {
-    return _requests.putIfAbsent(draftTaskId, () {
+    return _requests.putIfAbsent(_requestKey, () {
       return Future<bool>.microtask(() => _write(automatic)).whenComplete(() {
-        _requests.remove(draftTaskId);
+        _requests.remove(_requestKey);
       });
     });
   }

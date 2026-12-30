@@ -55,9 +55,10 @@ public class BearerAuthenticationFilter extends OncePerRequestFilter {
             if (headers.hasMoreElements() || !header.regionMatches(true, 0, "Bearer ", 0, 7)) {
                 throw AuthFailure.unauthorized();
             }
-            AccessIdentity identity = tokens.verify(header.substring(7), clock.instant());
+            boolean logout = LOGOUT.matches(request);
+            AccessIdentity identity = tokens.verify(header.substring(7), clock.instant(), logout);
             // A signed session can be revoked even after its user's access changes.
-            ProfileResponse profile = LOGOUT.matches(request) ? null : auth.verifyAccess(identity);
+            ProfileResponse profile = logout ? null : auth.verifyAccess(identity);
             var authentication = UsernamePasswordAuthenticationToken.authenticated(
                     identity, null, profile == null ? java.util.List.of() : MobilePermissions.authorities(identity.role()));
             authentication.setDetails(profile);

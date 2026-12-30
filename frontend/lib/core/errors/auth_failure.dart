@@ -6,7 +6,7 @@ enum AuthFailure implements Exception {
   sessionRejected('Oturumunuz sona erdi. Lütfen tekrar giriş yapın.'),
   logoutUnconfirmed(
     'Bu cihazdan çıkış yapıldı. Sunucudaki oturumun kapatıldığı doğrulanamadı. '
-    'Otomatik iptal tekrar denenemiyor.',
+    'Bekleyen iptal kaydı varsa uygulama açıkken tekrar denenecek.',
   ),
   logoutStorage('Cihazdaki oturum bilgilerinin temizlendiği doğrulanamadı.'),
   verificationFailed('Oturum doğrulanamadı. Lütfen daha sonra tekrar deneyin.'),

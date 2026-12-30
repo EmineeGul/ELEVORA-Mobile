@@ -49,7 +49,14 @@ class AttachmentProvider extends ChangeNotifier {
   String query = '', category = '', status = '';
   DateTime? date;
   String? error;
-  final pending = <({Upload upload, Fields fields})>[];
+  final pending = <PendingAttachment>[];
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
   final failed = <String>{};
   final selectedAt = <String, DateTime>{};
   String? uploading;
@@ -67,6 +74,7 @@ class AttachmentProvider extends ChangeNotifier {
         'created': (selectedAt[file.key] ?? DateTime.now()).toIso8601String(),
       });
   Future<void> send(({Upload upload, Fields fields}) job) async {
+    if (_disposed) throw AuthFailure.verificationFailed;
     final key = job.upload.key;
     uploading = key;
     notifyListeners();
@@ -113,7 +121,19 @@ class AttachmentProvider extends ChangeNotifier {
     notifyListeners();
     try {
       await action?.call();
+      if (_disposed) return false;
       final result = await repo.list();
+      if (_disposed) return false;
+      final source = repo;
+      if (!loaded && source is TaskAttachments) {
+        final saved = await source.pending();
+        if (_disposed) return false;
+        for (final job in saved) {
+          if (selectedAt.containsKey(job.upload.key)) continue;
+          pending.add(job);
+          selectedAt[job.upload.key] = DateTime.now();
+        }
+      }
       files = (result['files'] as List).cast<Fields>();
       editable = result['editable'];
       limit = result['limit'];
@@ -125,7 +145,7 @@ class AttachmentProvider extends ChangeNotifier {
       return false;
     } finally {
       busy = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
   }
 

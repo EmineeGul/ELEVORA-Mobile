@@ -22,6 +22,7 @@ class AuthProvider extends ChangeNotifier {
       _sessionVersion++;
       _checkingSession = false;
       _profile = null;
+      _clearPersonalState();
       _failure = failure;
       _notify();
     }
@@ -279,9 +280,11 @@ class AuthProvider extends ChangeNotifier {
   }
 
   Future<void> initializeLogin() async {
-    final repository = _repository;
-    if (_disposed || _busy || _profile != null || repository is! SessionRestorer) return;
-    await _run(repository.restoreSession, restoring: true);
+    if (_disposed || _busy || _profile != null) return;
+    await _run(() async {
+      await _repository.discardPreviousSession();
+      return null;
+    });
   }
 
   Future<void> login(
@@ -309,6 +312,7 @@ class AuthProvider extends ChangeNotifier {
       if (_failure == AuthFailure.invalidCredentials || _failure == AuthFailure.sessionRejected) {
         _sessionVersion++;
         _profile = null;
+        _clearPersonalState();
       }
     }
     _notify();
@@ -340,18 +344,7 @@ class AuthProvider extends ChangeNotifier {
     _checkingSession = false;
     if (clearProfile) _profile = null;
     final version = ++_sessionVersion;
-    _profileUpdatedAt = null;
-    _deviceStatus = const {};
-    _cacheBytes = null;
-    _measuringCache = false;
-    _readingDevice = false;
-    _approvals = null;
-    _quality = null;
-    _loadingPreferences = false;
-    _savingPreference = false;
-    _profileLoaded = false;
-    _profileLoading = false;
-    _profileFailure = null;
+    _clearPersonalState();
     _busy = true;
     _failure = null;
     _notify();
@@ -374,6 +367,21 @@ class AuthProvider extends ChangeNotifier {
         _notify();
       }
     }
+  }
+
+  void _clearPersonalState() {
+    _profileUpdatedAt = null;
+    _deviceStatus = const {};
+    _cacheBytes = null;
+    _measuringCache = false;
+    _readingDevice = false;
+    _approvals = null;
+    _quality = null;
+    _loadingPreferences = false;
+    _savingPreference = false;
+    _profileLoaded = false;
+    _profileLoading = false;
+    _profileFailure = null;
   }
 
   void _notify() {

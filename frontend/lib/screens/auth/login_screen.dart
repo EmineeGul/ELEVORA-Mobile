@@ -29,11 +29,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final _newPassword = TextEditingController();
   final _confirmation = TextEditingController();
   bool _changing = false;
-  bool _remember = false;
   bool _hidden = true;
   bool _initializing = true;
-  AuthFailure? _startupFailure;
-  bool _restored = false;
 
   @override
   void initState() {
@@ -44,31 +41,8 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _initialize() async {
-    if (widget.auth.busy) return;
-    if (_startupFailure != null) setState(() => _startupFailure = null);
     await widget.auth.initializeLogin();
-    if (!mounted) return;
-    final failure = widget.auth.failure;
-    if (failure != null && (failure.isTemporary || failure == AuthFailure.unexpected)) {
-      setState(() => _startupFailure = failure);
-      return;
-    }
-    await _finishInitialization();
-  }
-
-  Future<void> _finishInitialization() async {
-    if (_startupFailure != null) setState(() => _startupFailure = null);
-    final remembered = await widget.auth.rememberedEmail();
-    if (!mounted) return;
-    setState(() {
-      if (remembered != null && remembered.isNotEmpty) {
-        _email.text = remembered;
-        _remember = true;
-      }
-      _initializing = false;
-      _restored = widget.auth.profile != null;
-    });
-    if (_restored) _notifyDestination();
+    if (mounted) setState(() => _initializing = false);
   }
 
   void _notifyDestination() {
@@ -87,7 +61,7 @@ class _LoginScreenState extends State<LoginScreen> {
     await widget.auth.login(
       _email.text.trim(),
       _password.text,
-      rememberEmail: _remember,
+      rememberEmail: false,
       newPassword: _changing ? _newPassword.text : null,
       confirmation: _changing ? _confirmation.text : null,
     );
@@ -106,14 +80,12 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     if (widget.auth.profile == null) return;
     TextInput.finishAutofillContext(shouldSave: false);
+    _email.clear();
     _password.clear();
+    _newPassword.clear();
+    _confirmation.clear();
     setState(() => _hidden = true);
     _notifyDestination();
-  }
-
-  void _toggleRemember() {
-    setState(() => _remember = !_remember);
-    if (!_remember) widget.auth.forgetEmail();
   }
 
   void _showInfo(String title, String message) {
@@ -172,10 +144,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         const _Brand(),
                         const SizedBox(height: AppSpacing.large),
-                        if (_initializing ||
-                            (_restored && widget.auth.profile != null &&
-                                ModalRoute.isCurrentOf(context) == false))
-                          _startupStatus()
+                        if (_initializing)
+                          const Center(child: CircularProgressIndicator())
                         else ...[
                           _welcome(context),
                           const SizedBox(height: AppSpacing.large),
@@ -199,29 +169,6 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     ),
   );
-
-  Widget _startupStatus() {
-    final failure = _startupFailure;
-    if (failure == null) {
-      return const Center(
-        child: CircularProgressIndicator(semanticsLabel: 'Oturum kontrol ediliyor'),
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(failure.message, textAlign: TextAlign.center),
-        const SizedBox(height: AppSpacing.medium),
-        PrimaryActionButton(
-          label: 'Tekrar Dene',
-          loading: false,
-          onPressed: _initialize,
-          icon: Icons.refresh,
-        ),
-        TextButton(onPressed: _finishInitialization, child: const Text('Giriş Ekranına Dön')),
-      ],
-    );
-  }
 
   Widget _welcome(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -326,7 +273,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: const Text('Girişe dön'),
               ),
             ],
-            _options(enabled),
+            _options(),
             const SizedBox(height: AppSpacing.medium),
             if (auth.failure case final failure? when _changing ||
                 (failure != AuthFailure.initialPassword && failure != AuthFailure.passwordPolicy))
@@ -381,37 +328,8 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _options(bool enabled) => Row(
+  Widget _options() => Row(
     children: [
-      Expanded(
-        child: MergeSemantics(
-          child: Row(
-            children: [
-              SizedBox(
-                width: 36,
-                child: Checkbox(
-                  value: _remember,
-                  onChanged: enabled ? (_) => _toggleRemember() : null,
-                ),
-              ),
-              Flexible(
-                child: GestureDetector(
-                  excludeFromSemantics: true,
-                  behavior: HitTestBehavior.opaque,
-                  onTap: enabled ? _toggleRemember : null,
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Text(
-                      'Beni Hatırla',
-                      style: TextStyle(color: AppColors.navy),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
       Flexible(
         child: Align(
           alignment: Alignment.centerRight,

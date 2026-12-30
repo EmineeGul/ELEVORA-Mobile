@@ -5,7 +5,7 @@ import 'auth_repository.dart';
 class NotificationRepository {
   const NotificationRepository(this._api, this._auth);
   final NotificationApi _api;
-  final MobileAuthRepository _auth;
+  final SessionAccess _auth;
 
   Future<NotificationPage> list(int page, Map<String, String> filters) =>
       _auth.authorized((token) => _api.list(token, page, filters));

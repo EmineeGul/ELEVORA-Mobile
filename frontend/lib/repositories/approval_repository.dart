@@ -16,7 +16,7 @@ abstract interface class ApprovalRepository {
 class MobileApprovals implements ApprovalRepository {
   const MobileApprovals(this.api, this.auth, this.transition, this.detail);
   final ApprovalHistoryApi api;
-  final MobileAuthRepository auth;
+  final SessionAccess auth;
   final Future<TaskDetail> Function(int, String) transition;
   final Future<TaskDetail> Function(int) detail;
 

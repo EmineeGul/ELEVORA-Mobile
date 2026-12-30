@@ -84,7 +84,7 @@ class MobileTaskDetailRepository
   @override
   Future<TaskDetail> submitReport(int id, Map<String, Object> version) =>
       _auth.authorized((token) => _api.submitReport(token, id, version));
-  final MobileAuthRepository _auth;
+  final SessionAccess _auth;
   @override
   FormDraft? localDraft(int taskId, String kind) => _auth.localDraft(taskId, kind);
   @override

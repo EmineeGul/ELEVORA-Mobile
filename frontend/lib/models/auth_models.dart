@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../core/constants/mobile_role.dart';
 import '../core/errors/auth_failure.dart';
 
@@ -126,22 +128,45 @@ class SessionInfo {
 }
 
 class SessionTokens {
-  const SessionTokens(this.accessToken, this.refreshToken);
+  const SessionTokens(this.accessToken, this.refreshToken, [this.logoutToken]);
 
   factory SessionTokens.fromJson(Object? raw) {
     final data = _object(raw);
-    return SessionTokens(
-      _text(data['accessToken']),
-      _text(data['refreshToken']),
-    );
+    final access = _text(data['accessToken']);
+    final refresh = _text(data['refreshToken']);
+    final ticket = data['logoutToken'] == null ? null : _text(data['logoutToken']);
+    if (ticket != null) {
+      // Only a distinct, session-matched logout ticket may outlive local logout.
+      // Signature and authorization checks remain on the server.
+      final claims = _claims(ticket);
+      final identity = _claims(access);
+      if (ticket == refresh || claims['aud'] != 'elevora-mobile-api-logout' ||
+          claims['exp'] is! int || claims['sid'] is! String ||
+          claims['sid'] != identity['sid'] || claims['org'] != identity['org'] ||
+          claims['sub'] != identity['sub']) {
+        throw AuthFailure.unexpected;
+      }
+    }
+    return SessionTokens(access, refresh, ticket);
   }
+
+  static Map<String, dynamic> _claims(String jwt) {
+    final parts = jwt.split('.');
+    if (parts.length != 3 || jwt.length > 2048) throw AuthFailure.unexpected;
+    return _object(jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1])))));
+  }
+
+  static bool logoutExpired(String ticket) =>
+      (_claims(ticket)['exp'] as int) <= DateTime.now().millisecondsSinceEpoch ~/ 1000;
 
   final String accessToken;
   final String refreshToken;
+  final String? logoutToken;
 
   Map<String, Object> toJson() => {
     'accessToken': accessToken,
     'refreshToken': refreshToken,
+    if (logoutToken != null) 'logoutToken': logoutToken!,
   };
 }
 

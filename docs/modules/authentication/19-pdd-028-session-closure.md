@@ -1,5 +1,7 @@
 # PDD-028 güvenli mobil oturum yönetimi doğrulama ve kapanış raporu
 
+> [PDD-033.01](../../prompts/033-01-session-policy.md) geçerlidir. Aşağıdaki sonuçlar tarihseldir. Soğuk başlangıçta eski oturum açılmaz ve e-posta gösterilmez. Arka plandan dönüşte PDD-028.8 doğrulaması sürer.
+
 22 Aralık 2026 · **PARTIAL — kapanış açık**
 
 [Birleşik görev metni](../../prompts/028-11-12-session-tests-closure.md) ve [PDD indeksi](../../prompts/README.md)

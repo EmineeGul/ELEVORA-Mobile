@@ -50,7 +50,29 @@ abstract interface class SettingsPreferences implements AuthRepository {
   Future<void> savePhotoQuality(PhotoQuality quality);
 }
 
-class MobileAuthRepository implements SessionRestorer, ProfileReader, AccountSecurity, SettingsPreferences {
+abstract interface class SessionAccess implements FormDraftRepository {
+  Future<T> authorized<T>(Future<T> Function(String) request);
+}
+
+// Capture once at login so delayed callbacks cannot borrow the next user's token.
+class _BoundSession implements SessionAccess {
+  _BoundSession(this.auth) : version = auth._sessionVersion;
+  final MobileAuthRepository auth;
+  final int version;
+
+  @override
+  Future<T> authorized<T>(Future<T> Function(String) request) async {
+    auth._currentToken(version);
+    return auth.authorized(request);
+  }
+
+  @override
+  FormDraft? localDraft(int taskId, String kind) =>
+      version == auth._sessionVersion ? auth.localDraft(taskId, kind) : null;
+}
+
+class MobileAuthRepository implements SessionRestorer, ProfileReader, AccountSecurity, SettingsPreferences, SessionAccess {
+  SessionAccess bindSession() => _BoundSession(this);
   MobileAuthRepository(this._api, this._store, {required this.backendOrigin});
 
   final AuthApi _api;
@@ -69,6 +91,7 @@ class MobileAuthRepository implements SessionRestorer, ProfileReader, AccountSec
   String? _accessToken;
   AuthProfile? _draftOwner;
 
+  @override
   FormDraft? localDraft(int taskId, String kind) {
     final owner = _draftOwner;
     final store = _store;
@@ -137,6 +160,7 @@ class MobileAuthRepository implements SessionRestorer, ProfileReader, AccountSec
     return token;
   }
 
+  @override
   Future<T> authorized<T>(Future<T> Function(String) request) async {
     if (_restoration != null) throw AuthFailure.verificationFailed;
     return _authorized(request);
@@ -297,10 +321,15 @@ class MobileAuthRepository implements SessionRestorer, ProfileReader, AccountSec
   Future<void> discardPreviousSession() async {
     final pending = _endSession();
     final stored = await _detachTokens(pending);
-    if (stored != null) {
+    if (stored != null && stored.tokens.logoutToken == null) {
       unawaited(_revoke(stored).catchError((Object _) {
-        // Legacy startup cleanup has no active user to notify.
+        // Local credentials are already detached even when offline.
       }));
+    }
+    unawaited(retryPendingLogouts());
+    await forgetEmail();
+    if (await _store.read(SecureField.logoutNotice) == _logoutNotice) {
+      throw AuthFailure.logoutUnconfirmed;
     }
   }
 
@@ -397,6 +426,7 @@ class MobileAuthRepository implements SessionRestorer, ProfileReader, AccountSec
     final version = _sessionVersion;
     if (access == null && !restoring) {
       await _serializeSession(_clearSession);
+      await forgetEmail();
       return;
     }
     final stored = await _detachTokens(pending, logout: true);
@@ -416,13 +446,15 @@ class MobileAuthRepository implements SessionRestorer, ProfileReader, AccountSec
         // Keep the interruption marker in place until the separate notice is durable.
         await _store.write(SecureField.logoutNotice, _logoutNotice);
         await _clearSession();
+        await forgetEmail();
       });
       return;
     }
     await _serializeSession(() async {
       if (version != _sessionVersion) return;
       await _clearSession();
-      await _store.delete(SecureField.logoutNotice);
+      await forgetEmail();
+      if (!_hasPending) await _store.delete(SecureField.logoutNotice);
     });
   }
 
@@ -435,9 +467,15 @@ class MobileAuthRepository implements SessionRestorer, ProfileReader, AccountSec
     bool logout = false,
   }) async {
     final stored = await _serializeSession(() => _takeSession(logout));
-    if (pending == null) return stored;
+    // A logout ticket covers the session across all refresh rotations.
+    if (pending == null || stored?.tokens.logoutToken != null) return stored;
     try {
-      return (tokens: (await pending).tokens, pending: false);
+      final rotated = (await pending).tokens;
+      final ticket = rotated.logoutToken;
+      if (ticket != null) {
+        await _serializeSession(() => _updateTickets(ticket, add: true));
+      }
+      return (tokens: rotated, pending: false);
     } catch (_) {
       // Never reuse a refresh token that may already have been consumed.
       return stored == null ? null : (tokens: stored.tokens, pending: true);
@@ -446,7 +484,21 @@ class MobileAuthRepository implements SessionRestorer, ProfileReader, AccountSec
 
   Future<_StoredSession?> _takeSession(bool logout) async {
     try {
-      return await _storedTokens();
+      final raw = await _store.read(SecureField.session);
+      if (!logout && raw == _logoutNotice) {
+        await _store.write(SecureField.logoutNotice, _logoutNotice);
+      }
+      final stored = raw == null ? null : _decodeSession(raw);
+      final ticket = stored?.tokens.logoutToken;
+      if (ticket != null) {
+        try {
+          await _updateTickets(ticket, add: true);
+        } catch (_) {
+          // Always detach credentials, even if durable queue storage failed.
+          _volatileTickets.add(ticket);
+        }
+      }
+      return stored;
     } catch (_) {
       return null;
     } finally {
@@ -464,12 +516,88 @@ class MobileAuthRepository implements SessionRestorer, ProfileReader, AccountSec
 
   Future<void> _revoke(_StoredSession stored) async {
     final tokens = stored.tokens;
+    final ticket = tokens.logoutToken;
+    if (ticket != null) {
+      await _api.logout(ticket);
+      await _serializeSession(() => _updateTickets(ticket, add: false));
+      return;
+    }
     try {
       await _api.logout(tokens.accessToken);
     } on AuthFailure catch (failure) {
       if (stored.pending || failure != AuthFailure.invalidCredentials) rethrow;
       final rotated = await _api.refresh(tokens.refreshToken);
       await _api.logout(rotated.tokens.accessToken);
+    }
+  }
+
+  final _volatileTickets = <String>{};
+  bool _retrying = false;
+  bool _hasPending = true;
+
+  Future<Map<String, dynamic>> _ticketStore() async {
+    final raw = await _store.read(SecureField.pendingLogouts);
+    return raw == null ? <String, dynamic>{} : jsonDecode(raw) as Map<String, dynamic>;
+  }
+
+  Set<String> _tickets(Map<String, dynamic> data) => {
+    ...?(data[backendOrigin] as List?)?.cast<String>(),
+    ..._volatileTickets,
+  };
+
+  // Called inside the session write queue. Never hold the queue during HTTP.
+  Future<void> _updateTickets(String ticket, {required bool add}) async {
+    if (add) _hasPending = true;
+    final data = await _ticketStore();
+    final tickets = _tickets(data);
+    if (add) {
+      tickets.add(ticket);
+    } else {
+      tickets.remove(ticket);
+    }
+    if (tickets.isEmpty) {
+      data.remove(backendOrigin);
+    } else {
+      data[backendOrigin] = tickets.toList();
+    }
+    if (data.isEmpty) {
+      await _store.delete(SecureField.pendingLogouts);
+    } else {
+      await _store.write(SecureField.pendingLogouts, jsonEncode(data));
+    }
+    _volatileTickets.clear();
+    _hasPending = tickets.isNotEmpty;
+    if (!_hasPending && !add) await _store.delete(SecureField.logoutNotice);
+  }
+
+  Future<void> retryPendingLogouts() async {
+    if (_retrying || !_hasPending) return;
+    _retrying = true;
+    try {
+      final pending = await _serializeSession(() async {
+        final tickets = _tickets(await _ticketStore());
+        _hasPending = tickets.isNotEmpty;
+        return tickets;
+      });
+      for (final ticket in pending) {
+        try {
+          await _api.logout(ticket);
+        } on AuthFailure catch (failure) {
+          if (failure != AuthFailure.invalidCredentials) return;
+          if (!SessionTokens.logoutExpired(ticket)) continue;
+          // A rejection is not a confirmed logout. Keep the warning.
+          await _serializeSession(() async {
+            await _updateTickets(ticket, add: false);
+            await _store.write(SecureField.logoutNotice, _logoutNotice);
+          });
+          continue;
+        }
+        await _serializeSession(() => _updateTickets(ticket, add: false));
+      }
+    } catch (_) {
+      // Retry after a storage or connectivity interruption.
+    } finally {
+      _retrying = false;
     }
   }
 

@@ -1,5 +1,9 @@
 # ELEVORA Mobile
 
+[PDD-033.01](docs/prompts/033-01-session-policy.md) kapsamında soğuk başlangıçta boş giriş formu gösterilir. Arka plandan dönüşte geçerli oturum doğrulanarak korunur.
+
+[PDD-033.02](docs/prompts/033-02-logout-account-isolation.md) kapsamında mobil backend giriş ve yenileme yanıtlarında yalnızca ilgili oturumun çıkışında geçerli bir `logoutToken` verir. Önce mobil backend güncellenmelidir. Eski oturumlarda bu anahtar yoksa çevrimdışı iptal tekrar denenemez. Yeni oturumlarda bekleyen iptal, uygulama açıldığında, ön plana döndüğünde ve ön planda dakikada bir denenir. Kaydedilmemiş formlar ve yüklemeye alınan ekler şifreli olarak hesap ve görev bazında korunur.
+
 ## PDD-020 Görev Onay Durumu ve İşlem Geçmişi
 
 Görevlerim ekranında aramanın üzerindeki **Onay ve İşlem Geçmişi** kartından kişisel gönderimlere, yönetici değerlendirmelerine ve sürümlü raporlara ulaşılır. PDFBox 3.0.5 ile oluşturulan PDF, Android dosya seçicisiyle kaydedilir. V10 şeması korunur.

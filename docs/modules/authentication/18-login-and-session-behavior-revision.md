@@ -1,5 +1,7 @@
 # PDD-006-R01 — Giriş ve oturum başlatma revizyonu
 
+> [PDD-033.01](../../prompts/033-01-session-policy.md) geçerlidir. Aşağıdaki sonuçlar tarihseldir. Soğuk başlangıçta eski oturum açılmaz ve e-posta gösterilmez. Arka plandan dönüşte PDD-028.8 doğrulaması sürer.
+
 ## Neden ve düzeltme
 
 `LoginScreen`, başlangıçta `AuthProvider.restore` çağırıyordu. Repository güvenli depodaki access tokenı `/api/auth/me` ile doğruluyor, access token geçersizse refresh tokenı kullanıyordu. Dönen profil, form gönderilmeden rol ekranını açıyordu. İncelenen başlangıç akışında sabit hesapla giriş bulunmadı.

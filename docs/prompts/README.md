@@ -12,7 +12,7 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-005-R01 | Spring Boot Yapılandırma Kontrolü ve Düzeltmesi | R01 | Otomatik yapılandırma ve auth metadata | Maven verify başarılı | [005-R01-configuration-validation.md](005-R01-configuration-validation.md) |
 | PDD-005-R02 | Yerel Backend Başlatma Yapılandırmasının Kolaylaştırılması | R02 | Harici yerel yapılandırma | İki Maven başlatma komutu doğrulandı. 17 backend testi geçti. | [005-R02-local-development-configuration.md](005-R02-local-development-configuration.md) |
 | PDD-006 | ELEVORA Mobile Flutter Giriş Ekranı Geliştirmesi | — | Flutter giriş ekranı ve mobil oturum | Flutter ve emülatör doğrulandı. Gerçek CRM entegrasyonu bekliyor. | [006-login-frontend.md](006-login-frontend.md) |
-| PDD-006-R01 | Giriş Ekranı ve Oturum Başlatma Davranışının Düzeltilmesi | R01 | Soğuk başlangıç, Beni Hatırla ve çıkış | Manuel kabul bekliyor | [006-R01-login-and-session-behavior.md](006-R01-login-and-session-behavior.md) |
+| PDD-006-R01 | Giriş Ekranı ve Oturum Başlatma Davranışının Düzeltilmesi | R01 | Soğuk başlangıç ve çıkış | E-posta hatırlama kuralını 033.01 kaldırdı | [Prompt](006-R01-login-and-session-behavior.md) |
 | PDD-007-A | ELEVORA CRM Saha Personeli Test Hesabının Oluşturulması | — | CRM test hesabı | Ön kontroller tamamlandı. Hesap oluşturma bekliyor. | [007-A-crm-field-personnel-creation.md](007-A-crm-field-personnel-creation.md) |
 | PDD-007-A-V01 | CRM Saha Personeli Hesabı ve Mobil Giriş Doğrulaması | V01 | CRM test hesabı ve mobil giriş | Doğrulama tamamlandı. Hesap ve CRM entegrasyonu bekliyor. | [007-A-V01-field-personnel-verification.md](007-A-V01-field-personnel-verification.md) |
 | PDD-007-A-R01 | Eksik Saha Personeli Oluşturma İşleminin Tamamlanması | R01 | CRM test hesabı | Hesap oluşturuldu ve TC-007A-01–12 geçti. Mobil entegrasyon bekliyor. | [007-A-R01-field-personnel-creation-completion.md](007-A-R01-field-personnel-creation-completion.md) |
@@ -117,7 +117,7 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-028.4 | Eş Zamanlı Token Yenileme ve Gecikmiş 401 Kontrolü | 028.4 | Flutter oturum yönetimi | Hedefli testler geçti | [Prompt](028-04-concurrent-token-refresh.md) |
 | PDD-028.5 | İnternet Kesintisi ve 401/403 Hata Yönetimi | 028.5 | Flutter oturum yönetimi | Hedefli testler geçti | [Prompt](028-05-session-error-handling.md) |
 | PDD-028.6 | Güvenli Token Saklama Kontrolü | 028.6 | Android güvenli oturum depolama | Manuel doğrulama bekliyor | [Prompt](028-06-secure-token-storage.md) |
-| PDD-028.7 | Uygulama Yeniden Açıldığında Oturumun Korunması | 028.7 | Flutter başlangıç ve oturum yönetimi | Kısmi, eski başlangıç testi başarısız | [Prompt](028-07-session-restoration.md) |
+| PDD-028.7 | Uygulama Yeniden Açıldığında Oturumun Korunması | 028.7 | Flutter başlangıç ve oturum yönetimi | Soğuk başlangıçta 033.01 geçerli | [Prompt](028-07-session-restoration.md) |
 | PDD-028.8 | Arka Plandan Dönüşte Oturum Kontrolü | 028.8 | Flutter yaşam döngüsü ve oturum yönetimi | Widget testi geçti, cihaz doğrulaması bekliyor | [Prompt](028-08-foreground-session-check.md) |
 | PDD-028.9 | Açık Form Bilgilerinin Korunması | 028.9 | Flutter formları ve Android güvenli depolama | Taslak testleri geçti, cihaz doğrulaması bekliyor | [Birleşik prompt](028-09-10-form-protection-offline-logout.md) |
 | PDD-028.10 | Çevrimdışı Çıkış ve Oturum İptali | 028.10 | Mobil oturum yönetimi | Kısmi, çevrimdışı iptal için sunucu desteği gerekiyor | [Birleşik prompt](028-09-10-form-protection-offline-logout.md) |
@@ -149,6 +149,8 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-032.2 | Gerekçeli imzasız gönderim | 032.2 | Teslim ve yönetici onayı | Kod güncellendi, manuel doğrulama bekleniyor | [Prompt](032-02-optional-customer-signature.md) |
 | PDD-032.2.1 | İmzasız teslim taslağı ve gönderim | 032.2.1 | Teslim ve yönetici onayı | Hedefli testler eklendi | [Prompt](032-02-01-unsigned-delivery.md) |
 | PDD-032.3 | Mobil görev onayıyla bakım tamamlama | 032.3 | CRM bakım ve görev yönetimi | CRM akışı güncellendi | [Prompt](032-03-maintenance-approval.md) |
+| PDD-033.01 | Oturum başlangıç politikası | 033.01 | Boş giriş formu ve arka plan dönüşü | Doğrulama bekliyor | [Prompt](033-01-session-policy.md) |
+| PDD-033.02 | Güvenli çıkış ve hesap izolasyonu | 033.02 | Çevrimdışı iptal, görevler, bildirimler ve şifreli taslaklar | Doğrulama bekliyor | [Prompt](033-02-logout-account-isolation.md) |
 
 [PDD-028 aşama tablosu, test sonuçları ve kapanış koşulları](../modules/authentication/19-pdd-028-session-closure.md)
 

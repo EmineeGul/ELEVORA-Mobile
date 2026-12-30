@@ -224,6 +224,6 @@ public class AuthServiceImpl implements AuthService {
         String refreshToken = tokens.newRefreshToken();
         session.rotate(tokens.hashRefresh(refreshToken), now, now.plus(properties.refreshTtl()));
         return new TokenResponse(tokens.issue(identity, now), refreshToken, "Bearer",
-                properties.accessTtl().toSeconds(), profiles.toResponse(profile));
+                properties.accessTtl().toSeconds(), profiles.toResponse(profile), tokens.issueLogout(identity, now));
     }
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -47,11 +49,28 @@ class ElevoraApp extends StatefulWidget {
 
 class _ElevoraAppState extends State<ElevoraApp> with WidgetsBindingObserver {
   bool _backgrounded = false;
+  Timer? _retry;
+  bool _signedIn = false;
+
+  void _sessionChanged() {
+    final signedIn = _auth.profile != null;
+    if (_signedIn && !signedIn) {
+      PaintingBinding.instance.imageCache
+        ..clear()
+        ..clearLiveImages();
+      _messenger.currentState?.clearSnackBars();
+    }
+    _signedIn = signedIn;
+  }
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _auth.addListener(_sessionChanged);
+    _retry = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (!_backgrounded) unawaited(_authorizedRepository.retryPendingLogouts());
+    });
   }
 
   @override
@@ -60,6 +79,7 @@ class _ElevoraAppState extends State<ElevoraApp> with WidgetsBindingObserver {
       _backgrounded = true;
     } else if (state == AppLifecycleState.resumed && _backgrounded) {
       _backgrounded = false;
+      unawaited(_authorizedRepository.retryPendingLogouts());
       _auth.verifyOnResume();
     }
   }
@@ -105,29 +125,14 @@ class _ElevoraAppState extends State<ElevoraApp> with WidgetsBindingObserver {
       widget.repository is MobileAuthRepository
       ? widget.repository as MobileAuthRepository
       : _mobileAuth;
-  late final _tasks =
+  TaskRepository _tasks(SessionAccess session) =>
       widget.taskRepository ??
-      MobileTaskRepository(const TaskApi(_client), _authorizedRepository);
-  late final _taskDetails =
-      widget.taskDetailRepository ??
-      MobileTaskDetailRepository(const TaskApi(_client), _authorizedRepository);
-  late final _adminTaskDetails =
-      widget.taskDetailRepository ??
-      MobileTaskDetailRepository(
-        const TaskApi(_client),
-        _authorizedRepository,
-        adminFieldOperations: true,
-      );
-  late final _dashboard =
-      widget.dashboardRepository ??
-      MobileDashboardRepository(
-        const DashboardApi(_client),
-        _authorizedRepository.authorized,
-      );
+      MobileTaskRepository(const TaskApi(_client), session);
 
-  void _openAdminOperations(BuildContext context) {
-    final tasks = _tasks;
-    final details = _adminTaskDetails;
+  void _openAdminOperations(BuildContext context, SessionAccess session) {
+    final tasks = _tasks(session);
+    final details = widget.taskDetailRepository ??
+        MobileTaskDetailRepository(const TaskApi(_client), session, adminFieldOperations: true);
     if (_auth.profile?.role != MobileRole.companyAdmin ||
         tasks is! AdminFieldAssignmentRepository) {
       return;
@@ -146,6 +151,8 @@ class _ElevoraAppState extends State<ElevoraApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _retry?.cancel();
+    _auth.removeListener(_sessionChanged);
     _auth.dispose();
     super.dispose();
   }
@@ -165,23 +172,26 @@ class _ElevoraAppState extends State<ElevoraApp> with WidgetsBindingObserver {
       onAuthenticated:
           widget.onAuthenticated ??
           (context, role) {
+            final session = _authorizedRepository.bindSession();
             Navigator.of(context).push<void>(
               MaterialPageRoute<void>(
                 builder: (destinationContext) => switch (role) {
                   MobileRole.fieldPersonnel => FieldPersonnelScreen(
                     auth: _auth,
-                    repository: _dashboard,
+                    repository: widget.dashboardRepository ??
+                        MobileDashboardRepository(const DashboardApi(_client), session.authorized),
                     notifications: NotificationRepository(
-                      const NotificationApi(_client), _authorizedRepository,
+                      const NotificationApi(_client), session,
                     ),
-                    taskRepository: _tasks,
-                    taskDetailRepository: _taskDetails,
+                    taskRepository: _tasks(session),
+                    taskDetailRepository: widget.taskDetailRepository ??
+                        MobileTaskDetailRepository(const TaskApi(_client), session),
                   ),
                   MobileRole.companyAdmin => SessionVerificationScreen(
                     auth: _auth,
                     role: role,
                     onFieldOperations: () =>
-                        _openAdminOperations(destinationContext),
+                        _openAdminOperations(destinationContext, session),
                   ),
                 },
               ),

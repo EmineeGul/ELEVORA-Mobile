@@ -31,7 +31,7 @@ class MobileTaskRepository
     implements TaskRepository, AdminFieldAssignmentRepository, CalendarRepository, CustomerRepository {
   const MobileTaskRepository(this._api, this._auth);
   final TaskApi _api;
-  final MobileAuthRepository _auth;
+  final SessionAccess _auth;
 
   @override
   Future<CustomerDetail?> customerDetail(int customerId) =>

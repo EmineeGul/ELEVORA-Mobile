@@ -7,6 +7,7 @@ import io.flutter.plugin.common.StandardMethodCodec
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import java.io.File
 
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -15,7 +16,19 @@ class MainActivity : FlutterActivity() {
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         MethodChannel(messenger, "elevora/storage", StandardMethodCodec.INSTANCE,
             messenger.makeBackgroundTaskQueue()).setMethodCallHandler { call, result ->
-            if (call.method == "cacheBytes") {
+            if (call.method == "releaseAttachmentCopy") {
+                runCatching {
+                    val file = File(requireNotNull(call.argument<String>("path")))
+                    val root = cacheDir.canonicalFile
+                    if (file.absoluteFile == file.canonicalFile &&
+                        file.path.startsWith(root.path + File.separator) &&
+                        file.extension.lowercase() in setOf("jpg", "jpeg", "png", "pdf") &&
+                        file.isFile && file.length() == call.argument<Number>("size")?.toLong()) {
+                        check(file.delete())
+                    }
+                }.onSuccess { result.success(null) }
+                    .onFailure { result.error("CACHE_DELETE_ERROR", null, null) }
+            } else if (call.method == "cacheBytes") {
                 runCatching { DeviceStatus(applicationContext).cacheBytes() }
                     .onSuccess { result.success(it) }
                     .onFailure { result.error("CACHE_READ_ERROR", null, null) }

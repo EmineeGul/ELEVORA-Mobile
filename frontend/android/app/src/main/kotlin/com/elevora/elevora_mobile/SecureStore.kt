@@ -34,7 +34,8 @@ internal class SecureStore(private val context: Context) {
                     val digest = MessageDigest.getInstance("SHA-256").digest(scope.toByteArray())
                     "draft-" + digest.joinToString("") { "%02x".format(it) }
                 }
-                "session", "rememberedEmail", "installationId", "photoQuality", "logoutNotice" -> requireNotNull(field)
+                "session", "rememberedEmail", "installationId", "photoQuality", "logoutNotice",
+                "pendingLogouts" -> requireNotNull(field)
                 else -> throw IllegalArgumentException()
             }
             val file = AtomicFile(File(context.noBackupFilesDir, "auth-$name.bin"))
