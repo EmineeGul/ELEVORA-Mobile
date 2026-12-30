@@ -1371,7 +1371,12 @@ class AuthenticationIntegrationTests {
         mvc.perform(get(path+"/reports/"+approval).header("Authorization",token))
             .andExpect(jsonPath("$.signature").value("SIGNED"))
             .andExpect(jsonPath("$.content.delivery").doesNotExist());
-        deliver(id,token,"unsigned",deliveryInput(id,token)).andExpect(status().isOk());
+        deliver(id,token,"unsigned",deliveryInput(id,token)).andExpect(status().is(422));
+        var revisedSignature=new HashMap<>(input);
+        revisedSignature.put("report",deliveryInput(id,token).get("report"));
+        revisedSignature.put("png",testImage(true,330));
+        deliver(id,token,"signature",revisedSignature).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("SIGNED"));
         submit(id,token,3).andExpect(status().isOk());
         long again=sql.queryForObject("select max(id) from onay_islemleri where gorev_id=?",Long.class,id);
         mvc.perform(post("/api/tasks/approvals/"+again+"/revision").header("Authorization",manager)

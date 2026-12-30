@@ -136,7 +136,7 @@ void main() {
   }
 
   testWidgets(
-    'corporate copy, real fields, unchecked remember and password visibility',
+    'corporate copy, real fields, no remember option and password visibility',
     (tester) async {
       await open(
         tester,
@@ -153,7 +153,7 @@ void main() {
       );
       expect(find.byType(Image), findsOneWidget);
       expect(find.byType(TextFormField), findsNWidgets(2));
-      expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
+      expect(find.byType(Checkbox), findsNothing);
       final password = find.byType(EditableText).last;
       expect(tester.widget<EditableText>(password).obscureText, isTrue);
       await tester.tap(find.byTooltip('Şifreyi göster'));
@@ -181,17 +181,14 @@ void main() {
     expect(client.requests, isEmpty);
   });
 
-  testWidgets('remembered email is restored and clearing checkbox deletes it', (
+  testWidgets('startup clears remembered email before displaying login', (
     tester,
   ) async {
     final storage = MemorySecureStore()
       ..entries[SecureField.rememberedEmail] = 'saved@example.test';
     await open(tester, ControlledClient((_) async => null), storage);
-    expect(find.text('saved@example.test'), findsOneWidget);
-    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isTrue);
-    await tester.tap(find.text('Beni Hatırla'));
-    await tester.pumpAndSettle();
-    expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
+    expect(find.text('saved@example.test'), findsNothing);
+    expect(find.byType(Checkbox), findsNothing);
     expect(storage.entries[SecureField.rememberedEmail], isNull);
   });
 
@@ -212,7 +209,8 @@ void main() {
       expect(client.requests.single.path, '/api/auth/logout');
       expect(storage.entries[SecureField.session], isNull);
       expect(roles, isEmpty);
-      expect(find.text('saved@example.test'), findsOneWidget);
+      expect(find.text('saved@example.test'), findsNothing);
+      expect(storage.entries[SecureField.rememberedEmail], isNull);
       expect(
         tester
             .widget<EditableText>(find.byType(EditableText).last)
@@ -270,16 +268,13 @@ void main() {
       final roles = <MobileRole>[];
       await open(tester, client, storage, onRole: roles.add);
       await fill(tester);
-      await tester.tap(find.byType(Checkbox));
+      expect(find.byType(Checkbox), findsNothing);
       await submit(tester);
       await tester.pumpAndSettle();
       expect(roles, [role]);
       expect(client.requests.single.json!['email'], 'hesap@example.test');
       expect(client.requests.single.json!['password'], ' şifre ');
-      expect(
-        storage.entries[SecureField.rememberedEmail],
-        'hesap@example.test',
-      );
+      expect(storage.entries[SecureField.rememberedEmail], isNull);
       expect(find.text('Oturumunuz doğrulandı.'), findsOneWidget);
     });
   }

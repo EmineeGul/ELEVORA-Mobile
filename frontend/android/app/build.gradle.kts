@@ -1,3 +1,6 @@
+import java.net.URI
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -50,10 +53,29 @@ android {
     }
 }
 
+fun validProductionOrigin(defines: String): Boolean = runCatching {
+    val prefix = "MOBILE_PROD_API_BASE_URL="
+    val origin = defines.split(',').map { Base64.getDecoder().decode(it).decodeToString() }
+        .single { it.startsWith(prefix) }.removePrefix(prefix)
+    val uri = URI(origin)
+    val host = requireNotNull(uri.host).lowercase()
+    val blocked = Regex("""(^|-)(localhost|test|testing|dev|development|stage|staging|qa|uat|sandbox|demo|preview|mock|local|internal|example|invalid|lan|home|corp)\d*(-|$)""")
+    uri.scheme.equals("https", true) && uri.rawUserInfo == null &&
+        uri.rawQuery == null && uri.rawFragment == null && uri.path in listOf("", "/") &&
+        '%' !in origin && !uri.rawAuthority.endsWith(":") &&
+        (uri.port == -1 || uri.port in 1..65535) &&
+        host.length <= 253 && '.' in host && "ngrok" !in host &&
+        host.substringAfterLast('.').matches(Regex("[a-z]{2,63}")) &&
+        host.split('.').none { it.length !in 1..63 || blocked.containsMatchIn(it) }
+}.getOrDefault(false)
+
+val productionReady = validProductionOrigin(providers.gradleProperty("dart-defines").orNull.orEmpty())
 tasks.matching { it.name == "preReleaseBuild" }.configureEach {
     doFirst {
-        check(signingReady) {
-            "BLOCKED: Configure the ELEVORA_UPLOAD_* variables with a readable release keystore."
+        check(productionReady && signingReady) {
+            "BLOCKED:" +
+                (if (!productionReady) " Set a valid HTTPS MOBILE_PROD_API_BASE_URL via --dart-define." else "") +
+                (if (!signingReady) " Configure ELEVORA_UPLOAD_* with a readable release keystore." else "")
         }
     }
 }

@@ -1,5 +1,55 @@
 # ELEVORA Mobile
 
+[PDD-033.09.6–7](docs/prompts/033-09-6-7-publication.md) **Yayın BLOCKED** — 30.12.2026
+
+[Türkçe mağaza açıklaması ve yayın kontrol listesi](docs/033-09-6-7-publication.md) hazır. Kurum ve iletişim bilgileri, KVKK ve gizlilik metinleri, herkese açık politika URL’si, Data Safety beyanı, üretim HTTPS adresi, imzalı AAB ve Play Console doğrulamaları açık. Manuel cihaz kontrolleri ve gerçek CRM aktarımı PARTIAL durumunda.
+
+[PDD-033.09.4–5](docs/prompts/033-09-4-5-release.md) **BLOCKED** — 30.12.2026
+
+Onaylı HTTPS adresi yok. Gradle release ön kontrolü artık eksik veya geçersiz üretim adresini de reddediyor. Debug ön kontrolü geçti. Yeni yerel yükleme anahtarıyla imza denemesi geçti. Gradle anahtarı algıladı ve eksik adres nedeniyle durdu. AAB üretilmedi. Play kaydı doğrulanmadı. Önceki PARTIAL/BLOCKED kayıtları korunuyor.
+
+Onaylı adres `MOBILE_PROD_API_BASE_URL` ortam değişkeninde hazır olduğunda aynı Windows hesabında, yeni bir PowerShell oturumunda `frontend` dizininden çalıştırın. DPAPI parolası bu hesaba bağlıdır. Anahtarı ve parolayı güvenli şekilde ayrıca yedekleyin. Yalnızca açık sertifika `upload.pem` paylaşılabilir.
+
+```powershell
+try {
+    $dir = Join-Path $env:USERPROFILE '.elevora\upload'
+    $env:ELEVORA_UPLOAD_STORE_FILE = Join-Path $dir 'upload.p12'
+    $env:ELEVORA_UPLOAD_KEY_ALIAS = 'elevora-upload'
+    $secret = Get-Content -LiteralPath "$dir\password.dpapi" | ConvertTo-SecureString
+    $env:ELEVORA_UPLOAD_STORE_PASSWORD = [Net.NetworkCredential]::new('', $secret).Password
+    $env:ELEVORA_UPLOAD_KEY_PASSWORD = $env:ELEVORA_UPLOAD_STORE_PASSWORD
+    flutter build appbundle --release --dart-define=MOBILE_PROD_API_BASE_URL=$env:MOBILE_PROD_API_BASE_URL
+} finally {
+    $env:ELEVORA_UPLOAD_STORE_PASSWORD = $null
+    $env:ELEVORA_UPLOAD_KEY_PASSWORD = $null
+    $env:ELEVORA_UPLOAD_STORE_FILE = $null
+    $env:ELEVORA_UPLOAD_KEY_ALIAS = $null
+    if ($secret) { $secret.Dispose() }
+}
+```
+
+[PDD-033.09.3](docs/prompts/033-09-3-emulator-validation.md) **PARTIAL** — 30.12.2026
+
+ADB bağlı cihaz listelemedi. AGENTS.md 29–36 uyarınca yedi senaryo geliştiricinin manuel doğrulamasını bekliyor (0/7 çalıştırıldı). Gerçek CRM aktarımı doğrulanmadı. Önceki **BLOCKED** maddeleri açık.
+
+| İzole test ortamında manuel kontrol | Beklenen sonuç |
+|---|---|
+| Oturum açıkken uygulamayı tamamen kapatıp aç | Giriş ekranı açılır, önceki hesap bilgileri görünmez. |
+| A hesabıyla giriş yap | Yalnızca yetkili ekranlar ve görevler açılır. |
+| Çıkış yap ve geri dön | Korumalı ekranlara erişilemez. |
+| B hesabına geç | A hesabının görev, taslak, fotoğraf ve bildirimleri görünmez. |
+| Atanmış test görevini tamamla | Zorunlu alanlar denetlenir, görev durumu doğru güncellenir. |
+| Test raporunu yönetici onayına gönder | Rapor onay geçmişinde bir kez görünür. CRM aktarımı ayrıca doğrulanmalıdır. |
+| Bağlantıyı kes, çevrimdışı çıkış yap ve yeniden bağlan | Yerel erişim hemen kapanır, bağlantı dönünce eski oturum sunucuda iptal edilir. |
+
+[PDD-033.09.2](docs/prompts/033-09-2-backend-tests.md) **PASS** — 30.12.2026
+
+İzole PostgreSQL 17 kümesinde iki geçici veritabanıyla 67/67 backend testi geçti, atlanan yok. Önceki 37 atlama, parametreli senaryolar çalışınca 48 entegrasyon testine açıldı. Token rotasyonu, eşzamanlı yenileme, oturuma özel çıkış, hesap ve organizasyon izolasyonu ile yetki kontrolleri geçti. PDD-019-A uyarınca değişen imzalı raporun imzasız reddi ve yeni imzayla kabulü test edildi. Üretim kodu değişmedi. Önceki **BLOCKED** maddeleri ve manuel kontroller açık.
+
+[PDD-033.09.1](docs/prompts/033-09-1-session-tests.md) **PASS** — 30.12.2026
+
+Altı test eski e-posta hatırlama davranışını, üç test soğuk başlangıçta oturumun geri yüklenmesini bekliyordu. Testler giriş öncesi veri temizliğini ve açıkça giriş yaptıktan sonra arka plandan dönüşü doğruluyor. İsteğe bağlı logout tokenının JSON çıktısı korunarak analiz bildirimi giderildi. Flutter analizi temiz, 121/121 test geçti. PDD-033.09 kapsamındaki cihaz kontrolleri hâlâ manuel doğrulama bekliyor.
+
 [PDD-033.09](docs/prompts/033-09-validation.md) **PARTIAL** — 30.12.2026
 
 - **PASS** Yinelenen yedekleme öznitelikleri kaldırıldı. Debug APK üretildi. Birleşik debug manifestinde yedekleme kapalı. Hedef SDK 36 [Google Play hedef API koşulunu](https://support.google.com/googleplay/android-developer/answer/11926878) karşılıyor.

@@ -181,7 +181,7 @@ void main() {
   );
 
   test(
-    'network failure on logout clears tokens and preserves remembered email',
+    'network failure on logout clears tokens and remembered email',
     () async {
       final storage = MemorySecureStore();
       final client = ControlledClient(
@@ -197,7 +197,8 @@ void main() {
       await auth.login('user@example.test', 'password', rememberEmail: true);
       await auth.logout();
       expect(storage.entries[SecureField.session], isNull);
-      expect(await auth.rememberedEmail(), 'user@example.test');
+      expect(await auth.rememberedEmail(), isNull);
+      expect(auth.logoutUnconfirmed, isTrue);
       expect(client.requests.last.path, '/api/auth/logout');
     },
   );

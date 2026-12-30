@@ -246,10 +246,10 @@ void main() {
   test(
     'failed resume blocks protected calls and stale reply cannot revive logout',
     () async {
-      await login();
-      final provider = AuthProvider(restart());
-      respond = (_) async => profileJson();
+      final provider = AuthProvider(auth);
       await provider.initializeLogin();
+      await provider.login('test@example.test', 'fixture', rememberEmail: false);
+      expect(provider.profile?.userId, 10);
       respond = (_) async => AuthFailure.unavailable;
       await provider.verifyOnResume();
       expect(provider.profile, isNotNull);
@@ -311,7 +311,7 @@ void main() {
   );
 
   testWidgets(
-    'offline cold start keeps the pair and retry requires a verified profile',
+    'offline cold start removes credentials and requires explicit login',
     (tester) async {
       final stored = jsonEncode({
         'origin': client.baseUrl,
@@ -322,16 +322,13 @@ void main() {
       respond = (_) async => AuthFailure.connection;
       await tester.pumpWidget(ElevoraApp(repository: restart()));
       await tester.pumpAndSettle();
-      expect(client.requests.single.path, '/api/auth/me');
-      expect(store.fields[SecureField.session], stored);
-      expect(find.text('Tekrar Dene'), findsOneWidget);
+      expect(client.requests.single.path, '/api/auth/logout');
+      expect(client.requests.single.bearer, 'fixture-access');
+      expect(store.fields[SecureField.session], isNull);
+      expect(find.text('Tekrar Dene'), findsNothing);
       expect(find.text('Oturum doğrulandı'), findsNothing);
-      expect(find.byType(TextFormField), findsNothing);
-      respond = (_) async => profileJson();
-      await tester.tap(find.text('Tekrar Dene'));
-      await tester.pumpAndSettle();
-      expect(find.text('Oturum doğrulandı'), findsOneWidget);
-      expect(client.requests.every((r) => r.path == '/api/auth/me'), isTrue);
+      expect(find.byType(TextFormField), findsNWidgets(2));
+      expect(rotations(), 0);
     },
   );
 
@@ -343,8 +340,24 @@ void main() {
         'accessToken': 'fixture-access',
         'refreshToken': 'fixture-refresh',
       });
-      respond = (_) async => profileJson();
+      final profile = {...profileJson(), 'crmUserId': null};
+      respond = (r) async => switch (r.path) {
+        '/api/auth/logout' => null,
+        '/api/auth/login' => {...sessionJson(), 'user': profile},
+        '/api/auth/me' => profile,
+        _ => throw StateError(r.path),
+      };
       await tester.pumpWidget(ElevoraApp(repository: restart()));
+      await tester.pumpAndSettle();
+      expect(client.requests.single.path, '/api/auth/logout');
+      expect(store.fields[SecureField.session], isNull);
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.first, 'test@example.test');
+      await tester.enterText(fields.last, 'fixture');
+      final button = find.widgetWithText(ElevatedButton, 'Giriş Yap');
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
       await tester.pumpAndSettle(
         const Duration(milliseconds: 100),
         EnginePhase.sendSemanticsUpdate,
@@ -368,8 +381,9 @@ void main() {
       );
       expect(
         client.requests.where((r) => r.path.endsWith('/me')),
-        hasLength(2),
+        hasLength(1),
       );
+      expect(client.requests.last.bearer, 'access-1');
       expect(find.text('Oturum doğrulandı'), findsOneWidget);
       expect(rotations(), 0);
     },

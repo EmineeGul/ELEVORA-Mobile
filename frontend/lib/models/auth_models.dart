@@ -166,7 +166,7 @@ class SessionTokens {
   Map<String, Object> toJson() => {
     'accessToken': accessToken,
     'refreshToken': refreshToken,
-    if (logoutToken != null) 'logoutToken': logoutToken!,
+    'logoutToken': ?logoutToken,
   };
 }
 
