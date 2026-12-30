@@ -39,6 +39,7 @@ enum AuthFailure implements Exception {
     401 => invalidCredentials,
     403 => forbidden,
     404 => notFound,
+    408 => timeout,
     409 => conflict,
     429 => rateLimited,
     500 => unexpected,

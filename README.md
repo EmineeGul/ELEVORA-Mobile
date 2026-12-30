@@ -1,5 +1,14 @@
 # ELEVORA Mobile
 
+[PDD-033.09](docs/prompts/033-09-validation.md) **PARTIAL** — 30.12.2026
+
+- **PASS** Yinelenen yedekleme öznitelikleri kaldırıldı. Debug APK üretildi. Birleşik debug manifestinde yedekleme kapalı. Hedef SDK 36 [Google Play hedef API koşulunu](https://support.google.com/googleplay/android-developer/answer/11926878) karşılıyor.
+- **FAIL** Flutter analizinde `auth_models.dart:169` için tek bilgi bildirimi (use_null_aware_elements). Flutter testlerinde 112 geçti, 9 başarısız. Eski e-posta hatırlama, otomatik oturum açma ve arka plandan dönüş beklentileri PDD-033.01–02 ile birlikte incelenmeli. Görev ve taslak izolasyonu testleri geçti.
+- **PARTIAL** Mobil backend testlerinde 19 geçti. Ayrı test DB ayarları bulunmadığı için 37 test atlandı. Cihazda soğuk başlangıç, oturum dönüşü, çevrimdışı çıkış ve yeniden bağlantı, hesap değişimi, izinler ve görev tamamlama manuel doğrulama bekliyor.
+- **BLOCKED** Üretim API adresi, [yükleme anahtarı](https://developer.android.com/studio/publish/app-signing), [gizlilik ve Data Safety](https://support.google.com/googleplay/android-developer/answer/10144311) bilgileri ve destek kanalları doğrulanmadı. Release/AAB üretilmedi.
+
+[PDD-033.08](docs/prompts/033-08-production-errors.md) • Flutter üretim hatalarında ayrıntılar gizlenir. HTTP 408 zaman aşımı olarak gösterilir. **BLOCKED** — “Sorun Bildir” için doğrulanmış destek kanalı ve “Yöneticimle İletişime Geç” için yönetici iletişim bilgisi bulunmadığından iki seçenek pasif. Üretim hata görünümü ve bağlantı kesintisi manuel doğrulama bekliyor.
+
 [PDD-033.07](docs/prompts/033-07-privacy.md) • [Veri envanteri, Google Play Data Safety ve hesap silme değerlendirmesi](docs/033-07-privacy.md). KVKK, gizlilik ve kullanım koşulları taslakları giriş ekranından ve ayarlardan okunabilir. **BLOCKED** — kurum, iletişim, saklama, aktarım ve yayın bilgileri doğrulanmalıdır.
 
 [PDD-033.06](docs/prompts/033-06-android-permissions.md) kapsamında Android uygulama yedekleri kapatıldı. [Android yedekleme kuralları](https://developer.android.com/identity/data/autobackup) ile uygulama verileri bulut yedeğinden ve cihazlar arası aktarımdan dışlandı. Kamera ve dosya seçimi kullanıcı işlemiyle başlar. Kullanıcının dışa aktardığı belgeler bu korumanın dışındadır.

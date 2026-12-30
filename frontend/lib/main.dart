@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:ui' show PlatformDispatcher;
 
+import 'package:flutter/foundation.dart' show kReleaseMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -25,7 +27,23 @@ import 'services/auth_api.dart';
 import 'services/dashboard_api.dart';
 import 'services/task_api.dart';
 
-void main() => runApp(const ElevoraApp());
+void main() {
+  if (kReleaseMode) {
+    FlutterError.onError = (_) => debugPrint('Flutter framework error');
+    PlatformDispatcher.instance.onError = (_, _) {
+      debugPrint('Unhandled application error');
+      return true;
+    };
+    ErrorWidget.builder = (_) => const Center(
+      child: Text(
+        'Bu bölüm görüntülenemedi.',
+        textDirection: TextDirection.ltr,
+        textAlign: TextAlign.center,
+      ),
+    );
+  }
+  runApp(const ElevoraApp());
+}
 
 class ElevoraApp extends StatefulWidget {
   const ElevoraApp({
