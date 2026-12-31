@@ -10,7 +10,7 @@
 8. Mevcut teknoloji sürümlerini izinsiz değiştirme.
 9. Veritabanı şemasını ilgili PDD dokümanı olmadan değiştirme.
 10. Mevcut CRM sistemine izinsiz müdahale etme.
-11. Her resmi PDD promptunu değiştirmeden ilgili Markdown dosyasında sakla.
+11. Her resmi PDD promptunu değiştirmeden kök dizindeki [prompts/](prompts/README.md) altında ilgili konu klasöründe sakla ve indekse ekle. Modül özetleri için Modules/<modül>/base.md ve authz.md dosyalarını kullan.
 12. Revizyon promptlarını eski promptların üzerine yazma.
 13. Gerçekleştirilen değişiklikleri ve test sonuçlarını raporla.
 14. Çalıştırılmamış testleri başarılı olarak gösterme.

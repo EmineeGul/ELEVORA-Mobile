@@ -1,0 +1,9 @@
+# CustomerElevator — Müşteri detayı ve asansör teknik geçmişi
+
+[Yetkilendirme](authz.md)
+
+- [023-01-customer-elevator-detail-base-ui.md](023-01-customer-elevator-detail-base-ui.md)
+- [023-02-03-customer-detail-api-integration.md](023-02-03-customer-detail-api-integration.md)
+- [023-04-05-customer-information-and-elevator-selection.md](023-04-05-customer-information-and-elevator-selection.md)
+- [023-06-07-elevator-technical-information-and-tasks.md](023-06-07-elevator-technical-information-and-tasks.md)
+- [023-08-09-technical-history-reports-and-documents.md](023-08-09-technical-history-reports-and-documents.md)
