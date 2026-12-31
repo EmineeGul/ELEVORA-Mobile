@@ -51,7 +51,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/021-09-10-calendar-filters-and-schedule-alerts.md`
+`prompts/Modules/Calendar/021-09-10-calendar-filters-and-schedule-alerts.md`
 
 
 

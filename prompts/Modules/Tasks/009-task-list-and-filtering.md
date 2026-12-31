@@ -51,7 +51,7 @@ Geliştirmeye başlamadan önce:
 
 Bu promptu hiçbir özetleme, kısaltma veya yeniden yazma yapmadan aşağıdaki dosyaya kaydet:
 
-`docs/prompts/009-task-list-and-filtering.md`
+`prompts/Modules/Tasks/009-task-list-and-filtering.md`
 
 PDD prompt indeksini güncelle.
 
@@ -1179,7 +1179,7 @@ Görev sonunda hangi süreçlerin kapatıldığını ve 8082 portunun durumunu r
 
 Aşağıdaki belgeleri oluştur:
 
-`docs/prompts/009-task-list-and-filtering.md`
+`prompts/Modules/Tasks/009-task-list-and-filtering.md`
 
 `docs/modules/tasks/01-task-list-requirements.md`
 

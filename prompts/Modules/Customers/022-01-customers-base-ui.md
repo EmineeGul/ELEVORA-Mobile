@@ -56,7 +56,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/022-01-customers-base-ui.md`
+`prompts/Modules/Customers/022-01-customers-base-ui.md`
 
 
 

@@ -65,7 +65,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/023-02-03-customer-detail-api-integration.md`
+`prompts/Modules/CustomerElevator/023-02-03-customer-detail-api-integration.md`
 
 
 

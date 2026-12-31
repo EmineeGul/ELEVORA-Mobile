@@ -106,7 +106,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/025-09-10-11-notification-details-preferences-and-archive.md`
+`prompts/Modules/Notifications/025-09-10-11-notification-details-preferences-and-archive.md`
 
 
 

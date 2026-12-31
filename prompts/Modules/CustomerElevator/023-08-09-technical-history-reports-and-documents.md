@@ -59,7 +59,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/023-08-09-technical-history-reports-and-documents.md`
+`prompts/Modules/CustomerElevator/023-08-09-technical-history-reports-and-documents.md`
 
 
 

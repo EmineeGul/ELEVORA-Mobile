@@ -4,7 +4,10 @@
 
 [Personnel](Modules/Personnel/base.md) · [Dashboard](Modules/Dashboard/base.md) · [Tasks](Modules/Tasks/base.md) · [Maintenance](Modules/Maintenance/base.md) · [FaultService](Modules/FaultService/base.md) · [Documents](Modules/Documents/base.md) · [Materials](Modules/Materials/base.md) · [TaskCompletion](Modules/TaskCompletion/base.md) · [Reports](Modules/Reports/base.md) · [Delivery](Modules/Delivery/base.md) · [TaskHistory](Modules/TaskHistory/base.md) · [Calendar](Modules/Calendar/base.md) · [Customers](Modules/Customers/base.md) · [CustomerElevator](Modules/CustomerElevator/base.md) · [Profile](Modules/Profile/base.md) · [Notifications](Modules/Notifications/base.md) · [CRM](Modules/CRM/base.md)
 
-Eski docs/prompts/ dosya adları korunmuştur. Tablodaki bağlantılar yeni konumları gösterir.
+**Yetkilendirme**  
+[Personnel](Modules/Personnel/authz.md) · [Dashboard](Modules/Dashboard/authz.md) · [Tasks](Modules/Tasks/authz.md) · [Maintenance](Modules/Maintenance/authz.md) · [FaultService](Modules/FaultService/authz.md) · [Documents](Modules/Documents/authz.md) · [Materials](Modules/Materials/authz.md) · [TaskCompletion](Modules/TaskCompletion/authz.md) · [Reports](Modules/Reports/authz.md) · [Delivery](Modules/Delivery/authz.md) · [TaskHistory](Modules/TaskHistory/authz.md) · [Calendar](Modules/Calendar/authz.md) · [Customers](Modules/Customers/authz.md) · [CustomerElevator](Modules/CustomerElevator/authz.md) · [Profile](Modules/Profile/authz.md) · [Notifications](Modules/Notifications/authz.md) · [CRM](Modules/CRM/authz.md)
+
+[Ekran promptları](Screen/README.md)
 
 Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği korunur. Revizyonlar ayrı Markdown dosyalarında tutulur.
 
@@ -172,6 +175,7 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-033.09.9 | release-checklist | 033.09.9 | Deployment | BLOCKED | [Prompt](Deployment/033-09-9-release-checklist.md) |
 | PDD-033.09 | validation | 033.09 | Testing | PARTIAL | [Prompt](Testing/033-09-validation.md) |
 | PDD-034 | Modüler PDD yapısına geçiş | 034 | Arşiv | Tamamlandı | [Prompt](Rules/034-modular-pdd.md) |
+| PDD-034.1 | Ekran ve yetkilendirme indeksi, arşiv bağlantıları | 034.1 | Arşiv | Tamamlandı | [Prompt](Rules/034-1-prompt-index.md) |
 
 [PDD-031.02.05 doğrulama raporu](Testing/031-02-05-verification-20261225.md) · [Durum geçmişi](../README.md)
 

@@ -60,7 +60,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/022-02-customer-backend-service.md`
+`prompts/Modules/Customers/022-02-customer-backend-service.md`
 
 
 

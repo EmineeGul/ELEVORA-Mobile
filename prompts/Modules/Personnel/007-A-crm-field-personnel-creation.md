@@ -185,7 +185,7 @@ Mobil proje içerisindeki mevcut PDD dokümantasyon yapısını koru.
 
 Bu promptun tamamını, herhangi bir özetleme veya yeniden yazma yapmadan aşağıdaki dosyaya kaydet:
 
-`docs/prompts/007-A-crm-field-personnel-creation.md`
+`prompts/Modules/Personnel/007-A-crm-field-personnel-creation.md`
 
 Aşağıdaki dokümantasyon dosyalarını oluştur:
 

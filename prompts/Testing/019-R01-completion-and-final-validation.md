@@ -14,7 +14,7 @@ Proje dizini:
 
 Bu promptun tamamını hiçbir değişiklik yapmadan aşağıdaki dosyaya arşivle:
 
-`docs/prompts/019-R01-completion-and-final-validation.md`
+`prompts/Testing/019-R01-completion-and-final-validation.md`
 
 - SHA-256 eşleşmesini doğrula.
 - Prompt indeksini güncelle.

@@ -29,7 +29,7 @@ Bu promptu değiştirmeden aşağıdaki dosyaya kaydet:
 
 
 
-`docs/prompts/021-02-calendar-daily-weekly-views.md`
+`prompts/Modules/Calendar/021-02-calendar-daily-weekly-views.md`
 
 
 

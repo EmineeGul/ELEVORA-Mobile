@@ -384,7 +384,7 @@ Aşağıdaki dosyaları oluştur:
 - `docs/modules/authentication/05-crm-authentication-contract.md`
 - `docs/modules/authentication/06-security-and-session-management.md`
 - `docs/modules/authentication/07-test-scenarios-and-results.md`
-- `docs/prompts/005-authentication-authorization-backend.md`
+- `prompts/Security/005-authentication-authorization-backend.md`
 
 Şirket admininin saha işlemlerini gerçekleştirebilmesine ilişkin yeni tasarım kararını gereksinim ve yetki dokümanlarına izlenebilir şekilde işle.
 

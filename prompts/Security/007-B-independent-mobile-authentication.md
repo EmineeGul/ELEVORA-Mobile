@@ -280,7 +280,7 @@ Gerçekleştirilemeyen testleri başarılı olarak raporlama.
 
 Bu promptun tamamını değiştirmeden aşağıdaki dosyaya kaydet:
 
-`docs/prompts/007-B-independent-mobile-authentication.md`
+`prompts/Security/007-B-independent-mobile-authentication.md`
 
 Aşağıdaki dokümanları oluştur:
 

@@ -107,7 +107,7 @@ Bu karar metnini ayrıca:
 
 
 
-`docs/prompts/011-A-maintenance-business-rule-decisions.md`
+`prompts/Modules/Maintenance/011-A-maintenance-business-rule-decisions.md`
 
 
 

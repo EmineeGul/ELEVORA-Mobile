@@ -102,7 +102,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/025-05-06-notification-filtering-and-read-status.md`
+`prompts/Modules/Notifications/025-05-06-notification-filtering-and-read-status.md`
 
 
 

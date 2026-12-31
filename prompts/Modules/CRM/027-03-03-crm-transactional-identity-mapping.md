@@ -26,7 +26,7 @@ Repo taraması, migration, refactoring, yeni bağımlılık, test, build, backen
 
 
 
-Promptu `docs/prompts/027-03-03-crm-transactional-identity-mapping.md` dosyasına değiştirmeden kaydet ve indeksi güncelle.
+Promptu `prompts/Modules/CRM/027-03-03-crm-transactional-identity-mapping.md` dosyasına değiştirmeden kaydet ve indeksi güncelle.
 
 
 

@@ -14,7 +14,7 @@ Yalnızca ilgili AGENTS.md ve CRM güvenlik yapılandırma dosyalarını incele.
 
 
 
-Promptu mobil projede `docs/prompts/027-02-01-crm-service-authentication.md` dosyasına değiştirmeden kaydet ve indeksi güncelle.
+Promptu mobil projede `prompts/Security/027-02-01-crm-service-authentication.md` dosyasına değiştirmeden kaydet ve indeksi güncelle.
 
 
 

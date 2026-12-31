@@ -29,7 +29,7 @@ ELEVORA CRM web uygulamasıyla entegrasyon gerçekleştirme. Mobil uygulama bağ
 
 Kod geliştirmeye başlamadan önce bu promptun tamamını hiçbir değişiklik yapmadan aşağıdaki dosyaya kaydet:
 
-`docs/prompts/013-photo-and-document-management.md`
+`prompts/Modules/Documents/013-photo-and-document-management.md`
 
 - Promptun hiçbir bölümünü özetleme.
 - Cümleleri değiştirme.

@@ -120,7 +120,7 @@ PDD-012 kapsamındaki testlere aşağıdaki senaryoları ekle:
 
 Bu karar metninin tamamını değiştirmeden aşağıdaki dosyada arşivle:
 
-`docs/prompts/012-A-fault-service-business-rule-decisions.md`
+`prompts/Modules/FaultService/012-A-fault-service-business-rule-decisions.md`
 
 Prompt indeksini güncelle.
 

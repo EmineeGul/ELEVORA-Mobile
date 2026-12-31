@@ -12,13 +12,13 @@ Paylaşılan Stitch ekran görselini temel tasarım referansı olarak kullan. G�
 
 Herhangi bir kod değişikliğinden önce bu promptun tamamını hiçbir bölümünü değiştirmeden, özetlemeden veya çıkarmadan aşağıdaki dosyaya kaydet:
 
-`docs/prompts/018-operation-summary-and-service-report.md`
+`prompts/Modules/Reports/018-operation-summary-and-service-report.md`
 
 Aşağıdaki işlemleri gerçekleştir:
 
 - Promptun tamamını eksiksiz arşivle.
 - Kaynak prompt ve arşiv dosyasının SHA-256 değerlerini karşılaştır.
-- `docs/prompts/README.md` dosyasını güncelle.
+- `prompts/README.md` dosyasını güncelle.
 - Önceki PDD promptlarını değiştirme.
 - PDD-018 ile ilişkili önceki PDD belgelerini belirle.
 - Kullanıcıdan alınacak ek teknik kararları PDD-018-A olarak ayrı dosyada sakla.
@@ -1238,7 +1238,7 @@ Bu konularda kullanıcı onayı almadan şema değişikliği veya iş kuralı de
 
 Kullanıcı kararlarını aşağıdaki dosyaya eksiksiz arşivle:
 
-`docs/prompts/018-A-decisions.md`
+`prompts/Modules/Reports/018-A-decisions.md`
 
 ## 52. Geliştirme sonrası doğrulama
 

@@ -13,7 +13,7 @@
 
 Herhangi bir kod değişikliğine başlamadan önce bu promptu eksiksiz ve değiştirmeden aşağıdaki dosyaya kaydet:
 
-`docs/prompts/016-turkish-character-and-keyboard-support.md`
+`prompts/Screen/016-turkish-character-and-keyboard-support.md`
 
 - Prompt indeksini güncelle.
 - Kaynak prompt ile arşivlenen promptun SHA-256 eşleşmesini doğrula.

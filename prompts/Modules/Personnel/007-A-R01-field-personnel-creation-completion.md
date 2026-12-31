@@ -91,7 +91,7 @@ Bu promptu eksiksiz olarak aşağıdaki dosyaya kaydet:
 
 
 
-`docs/prompts/007-A-R01-field-personnel-creation-completion.md`
+`prompts/Modules/Personnel/007-A-R01-field-personnel-creation-completion.md`
 
 
 

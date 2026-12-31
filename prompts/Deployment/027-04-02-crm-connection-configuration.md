@@ -25,7 +25,7 @@ Repo taraması, yeni bağımlılık, refactoring, migration, test, build, backen
 
 
 
-Promptu `docs/prompts/027-04-02-crm-connection-configuration.md` dosyasına değiştirmeden kaydet ve indeksi güncelle.
+Promptu `prompts/Deployment/027-04-02-crm-connection-configuration.md` dosyasına değiştirmeden kaydet ve indeksi güncelle.
 
 
 

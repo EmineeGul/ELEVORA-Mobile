@@ -66,7 +66,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/023-01-customer-elevator-detail-base-ui.md`
+`prompts/Modules/CustomerElevator/023-01-customer-elevator-detail-base-ui.md`
 
 
 

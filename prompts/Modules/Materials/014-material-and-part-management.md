@@ -25,13 +25,13 @@ Mevcut teknoloji sürümlerini proje dosyalarından doğrula. Gereksiz teknoloji
 
 Herhangi bir kodlama veya veritabanı değişikliği yapmadan önce bu promptun tamamını, hiçbir cümlesini değiştirmeden, özetlemeden veya yeniden yorumlayarak yazmadan aşağıdaki dosyaya kaydet:
 
-`docs/prompts/014-material-and-part-management.md`
+`prompts/Modules/Materials/014-material-and-part-management.md`
 
 Aşağıdaki kuralları uygula:
 
 - Promptun orijinal içeriğini eksiksiz sakla.
 - Markdown biçimini koru.
-- Prompt indeksi olan `docs/prompts/README.md` dosyasını güncelle.
+- Prompt indeksi olan `prompts/README.md` dosyasını güncelle.
 - Önceki PDD promptlarını değiştirme.
 - Kaynak ve arşiv içeriğinin SHA-256 eşleşmesini doğrula.
 - Doğrulama sonucunu geliştirme raporunda belirt.

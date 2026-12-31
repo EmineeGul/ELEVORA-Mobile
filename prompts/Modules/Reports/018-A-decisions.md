@@ -6,7 +6,7 @@ V9 migration ve servis_raporlari tablosu dahil olmak üzere geliştirmeye devam 
 
 
 
-Onayımı docs/prompts/018-A-decisions.md dosyasına eksiksiz arşivle.
+Onayımı prompts/Modules/Reports/018-A-decisions.md dosyasına eksiksiz arşivle.
 
 
 

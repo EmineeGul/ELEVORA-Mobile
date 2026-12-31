@@ -103,7 +103,7 @@ Promptu aşağıdaki dosyaya eksiksiz şekilde ekle:
 
 
 
-`docs/prompts/005-R02-local-development-configuration.md`
+`prompts/Deployment/005-R02-local-development-configuration.md`
 
 
 

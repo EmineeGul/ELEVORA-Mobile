@@ -58,7 +58,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/025-07-08-bulk-read-and-critical-notifications.md`
+`prompts/Modules/Notifications/025-07-08-bulk-read-and-critical-notifications.md`
 
 
 

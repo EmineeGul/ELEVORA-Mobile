@@ -432,11 +432,11 @@ Bu prompt PDD-002 olarak arşivlenecektir.
 
 Promptun tamamını hiçbir bölümünü değiştirmeden, özetlemeden veya çıkarmadan aşağıdaki dosyaya kaydet:
 
-`docs/prompts/002-requirements-analysis.md`
+`prompts/Rules/002-requirements-analysis.md`
 
 Dosyayı UTF-8 biçiminde oluştur.
 
-Mevcut `docs/prompts/README.md` indeksine PDD-002 kaydını ekle.
+Mevcut `prompts/README.md` indeksine PDD-002 kaydını ekle.
 
 İndekste promptun amacı, ilgili dokümanlar ve tamamlanma durumu yer almalıdır.
 

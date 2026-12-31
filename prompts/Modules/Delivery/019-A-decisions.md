@@ -4,7 +4,7 @@ PDD-019 kapsamında sunduğun 14 teknik kararın tamamını onaylıyorum.
 
 
 
-Bu onay promptunu hiçbir değişiklik yapmadan `docs/prompts/019-A-decisions.md` dosyasına arşivle. SHA-256 eşleşmesini doğrula ve prompt indeksini güncelle.
+Bu onay promptunu hiçbir değişiklik yapmadan `prompts/Modules/Delivery/019-A-decisions.md` dosyasına arşivle. SHA-256 eşleşmesini doğrula ve prompt indeksini güncelle.
 
 
 

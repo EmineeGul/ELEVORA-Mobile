@@ -35,7 +35,7 @@ Yalnızca görsel bir prototip oluşturma. Ekran gerçek verilerle çalışan i�
 
 Herhangi bir kod değişikliği gerçekleştirmeden önce bu promptun tamamını değiştirmeden aşağıdaki dosyada arşivle:
 
-`docs/prompts/012-fault-and-service-operation.md`
+`prompts/Modules/FaultService/012-fault-and-service-operation.md`
 
 - Promptu özetleme.
 - Promptun ifadelerini değiştirme.

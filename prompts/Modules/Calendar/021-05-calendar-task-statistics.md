@@ -58,7 +58,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/021-05-calendar-task-statistics.md`
+`prompts/Modules/Calendar/021-05-calendar-task-statistics.md`
 
 
 

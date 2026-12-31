@@ -69,7 +69,7 @@ Bu doğrulama promptunun tamamını değiştirmeden aşağıdaki dosyaya kaydet:
 
 
 
-`docs/prompts/007-A-V01-field-personnel-verification.md`
+`prompts/Testing/007-A-V01-field-personnel-verification.md`
 
 
 

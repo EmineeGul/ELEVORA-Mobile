@@ -76,7 +76,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/024-10-11-storage-support-privacy-and-version.md`
+`prompts/Modules/Profile/024-10-11-storage-support-privacy-and-version.md`
 
 
 

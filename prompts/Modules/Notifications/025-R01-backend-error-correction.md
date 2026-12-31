@@ -42,7 +42,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/025-R01-backend-error-correction.md`
+`prompts/Modules/Notifications/025-R01-backend-error-correction.md`
 
 
 

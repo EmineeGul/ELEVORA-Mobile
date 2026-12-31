@@ -2,7 +2,7 @@
 
 PDD-020 kapsamında sunduğun 19 teknik kararın tamamını onaylıyorum.
 
-Bu onay promptunu hiçbir değişiklik yapmadan `docs/prompts/020-A-decisions.md` dosyasına arşivle. SHA-256 eşleşmesini doğrula ve prompt indeksini güncelle.
+Bu onay promptunu hiçbir değişiklik yapmadan `prompts/Modules/TaskHistory/020-A-decisions.md` dosyasına arşivle. SHA-256 eşleşmesini doğrula ve prompt indeksini güncelle.
 
 ## Onaylanan teknik kararlar
 

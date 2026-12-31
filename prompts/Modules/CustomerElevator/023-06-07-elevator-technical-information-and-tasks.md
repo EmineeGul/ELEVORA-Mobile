@@ -58,7 +58,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/023-06-07-elevator-technical-information-and-tasks.md`
+`prompts/Modules/CustomerElevator/023-06-07-elevator-technical-information-and-tasks.md`
 
 
 

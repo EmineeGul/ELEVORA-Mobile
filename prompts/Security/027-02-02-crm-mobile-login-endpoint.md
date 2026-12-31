@@ -19,7 +19,7 @@ Tüm repo taraması, refactoring, yeni bağımlılık, migration, test, build, b
 
 
 
-Promptu mobil projede `docs/prompts/027-02-02-crm-mobile-login-endpoint.md` dosyasına değiştirmeden kaydet ve indeksi güncelle.
+Promptu mobil projede `prompts/Security/027-02-02-crm-mobile-login-endpoint.md` dosyasına değiştirmeden kaydet ve indeksi güncelle.
 
 
 

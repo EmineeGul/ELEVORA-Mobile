@@ -16,7 +16,7 @@ Bu çalışmanın amacı yeni bir ekran tasarlamak değil, önceki iki modülde 
 
 Herhangi bir geliştirmeye başlamadan önce bu promptu eksiksiz ve değiştirmeden aşağıdaki dosyaya kaydet:
 
-`docs/prompts/015-pending-module-completion.md`
+`prompts/Rules/015-pending-module-completion.md`
 
 Prompt indeksini güncelle.
 
@@ -28,8 +28,8 @@ Kaynak prompt ile arşivlenen promptun SHA-256 eşleşmesini doğrula.
 
 Aşağıdaki dosyaları baştan sona eksiksiz oku:
 
-- `docs/prompts/013-photo-and-document-management.md`
-- `docs/prompts/014-material-and-part-management.md`
+- `prompts/Modules/Documents/013-photo-and-document-management.md`
+- `prompts/Modules/Materials/014-material-and-part-management.md`
 
 Varsa bu promptlara ait A, B, R01 ve V01 ek karar ve doğrulama belgelerini de oku.
 

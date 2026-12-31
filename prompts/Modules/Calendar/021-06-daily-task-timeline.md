@@ -62,7 +62,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/021-06-daily-task-timeline.md`
+`prompts/Modules/Calendar/021-06-daily-task-timeline.md`
 
 
 

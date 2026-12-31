@@ -38,7 +38,7 @@ Mevcut mimariyi koru. Gereksiz mimari değişiklikler gerçekleştirme.
 
 Bu promptu herhangi bir özetleme, kısaltma veya yeniden yazma yapmadan aşağıdaki dosyaya kaydet:
 
-`docs/prompts/008-dashboard-and-bottom-navigation.md`
+`prompts/Modules/Dashboard/008-dashboard-and-bottom-navigation.md`
 
 Prompt indeksini mevcut PDD standardına uygun şekilde güncelle.
 
@@ -574,7 +574,7 @@ Emülatör doğrulaması gerçekleştirilemiyorsa nedenini açıkça raporla.
 
 Aşağıdaki belgeleri oluştur:
 
-`docs/prompts/008-dashboard-and-bottom-navigation.md`
+`prompts/Modules/Dashboard/008-dashboard-and-bottom-navigation.md`
 
 `docs/modules/dashboard/01-dashboard-requirements.md`
 

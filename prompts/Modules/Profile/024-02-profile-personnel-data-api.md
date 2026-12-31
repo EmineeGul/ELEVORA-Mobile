@@ -55,7 +55,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/024-02-profile-personnel-data-api.md`
+`prompts/Modules/Profile/024-02-profile-personnel-data-api.md`
 
 
 

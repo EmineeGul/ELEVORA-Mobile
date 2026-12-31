@@ -28,7 +28,7 @@ Promptu değiştirmeden şu dosyaya arşivle:
 
 
 
-`docs/prompts/026-01-R01-login-selection-visual-fix.md`
+`prompts/Screen/026-01-R01-login-selection-visual-fix.md`
 
 
 

@@ -19,7 +19,7 @@ Repo taraması, test, build, migration, backend başlatma ve Git işlemi yapma.
 
 
 
-Promptu `docs/prompts/027-03-01-crm-identity-mapping-analysis.md` dosyasına değiştirmeden kaydet ve indeksi güncelle.
+Promptu `prompts/Modules/CRM/027-03-01-crm-identity-mapping-analysis.md` dosyasına değiştirmeden kaydet ve indeksi güncelle.
 
 
 

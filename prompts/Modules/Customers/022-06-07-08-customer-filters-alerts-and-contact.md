@@ -50,7 +50,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/022-06-07-08-customer-filters-alerts-and-contact.md`
+`prompts/Modules/Customers/022-06-07-08-customer-filters-alerts-and-contact.md`
 
 
 

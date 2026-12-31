@@ -38,7 +38,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/026-01-login-copy-paste-ui-fix.md`
+`prompts/Screen/026-01-login-copy-paste-ui-fix.md`
 
 
 

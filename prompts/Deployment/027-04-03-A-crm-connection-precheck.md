@@ -21,7 +21,7 @@ Repo taraması, refactoring, test, build, migration, backend başlatma ve Git i�
 
 
 
-Promptu `docs/prompts/027-04-03-A-crm-connection-precheck.md` dosyasına değiştirmeden kaydet ve indeksi güncelle.
+Promptu `prompts/Deployment/027-04-03-A-crm-connection-precheck.md` dosyasına değiştirmeden kaydet ve indeksi güncelle.
 
 
 

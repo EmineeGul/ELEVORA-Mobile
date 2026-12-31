@@ -12,7 +12,7 @@ PDD-005 kapsamında geliştirilen authentication ve authorization altyapısını
 6. JWT anahtarı, CRM servis token'ı ve veritabanı parolası için güvensiz varsayılan değerler oluşturma.
 7. Maven verify işlemini tekrar gerçekleştir. Uygun test yapılandırmasıyla Spring Boot uygulamasının başlatılabildiğini doğrula.
 8. Mevcut 17 testin sonuçlarını tekrar raporla.
-9. Yapılan düzeltmeleri ve gerekçelerini `docs/prompts/005-R01-configuration-validation.md` dosyasında arşivle ve prompt indeksini güncelle.
+9. Yapılan düzeltmeleri ve gerekçelerini `prompts/Testing/005-R01-configuration-validation.md` dosyasında arşivle ve prompt indeksini güncelle.
 10. Orijinal PDD-005 promptunu değiştirme.
 
 Flutter frontend, CRM kaynak kodu, mevcut veritabanı şeması ve iş modülleri üzerinde değişiklik yapma.
@@ -41,7 +41,7 @@ JWT anahtarı eksik olduğunda normal profil başlatılamaz. CRM ayarları eksik
 | `AuthProperties.java` ve `RestCrmAuthenticationClient.java` | CRM ayarları tür güvenli property bağlamasına taşındı. |
 | `backend/src/main/resources/META-INF/spring-configuration-metadata.json` | Beş özel ayarın IDE metadata’sı eklendi. |
 | `TokenServiceTests.java` | Test yapılandırması yeni record alanlarına uyarlandı. |
-| `docs/prompts/005-R01-configuration-validation.md` ve `docs/prompts/README.md` | Revizyon ve arşiv indeksi. |
+| `prompts/Testing/005-R01-configuration-validation.md` ve `prompts/README.md` | Revizyon ve arşiv indeksi. |
 
 ## Doğrulama sonuçları
 

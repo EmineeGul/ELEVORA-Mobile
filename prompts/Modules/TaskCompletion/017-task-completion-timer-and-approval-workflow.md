@@ -14,7 +14,7 @@
 
 Herhangi bir kod değişikliğine başlamadan önce bu promptu eksiksiz ve değiştirmeden aşağıdaki dosyaya kaydet:
 
-`docs/prompts/017-task-completion-timer-and-approval-workflow.md`
+`prompts/Modules/TaskCompletion/017-task-completion-timer-and-approval-workflow.md`
 
 - Prompt indeksini güncelle.
 - Kaynak prompt ile arşivlenen promptun SHA-256 eşleşmesini doğrula.

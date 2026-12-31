@@ -50,7 +50,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/021-04-calendar-api-integration.md`
+`prompts/Modules/Calendar/021-04-calendar-api-integration.md`
 
 
 

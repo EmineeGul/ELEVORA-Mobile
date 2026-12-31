@@ -149,7 +149,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/025-01-02-03-04-notification-center-foundation.md`
+`prompts/Modules/Notifications/025-01-02-03-04-notification-center-foundation.md`
 
 
 

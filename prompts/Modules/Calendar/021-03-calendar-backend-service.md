@@ -63,7 +63,7 @@ Bu promptu değiştirmeden aşağıdaki dosyaya kaydet:
 
 
 
-`docs/prompts/021-03-calendar-backend-service.md`
+`prompts/Modules/Calendar/021-03-calendar-backend-service.md`
 
 
 

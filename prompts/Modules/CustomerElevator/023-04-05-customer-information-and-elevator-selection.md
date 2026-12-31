@@ -46,7 +46,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/023-04-05-customer-information-and-elevator-selection.md`
+`prompts/Modules/CustomerElevator/023-04-05-customer-information-and-elevator-selection.md`
 
 
 

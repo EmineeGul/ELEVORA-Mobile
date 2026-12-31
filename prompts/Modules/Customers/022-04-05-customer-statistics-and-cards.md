@@ -63,7 +63,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/022-04-05-customer-statistics-and-cards.md`
+`prompts/Modules/Customers/022-04-05-customer-statistics-and-cards.md`
 
 
 

@@ -75,7 +75,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/024-06-07-notification-and-application-preferences.md`
+`prompts/Modules/Profile/024-06-07-notification-and-application-preferences.md`
 
 
 

@@ -18,7 +18,7 @@ Kimlik sağlayıcısını değiştirme. Repo taraması, refactoring, test, build
 
 
 
-Promptu `docs/prompts/027-03-02-crm-identity-mapping-constraints.md` dosyasına değiştirmeden kaydet ve indeksi güncelle.
+Promptu `prompts/Modules/CRM/027-03-02-crm-identity-mapping-constraints.md` dosyasına değiştirmeden kaydet ve indeksi güncelle.
 
 
 

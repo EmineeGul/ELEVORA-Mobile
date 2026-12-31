@@ -20,7 +20,7 @@ Frontend değişikliği, repo taraması, refactoring, migration, yeni bağımlı
 
 
 
-Promptu `docs/prompts/027-04-01-crm-mobile-identity-provider.md` dosyasına değiştirmeden kaydet ve indeksi güncelle.
+Promptu `prompts/Modules/CRM/027-04-01-crm-mobile-identity-provider.md` dosyasına değiştirmeden kaydet ve indeksi güncelle.
 
 
 

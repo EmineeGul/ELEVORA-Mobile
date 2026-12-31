@@ -54,7 +54,7 @@ Geliştirmeye başlamadan önce:
 
 Bu geliştirme promptunu hiçbir özetleme, kısaltma veya yeniden yazma yapmadan aşağıdaki dosyaya kaydet:
 
-`docs/prompts/010-task-detail-and-task-start.md`
+`prompts/Modules/Tasks/010-task-detail-and-task-start.md`
 
 PDD prompt indeksini güncelle.
 
@@ -1290,7 +1290,7 @@ Görev sonunda hangi süreçlerin kapatıldığını ve 8082 portunun durumunu r
 
 Bu promptu eksiksiz olarak aşağıdaki dosyaya kaydet:
 
-`docs/prompts/010-task-detail-and-task-start.md`
+`prompts/Modules/Tasks/010-task-detail-and-task-start.md`
 
 Mevcut görev modülü dokümantasyonunun devamı olarak aşağıdaki belgeleri oluştur:
 

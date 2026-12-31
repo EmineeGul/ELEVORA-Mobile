@@ -38,7 +38,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/024-03-flutter-profile-integration.md`
+`prompts/Modules/Profile/024-03-flutter-profile-integration.md`
 
 
 

@@ -167,7 +167,7 @@ Geliştiricinin başlattığı süreçlere izinsiz müdahale etme.
 
 Bu promptu eksiksiz ve değiştirmeden aşağıdaki dosyaya kaydet:
 
-`docs/prompts/006-R01-login-and-session-behavior.md`
+`prompts/Security/006-R01-login-and-session-behavior.md`
 
 Mevcut PDD arşivinde bu revizyon numarası kullanılmışsa sıradaki uygun revizyon numarasını kullan ve raporla.
 

@@ -70,7 +70,7 @@ Bu promptu eksiksiz ve değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/021-01-calendar-base-ui.md`
+`prompts/Modules/Calendar/021-01-calendar-base-ui.md`
 
 
 

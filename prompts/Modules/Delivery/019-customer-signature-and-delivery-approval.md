@@ -18,7 +18,7 @@ Paylaştığım ekran görselini tasarım referansı olarak kullan. Görseldeki 
 
 Herhangi bir geliştirmeye başlamadan önce bu promptun tamamını, hiçbir cümlesini değiştirmeden aşağıdaki dosyaya kaydet:
 
-`docs/prompts/019-customer-signature-and-delivery-approval.md`
+`prompts/Modules/Delivery/019-customer-signature-and-delivery-approval.md`
 
 - Prompt indeksini güncelle.
 - Kaynak prompt ile arşivlenen dosyanın SHA-256 değerlerini karşılaştır.

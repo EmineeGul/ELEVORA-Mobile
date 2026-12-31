@@ -52,7 +52,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/024-04-05-account-security-and-session-management.md`
+`prompts/Modules/Profile/024-04-05-account-security-and-session-management.md`
 
 
 

@@ -59,7 +59,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/024-01-profile-settings-base-ui.md`
+`prompts/Modules/Profile/024-01-profile-settings-base-ui.md`
 
 
 

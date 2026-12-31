@@ -1042,11 +1042,11 @@ Veritabanı tasarımıyla doğrudan ilişkili olmayan gereksinimleri gerekçesiy
 
 Bu promptun özgün metnini aşağıdaki dosyada eksiksiz sakla:
 
-docs/prompts/003-database-design.md
+prompts/Rules/003-database-design.md
 
 Promptun metnini değiştirme, özetleme veya yeniden yazma.
 
-docs/prompts/README.md dosyasına PDD-003 aşamasını ekle.
+prompts/README.md dosyasına PDD-003 aşamasını ekle.
 
 Ana README.md dosyasını yeni veritabanı dokümantasyonuna bağlantı verecek şekilde güncelle.
 

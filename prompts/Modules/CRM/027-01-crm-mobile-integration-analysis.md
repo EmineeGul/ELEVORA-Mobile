@@ -49,7 +49,7 @@ Promptu değiştirmeden mobil projede şu dosyaya kaydet:
 
 
 
-`docs/prompts/027-01-crm-mobile-integration-analysis.md`
+`prompts/Modules/CRM/027-01-crm-mobile-integration-analysis.md`
 
 
 

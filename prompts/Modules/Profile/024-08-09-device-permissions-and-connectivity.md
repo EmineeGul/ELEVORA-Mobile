@@ -57,7 +57,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/024-08-09-device-permissions-and-connectivity.md`
+`prompts/Modules/Profile/024-08-09-device-permissions-and-connectivity.md`
 
 
 

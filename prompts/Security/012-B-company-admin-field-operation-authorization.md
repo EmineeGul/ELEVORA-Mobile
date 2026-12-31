@@ -45,7 +45,7 @@ Bu promptun tamamını değiştirmeden aşağıdaki dosyada arşivle:
 
 
 
-`docs/prompts/012-B-company-admin-field-operation-authorization.md`
+`prompts/Security/012-B-company-admin-field-operation-authorization.md`
 
 
 

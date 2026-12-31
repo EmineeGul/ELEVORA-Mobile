@@ -671,9 +671,9 @@ Proje kök dizinindeki `README.md` dosyasında aşağıdaki bilgiler bulunmalıd
 
 Aşağıdaki bağlantıları göreli Markdown bağlantıları olarak ekle:
 
-- `[Katmanlı Mimari](docs/architecture/README.md)`
-- `[PDD Prompt Arşivi](docs/prompts/README.md)`
-- `[PDD-001](docs/prompts/001-layered-architecture.md)`
+- `[Katmanlı Mimari](../../docs/architecture/README.md)`
+- `[PDD Prompt Arşivi](../README.md)`
+- `[PDD-001](001-layered-architecture.md)`
 
 Henüz geliştirilmemiş özellikleri tamamlanmış olarak gösterme.
 
@@ -701,7 +701,7 @@ Promptta bulunmayan yeni mimari kararlar üretme.
 
 ### 11.3. PDD prompt arşivi
 
-`docs/prompts/001-layered-architecture.md` dosyasını oluştur.
+`prompts/Rules/001-layered-architecture.md` dosyasını oluştur.
 
 Bu dosyaya şu anda sana verilen PDD-001 promptunun tamamını, ilk başlığından son talimatına kadar eksiksiz şekilde kaydet.
 
@@ -724,7 +724,7 @@ Promptun tamamına erişemiyorsan eksik veya tahmini bir kopya oluşturma. Kulla
 
 ### 11.4. Prompt arşivi README.md
 
-`docs/prompts/README.md` dosyasında aşağıdaki sütunlardan oluşan bir Markdown tablosu oluştur:
+`prompts/README.md` dosyasında aşağıdaki sütunlardan oluşan bir Markdown tablosu oluştur:
 
 - Prompt ID
 - Prompt adı

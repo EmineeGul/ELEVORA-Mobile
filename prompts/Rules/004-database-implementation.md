@@ -31,9 +31,9 @@ Veritabanı parolası kaynak koduna yazılmayacak, ortam değişkeni üzerinden 
 - `AGENTS.md`
 - `README.md`
 - `docs/architecture/README.md`
-- `docs/prompts/001-layered-architecture.md`
-- `docs/prompts/002-requirements-analysis.md`
-- `docs/prompts/003-database-design.md`
+- `prompts/Rules/001-layered-architecture.md`
+- `prompts/Rules/002-requirements-analysis.md`
+- `prompts/Rules/003-database-design.md`
 - `docs/database/` altındaki bütün dokümanlar
 - `backend/pom.xml`
 - `backend/src/main/resources/application.properties`
@@ -147,7 +147,7 @@ Aşağıdaki dosyaları oluştur:
 
 - `docs/database/11-database-installation.md`
 - `docs/database/12-migration-validation.md`
-- `docs/prompts/004-database-implementation.md`
+- `prompts/Rules/004-database-implementation.md`
 
 PDD-004 promptunun orijinal metnini değiştirmeden arşivle.
 

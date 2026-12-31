@@ -34,7 +34,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/022-03-customer-api-integration.md`
+`prompts/Modules/Customers/022-03-customer-api-integration.md`
 
 
 

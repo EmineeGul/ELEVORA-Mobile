@@ -47,7 +47,7 @@ Bu promptu değiştirmeden şu dosyaya kaydet:
 
 
 
-`docs/prompts/021-07-08-upcoming-maintenance-and-urgent-tasks.md`
+`prompts/Modules/Calendar/021-07-08-upcoming-maintenance-and-urgent-tasks.md`
 
 
 

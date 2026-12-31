@@ -20,7 +20,7 @@ Bütün işlevleri gerçek backend ve veritabanı kayıtlarıyla ilişkilendir.
 
 Herhangi bir geliştirmeye başlamadan önce bu promptun tamamını, hiçbir cümlesini değiştirmeden aşağıdaki dosyaya kaydet:
 
-`docs/prompts/020-task-approval-status-and-operation-history.md`
+`prompts/Modules/TaskHistory/020-task-approval-status-and-operation-history.md`
 
 - Prompt indeksini güncelle.
 - Kaynak prompt ile arşivlenen dosyanın SHA-256 değerlerini karşılaştır.
@@ -1238,7 +1238,7 @@ Kodlamaya başlamadan önce mevcut sistemi incele ve aşağıdaki konularda tekn
 
 Teknik kararları kullanıcı onayına sun.
 
-Onayları `docs/prompts/020-A-decisions.md` dosyasına arşivle.
+Onayları `prompts/Modules/TaskHistory/020-A-decisions.md` dosyasına arşivle.
 
 Kullanıcı onayı alınmadan yeni bağımlılık ekleme, migration oluşturma veya mevcut iş kurallarını değiştirme.
 

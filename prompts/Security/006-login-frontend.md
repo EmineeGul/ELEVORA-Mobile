@@ -597,7 +597,7 @@ Aşağıdaki geliştirme dokümanlarını oluştur:
 - `docs/modules/authentication/08-login-frontend-requirements.md`
 - `docs/modules/authentication/09-login-frontend-architecture.md`
 - `docs/modules/authentication/10-login-frontend-test-results.md`
-- `docs/prompts/006-login-frontend.md`
+- `prompts/Security/006-login-frontend.md`
 
 PDD-006 geliştirme promptunun tamamını hiçbir değişiklik yapmadan `006-login-frontend.md` dosyasına arşivle.
 

@@ -28,7 +28,7 @@ Daha önce tamamlanan giriş, ana sayfa, görevlerim, görev detayı ve görev b
 
 Kodlama işlemine başlamadan önce bu promptun tamamını, hiçbir bölümünü değiştirmeden veya özetlemeden aşağıdaki dosyaya kaydet:
 
-`docs/prompts/011-maintenance-operation.md`
+`prompts/Modules/Maintenance/011-maintenance-operation.md`
 
 Mevcut prompt indeksini güncelle.
 

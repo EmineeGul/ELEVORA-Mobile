@@ -4,7 +4,7 @@
 
 Bu promptu herhangi bir kod değişikliğine başlamadan önce eksiksiz ve değiştirmeden aşağıdaki dosyada arşivle:
 
-`docs/prompts/017-R01-task-completion-action-revision.md`
+`prompts/Modules/TaskCompletion/017-R01-task-completion-action-revision.md`
 
 Prompt indeksini güncelle ve SHA-256 eşleşmesini doğrula.
 
