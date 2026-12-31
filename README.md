@@ -1,5 +1,30 @@
 # ELEVORA Mobile
 
+## [PDD-033.09.9](docs/prompts/033-09-9-release-checklist.md) — Yayın BLOCKED
+
+Önceki raporlarda Flutter ve backend testleri **PASS**, manuel senaryolar ve gerçek CRM aktarımı **PARTIAL**. Cihaz ortamı **BLOCKED**.
+
+- [ ] **HTTPS** — Onaylı üretim API adresini `MOBILE_PROD_API_BASE_URL` ile tanımlayın ve TLS bağlantısını doğrulayın.
+- [ ] **İmzalı AAB** — Yerel imza denemesi geçti. Yükleme sertifikasını Play App Signing kaydıyla eşleştirin, imzalı AAB üretin ve sürüm kodu, izinler, hedef API ve 16 KB uyumluluğunu kontrol edin.
+- [ ] **Gizlilik** — Kurum, saklama, silme ve aktarım bilgilerini kesinleştirin. KVKK, gizlilik ve kullanım metinlerini onaylatın. Politikayı girişsiz HTTPS sayfasında yayımlayıp uygulama ve Console ile eşleştirin.
+- [ ] **Data Safety** — [Veri envanterini](docs/033-07-privacy.md) sürümler ve SDK’larla karşılaştırın. Toplama, paylaşım, şifreleme ve hesap silme beyanlarını doğrulayıp formu tamamlayın.
+- [ ] **İletişim** — KVKK başvuru adresini, gizlilik kanalını, destek e-postasını ve yönetici iletişim bilgilerini doğrulayın. Pasif iletişim seçeneklerini yapılandırın.
+- [ ] **Manuel cihaz** — ADB bağlantısını kurun. Aşağıdaki yedi senaryoyu izole ortamda uygulayıp sonuçları kaydedin. Üretim hata görünümünü de kontrol edin.
+
+[Play Console kontrol listesinde](docs/033-09-6-7-publication.md) kalan yayıncı doğrulamasını, mağaza görsellerini, beyanları, inceleme ve üretim erişimini tamamlayın. Gerçek CRM aktarımı için ayrı doğrulama bekleniyor.
+
+[PDD-033.09.8](docs/prompts/033-09-8-manual-validation.md) **Manuel doğrulama ortamı BLOCKED** — 31.12.2026
+
+ADB cihaz listelemedi. 8082 boştu. Testler çalıştırılmadı. USB hata ayıklamasını açıp bilgisayarı yetkilendirin. `adb devices -l` çıktısında cihazın durumu `device` olmalı. Yalnızca CRM ve ana DB’den ayrılmış, cihazdan erişilebilir test API’siyle çalışın. İki ayrı test hesabı ve tamamlanabilir bir test görevi hazırlayın.
+
+- [ ] Uygulamayı zorla durdurup açın ve oturum durumunu kontrol edin.
+- [ ] A hesabıyla giriş yapıp görevlerini kontrol edin.
+- [ ] Çıkış yapın ve geri tuşuyla özel ekranların açılmadığını doğrulayın.
+- [ ] B hesabına geçin ve A’nın verilerinin görünmediğini doğrulayın.
+- [ ] B’nin test görevini tamamlayıp listeyi yenileyin.
+- [ ] Test raporunu gönderip durumunu kontrol edin.
+- [ ] Bağlantıyı kesip yeniden kurun. Hata bildirimini, veri kaybı ve çift kayıt olup olmadığını kontrol edin.
+
 [PDD-033.09.6–7](docs/prompts/033-09-6-7-publication.md) **Yayın BLOCKED** — 30.12.2026
 
 [Türkçe mağaza açıklaması ve yayın kontrol listesi](docs/033-09-6-7-publication.md) hazır. Kurum ve iletişim bilgileri, KVKK ve gizlilik metinleri, herkese açık politika URL’si, Data Safety beyanı, üretim HTTPS adresi, imzalı AAB ve Play Console doğrulamaları açık. Manuel cihaz kontrolleri ve gerçek CRM aktarımı PARTIAL durumunda.
