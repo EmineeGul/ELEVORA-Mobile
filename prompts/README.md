@@ -1,5 +1,7 @@
 # PDD Prompt Arşivi
 
+PDD-036.02 – CRM QR [Prompt](Modules/CustomerElevator/036-02-crm-qr.md) · [Uygulama](../docs/modules/036-02-crm-qr.md)
+
 PDD-036.01 – QR Asansör Tanıma [Prompt](Modules/CustomerElevator/036-01-qr.md) · [Analiz ve plan](../docs/modules/036-01-qr.md)
 
 [Kimlik doğrulama](Security/Authentication.md) · [Yetkilendirme](Security/Authorization.md)
