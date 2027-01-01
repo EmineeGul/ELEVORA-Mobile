@@ -49,6 +49,20 @@ public class WorkflowServiceImpl implements WorkflowService {
     private final DeliveryService deliveries;
 
     @Override
+    @PreAuthorize("hasAnyRole('FIELD_PERSONNEL','COMPANY_ADMIN')")
+    public java.util.Map<String, Boolean> categories() {
+        var user = tenant.identity();
+        return workflow.categories(user.organizationId(), user.userId());
+    }
+
+    @Override
+    @PreAuthorize("hasAnyRole('FIELD_PERSONNEL','COMPANY_ADMIN')")
+    public void saveCategory(String category, boolean enabled) {
+        var user = tenant.identity();
+        workflow.saveCategory(user.organizationId(), user.userId(), category, enabled);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public boolean approvalNotifications() {
         var identity = tenant.identity();

@@ -28,11 +28,12 @@ internal class SecureStore(private val context: Context) {
         try {
             val field = call.argument<String>("field")
             val name = when (field) {
-                "formDraft" -> {
+                "formDraft", "notificationFeedback" -> {
                     val scope = requireNotNull(call.argument<String>("scope"))
                     require(scope.isNotBlank())
                     val digest = MessageDigest.getInstance("SHA-256").digest(scope.toByteArray())
-                    "draft-" + digest.joinToString("") { "%02x".format(it) }
+                    val prefix = if (field == "formDraft") "draft-" else "feedback-"
+                    prefix + digest.joinToString("") { "%02x".format(it) }
                 }
                 "session", "rememberedEmail", "installationId", "photoQuality", "logoutNotice",
                 "pendingLogouts" -> requireNotNull(field)

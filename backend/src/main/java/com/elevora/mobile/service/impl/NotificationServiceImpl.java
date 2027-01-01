@@ -38,8 +38,15 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Override
     @PreAuthorize("hasAnyRole('FIELD_PERSONNEL','COMPANY_ADMIN')")
-    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    @Transactional
     public NotificationPage list(NotificationQuery query) {
+        var user = tenant.identity();
+        if (user.role() == MobileRole.FIELD_PERSONNEL) {
+            var zone = ZoneId.of(dashboard.zone(user.organizationId()));
+            var tomorrow = LocalDate.now(clock.withZone(zone)).plusDays(1);
+            dashboard.remind(user.organizationId(), user.userId(), tomorrow.atStartOfDay(zone).toInstant(),
+                    tomorrow.plusDays(1).atStartOfDay(zone).toInstant(), tomorrow.toString());
+        }
         return page(query);
     }
 

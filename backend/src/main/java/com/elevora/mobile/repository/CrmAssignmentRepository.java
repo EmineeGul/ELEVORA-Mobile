@@ -227,10 +227,18 @@ public class CrmAssignmentRepository {
         var event = java.util.UUID.nameUUIDFromBytes(key.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         db.update("""
                 insert into bildirimler (organizasyon_id,kullanici_id,gorev_id,bildirim_turu,baslik,mesaj,olay_kimligi)
-                select organizasyon_id,atanan_kullanici_id,id,'GOREV_DEGISIKLIK','Görev bilgileri güncellendi',
+                select organizasyon_id,atanan_kullanici_id,id,
+                       case when urgent then 'ARIZA' else 'GOREV_DEGISIKLIK' end,
+                       case when urgent then 'Acil arıza güncellendi' else 'Görev bilgileri güncellendi' end,
                        concat(gorev_no,' numaralı görevin bilgileri değişti.'),?
-                from gorevler where organizasyon_id=? and crm_gorev_id=? and atanan_kullanici_id=?
+                from gorevler g cross join lateral (
+                    select gorev_turu='ariza' and oncelik in ('yuksek','kritik') as urgent
+                ) flags
+                where organizasyon_id=? and crm_gorev_id=? and atanan_kullanici_id=?
                     and crm_atama_id=? and crm_version=?
+                    and (urgent or not exists (select from bildirim_tercihleri p
+                        where p.organizasyon_id=g.organizasyon_id and p.kullanici_id=g.atanan_kullanici_id
+                          and not p.gorev_bildirimleri))
                 on conflict (organizasyon_id,kullanici_id,olay_kimligi) do nothing
                 """,event,organization,task.crmTaskId(),user,task.assignmentId(),task.version());
         return true;
@@ -275,10 +283,21 @@ public class CrmAssignmentRepository {
             var key = "assignment:" + task.crmOrganizationId() + ":" + task.crmTaskId() + ":" + task.assignmentId();
             var event = java.util.UUID.nameUUIDFromBytes(key.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             db.update("""
-                    insert into bildirimler (organizasyon_id,kullanici_id,gorev_id,bildirim_turu,baslik,mesaj,olay_kimligi)
-                    select organizasyon_id,atanan_kullanici_id,id,'GOREV_ATAMA','Yeni görev atandı',
-                           concat(gorev_no, ' numaralı görev size atandı.'), ?
-                    from gorevler where organizasyon_id=? and crm_gorev_id=? and atanan_kullanici_id=?
+                    -- Keep a read, titleless assignment receipt for unscheduled dashboard tasks and replay protection.
+                    insert into bildirimler (organizasyon_id,kullanici_id,gorev_id,bildirim_turu,baslik,mesaj,olay_kimligi,okundu_mu,okunma_tarihi)
+                    select organizasyon_id,atanan_kullanici_id,id,
+                           case when urgent then 'ARIZA' else 'GOREV_ATAMA' end,
+                           case when urgent then 'Acil arıza atandı' when muted then '' else 'Yeni görev atandı' end,
+                           concat(gorev_no, ' numaralı görev size atandı.'), ?, muted,
+                           case when muted then current_timestamp end
+                    from gorevler g cross join lateral (
+                        select gorev_turu='ariza' and oncelik in ('yuksek','kritik') as urgent
+                    ) flags cross join lateral (
+                        select not urgent and exists (select from bildirim_tercihleri p
+                            where p.organizasyon_id=g.organizasyon_id and p.kullanici_id=g.atanan_kullanici_id
+                              and not p.gorev_bildirimleri) as muted
+                    ) delivery
+                    where organizasyon_id=? and crm_gorev_id=? and atanan_kullanici_id=?
                     on conflict (organizasyon_id,kullanici_id,olay_kimligi) do nothing
                     """, event, organization, task.crmTaskId(), user);
             return true;

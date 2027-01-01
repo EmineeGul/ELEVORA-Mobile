@@ -116,6 +116,25 @@ class MobileAuthRepository implements SessionRestorer, ProfileReader, AccountSec
   @override
   Future<bool> approvalNotifications() => authorized(_api.approvalNotifications);
 
+  Future<Map<String, bool>> categories() => authorized(_api.categories);
+
+  Future<void> setCategory(String key, bool value) =>
+      authorized((token) => _api.setCategory(token, key, value));
+
+  String _feedbackScope(AuthProfile owner) =>
+      jsonEncode([backendOrigin, owner.organizationId, owner.userId]);
+
+  Future<Map<String, bool>> feedback(AuthProfile owner) async {
+    final store = _store;
+    if (store is! AndroidSecureStore) return const {};
+    final raw = await store.feedback(_feedbackScope(owner));
+    return raw == null ? {'sound': false, 'haptic': false}
+        : Map<String, bool>.from(jsonDecode(raw) as Map);
+  }
+
+  Future<void> setFeedback(AuthProfile owner, Map<String, bool> values) =>
+      (_store as AndroidSecureStore).saveFeedback(_feedbackScope(owner), jsonEncode(values));
+
   @override
   Future<void> saveApprovalNotifications(bool enabled) =>
       authorized((token) => _api.saveApprovalNotifications(token, enabled));

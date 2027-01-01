@@ -1,4 +1,6 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show WidgetsBinding, AppLifecycleState;
 
 import '../core/errors/auth_failure.dart';
 import '../core/storage/photo_quality.dart';
@@ -141,6 +143,60 @@ class AuthProvider extends ChangeNotifier {
   }
 
   bool? _approvals;
+  Map<String, bool> _categories = const {};
+  Map<String, bool> _feedback = const {};
+  int? _latestUnread;
+
+  bool? notificationOption(String key) => _categories[key] ?? _feedback[key];
+
+  Future<void> observeUnread(int? id) async {
+    final store = _repository;
+    final owner = _profile;
+    if (id == null || owner == null || store is! MobileAuthRepository || _disposed) return;
+    final previous = _latestUnread;
+    if (previous != null && id <= previous) return;
+    _latestUnread = id;
+    if (previous == null) return;
+    final version = _sessionVersion;
+    try {
+      final options = _feedback.isEmpty ? await store.feedback(owner) : _feedback;
+      if (_disposed || version != _sessionVersion || id != _latestUnread ||
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+      await Future.wait<void>([
+        if (options['sound'] == true) SystemSound.play(SystemSoundType.click),
+        if (options['haptic'] == true) HapticFeedback.mediumImpact(),
+      ]);
+    } catch (_) {
+      // Feedback is optional and must never interrupt delivery.
+    }
+  }
+
+  Future<void> saveNotificationOption(String key, bool value) async {
+    final store = _repository;
+    final owner = _profile;
+    if (_disposed || _busy || owner == null || store is! MobileAuthRepository ||
+        _loadingPreferences || _savingPreference || notificationOption(key) == null) {
+      throw AuthFailure.unavailable;
+    }
+    final version = _sessionVersion;
+    _savingPreference = true;
+    _notify();
+    try {
+      if (_feedback.containsKey(key)) {
+        final updated = {..._feedback, key: value};
+        await store.setFeedback(owner, updated);
+        if (version == _sessionVersion) _feedback = updated;
+      } else {
+        await store.setCategory(key, value);
+        if (version == _sessionVersion) _categories = {..._categories, key: value};
+      }
+    } finally {
+      if (version == _sessionVersion) {
+        _savingPreference = false;
+        _notify();
+      }
+    }
+  }
   PhotoQuality? _quality;
   bool _loadingPreferences = false;
   bool _savingPreference = false;
@@ -155,7 +211,7 @@ class AuthProvider extends ChangeNotifier {
         _loadingPreferences || _savingPreference) {
       return;
     }
-    if (!force && _approvals != null && _quality != null) return;
+    if (!force && _approvals != null && _quality != null && _categories.isNotEmpty && _feedback.isNotEmpty) return;
     final version = _sessionVersion;
     _loadingPreferences = true;
     _notify();
@@ -173,6 +229,22 @@ class AuthProvider extends ChangeNotifier {
       } catch (error) {
         if (version != _sessionVersion) return;
         _approvals = null;
+        if (error == AuthFailure.invalidCredentials) rethrow;
+      }
+      if (_disposed || version != _sessionVersion || store is! MobileAuthRepository) return;
+      try {
+        final options = await store.feedback(_profile!);
+        if (version == _sessionVersion) _feedback = options;
+      } catch (_) {
+        if (version == _sessionVersion) _feedback = const {};
+      }
+      if (_disposed || version != _sessionVersion) return;
+      try {
+        final options = await store.categories();
+        if (version == _sessionVersion) _categories = options;
+      } catch (error) {
+        if (version != _sessionVersion) return;
+        _categories = const {};
         if (error == AuthFailure.invalidCredentials) rethrow;
       }
     } finally {
@@ -376,6 +448,9 @@ class AuthProvider extends ChangeNotifier {
     _measuringCache = false;
     _readingDevice = false;
     _approvals = null;
+    _latestUnread = null;
+    _feedback = const {};
+    _categories = const {};
     _quality = null;
     _loadingPreferences = false;
     _savingPreference = false;

@@ -84,7 +84,7 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     @PreAuthorize("hasRole('FIELD_PERSONNEL')")
-    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    @Transactional
     public DashboardSummary summary() {
         var identity = tenant.identity();
         var organization = identity.organizationId();
@@ -94,6 +94,8 @@ public class DashboardServiceImpl implements DashboardService {
         var date = now.atZone(zone).toLocalDate();
         var start = date.atStartOfDay(zone).toInstant();
         var end = date.plusDays(1).atStartOfDay(zone).toInstant();
+        repository.remind(organization, person, end, date.plusDays(2).atStartOfDay(zone).toInstant(),
+                date.plusDays(1).toString());
         var counts = repository.daily(organization, person, start, end);
         var urgent = repository.urgent(organization, person);
         var today = repository.today(organization, person, start, end);
@@ -103,6 +105,7 @@ public class DashboardServiceImpl implements DashboardService {
                 counts.getCompleted(), repository.unread(organization, person), repository.urgentCount(organization, person),
                 urgent.stream().map(row -> mapper.task(row, zone, labels)).toList(),
                 today.stream().map(row -> mapper.task(row, zone, labels)).toList(),
-                maintenance.stream().map(row -> mapper.task(row, zone, labels)).toList());
+                maintenance.stream().map(row -> mapper.task(row, zone, labels)).toList(),
+                repository.latestUnread(organization, person));
     }
 }

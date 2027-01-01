@@ -15,6 +15,14 @@ class AndroidSecureStore implements SecureStore {
     'com.elevora.elevora_mobile/secure_store',
   );
 
+  Future<String?> feedback(String scope) => _channel.invokeMethod<String>(
+    'read', {'field': 'notificationFeedback', 'scope': scope},
+  );
+
+  Future<void> saveFeedback(String scope, String value) => _channel.invokeMethod<void>(
+    'write', {'field': 'notificationFeedback', 'scope': scope, 'value': value},
+  );
+
   Future<String?> readDraft(String scope) => _channel.invokeMethod<String>(
     'read', {'field': 'formDraft', 'scope': scope},
   );

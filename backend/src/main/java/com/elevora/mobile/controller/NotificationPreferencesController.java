@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @Profile("!bootstrap")
-@RequestMapping("/api/notification-preferences/approvals")
+@RequestMapping("/api/notification-preferences")
 public class NotificationPreferencesController {
     private final WorkflowService workflow;
 
@@ -18,12 +18,27 @@ public class NotificationPreferencesController {
     }
 
     @GetMapping
+    public ResponseEntity<Map<String, Boolean>> categories() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(workflow.categories());
+    }
+
+    @PutMapping
+    public ResponseEntity<Void> category(@RequestBody Map<String, Object> input) {
+        if (input.size() != 1) return ResponseEntity.badRequest().build();
+        var entry = input.entrySet().iterator().next();
+        if (!java.util.Set.of("tasks","maintenance").contains(entry.getKey())
+                || !(entry.getValue() instanceof Boolean enabled)) return ResponseEntity.badRequest().build();
+        workflow.saveCategory(entry.getKey(), enabled);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/approvals")
     public ResponseEntity<Map<String, Boolean>> get() {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(Map.of("enabled", workflow.approvalNotifications()));
     }
 
-    @PutMapping
+    @PutMapping("/approvals")
     public ResponseEntity<Void> update(@RequestBody Map<String, Object> input) {
         if (input.size() != 1 || !(input.get("enabled") instanceof Boolean enabled)) {
             return ResponseEntity.badRequest().build();

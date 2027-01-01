@@ -52,6 +52,7 @@ class FieldPersonnelScreen extends StatefulWidget {
 
 class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with WidgetsBindingObserver {
   late final DashboardProvider _dashboard;
+  late final int _dashboardSession;
   Timer? _dashboardTimer;
   late final TaskListProvider _tasks;
   late final CustomerProvider _customers;
@@ -84,6 +85,7 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _dashboardSession = widget.auth.sessionVersion;
     _dashboard = DashboardProvider(widget.repository)
       ..addListener(_dashboardUpdated);
     _tasks = TaskListProvider(widget.taskRepository)
@@ -115,6 +117,10 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
   }
 
   void _dashboardUpdated() {
+    if (!_endingSession && _dashboard.failure == null &&
+        widget.auth.sessionVersion == _dashboardSession) {
+      widget.auth.observeUnread(_dashboard.summary?.latestUnread);
+    }
     if (_dashboard.failure == AuthFailure.invalidCredentials) {
       _endSession();
     }

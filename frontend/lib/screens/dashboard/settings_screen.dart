@@ -51,34 +51,44 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = !preferences.loadingPreferences && !preferences.savingPreference;
-    final approvals = preferences.approvals;
+    Widget option(String key, String title) {
+      final value = key == 'approvals' ? preferences.approvals : preferences.notificationOption(key);
+      if (value == null) return const SizedBox.shrink();
+      return SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        visualDensity: VisualDensity.compact,
+        title: Text(title),
+        value: value,
+        onChanged: enabled ? (next) => key == 'approvals'
+            ? _save(context, approvals: next)
+            : _save(context, option: key, value: next) : null,
+      );
+    }
+
+    Widget locked(String title) => ListTile(
+      contentPadding: EdgeInsets.zero,
+      visualDensity: VisualDensity.compact,
+      title: Text(title),
+      trailing: const Icon(Icons.lock_outline, semanticLabel: 'Zorunlu', color: AppColors.muted),
+    );
+
     final notificationSection = _section(Icons.notifications_none, 'Bildirim Tercihleri', [
-          const Text('Bu tercihler uygulama içindeki bildirimleri yönetir. '
-              'Cihazın bildirim iznini değiştirmez.', style: _note),
-          for (final label in const [
-            'Yeni Görev Atamaları', 'Acil Arıza Bildirimleri',
-            'Bakım Hatırlatmaları', 'Görev Planı Değişiklikleri',
-          ])
-            _pending(label, 'Bu kategori için bildirim gönderimi henüz desteklenmiyor.'),
-          if (approvals == null)
-            _unavailable('Yönetici Onayları')
-          else
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Yönetici Onayları'),
-              subtitle: const Text('Görevleriniz onaylandığında bildirim alın.'),
-              value: approvals,
-              onChanged: enabled ? (value) => _save(context, approvals: value) : null,
-            ),
-          const SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text('Düzeltme Talepleri'),
-            subtitle: Text('Zorunlu bildirimler kapatılamaz.'),
-            value: true,
-            onChanged: null,
-          ),
-          _pending('Bildirim Sesi', 'Uygulama içi ses ayarı desteklenmiyor.'),
-          _pending('Titreşim', 'Uygulama içi titreşim ayarı desteklenmiyor.'),
+      if (preferences.approvals == null ||
+          ['tasks', 'sound', 'haptic', if (profile.role == MobileRole.fieldPersonnel) 'maintenance']
+              .any((key) => preferences.notificationOption(key) == null))
+        _unavailable('Bildirim tercihleri'),
+      option('tasks', 'Yeni Görev ve Plan Değişiklikleri'),
+      locked('Acil Arıza Bildirimleri'),
+      if (profile.role == MobileRole.fieldPersonnel)
+        option('maintenance', 'Bakım Hatırlatmaları (1 gün önce)'),
+      option('approvals', 'Yönetici Onayları'),
+      locked('Düzeltme Talepleri'),
+      if (preferences.notificationOption('sound') != null) ...[
+        const Divider(),
+        const Text('Bu cihazda uygulama açıkken', style: _note),
+      ],
+      option('sound', 'Bildirim Sesi'),
+      option('haptic', 'Titreşim'),
         ], open: true);
     if (notificationsOnly) return notificationSection;
 
@@ -655,10 +665,15 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _save(BuildContext context, {bool? approvals, PhotoQuality? quality}) async {
+  Future<void> _save(BuildContext context, {bool? approvals, PhotoQuality? quality,
+      String? option, bool? value}) async {
     var message = 'Tercihiniz kaydedildi.';
     try {
-      await preferences.savePreference(approvals: approvals, quality: quality);
+      if (option != null) {
+        await preferences.saveNotificationOption(option, value!);
+      } else {
+        await preferences.savePreference(approvals: approvals, quality: quality);
+      }
     } catch (error) {
       if (!context.mounted) return;
       if (error == AuthFailure.invalidCredentials) {

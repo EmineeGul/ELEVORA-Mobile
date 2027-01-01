@@ -9,6 +9,7 @@ import '../repositories/notification_repository.dart';
 class NotificationProvider extends ChangeNotifier {
   NotificationProvider(this.repository, this.current, this.onExpired, this.onUnread);
   final ValueChanged<int> onUnread;
+  ValueChanged<int?>? onLatestUnread;
   final NotificationRepository? repository;
   final bool Function() current;
   final VoidCallback onExpired;
@@ -166,6 +167,7 @@ class NotificationProvider extends ChangeNotifier {
       if (_disposed || !current() || version != _version) return;
       counts = page.counts;
       if (counts['unread'] case final unread?) onUnread(unread);
+      onLatestUnread?.call(page.counts['latestUnread']);
       _accept(page, more: more);
     } catch (error) {
       if (_disposed || !current() || version != _version) return;

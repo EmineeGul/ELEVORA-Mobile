@@ -29,7 +29,8 @@ public interface DashboardRepository extends Repository<DashboardTask, Long> {
                  select 1 from bildirimler b
                  where b.organizasyon_id = gorevler.organizasyon_id
                    and b.kullanici_id = gorevler.atanan_kullanici_id
-                   and b.gorev_id = gorevler.id and b.bildirim_turu = 'GOREV_ATAMA'
+                   and b.gorev_id = gorevler.id and (b.bildirim_turu = 'GOREV_ATAMA'
+                       or (b.bildirim_turu='ARIZA' and b.baslik='Acil arıza atandı'))
                    and b.olusturulma_tarihi >= :start and b.olusturulma_tarihi < :end
              ))
          )
@@ -135,6 +136,27 @@ public interface DashboardRepository extends Repository<DashboardTask, Long> {
         where organizasyon_id = :organization and kullanici_id = :person and not okundu_mu
         """, nativeQuery = true)
     long unread(long organization, long person);
+
+    @Query(value = """
+        select coalesce(max(id),0) from bildirimler
+        where organizasyon_id=:organization and kullanici_id=:person and not okundu_mu
+        """, nativeQuery = true)
+    long latestUnread(long organization, long person);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query(value = """
+        insert into bildirimler(organizasyon_id,kullanici_id,gorev_id,bildirim_turu,baslik,mesaj,olay_kimligi)
+        select g.organizasyon_id,g.atanan_kullanici_id,g.id,'BAKIM_HATIRLATMA','Yarın bakım var',
+               concat(g.gorev_no,' numaralı bakım yarın planlandı.'),
+               cast(md5(concat('maintenance:',g.id,':',cast(:dayKey as text))) as uuid)
+        from gorevler g join bildirim_tercihleri p on p.organizasyon_id=g.organizasyon_id
+            and p.kullanici_id=g.atanan_kullanici_id and p.bakim_hatirlatmalari
+        where g.organizasyon_id=:organization and g.atanan_kullanici_id=:person
+          and g.gorev_turu='bakim' and g.crm_durumu in ('acik','atandi') and g.baslama_tarihi is null
+          and g.planlanan_baslangic>=:tomorrow and g.planlanan_baslangic<:afterTomorrow
+        on conflict (organizasyon_id,kullanici_id,olay_kimligi) do nothing
+        """, nativeQuery = true)
+    void remind(long organization, long person, Instant tomorrow, Instant afterTomorrow, String dayKey);
 
     interface Counts {
         long getTotal();

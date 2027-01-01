@@ -6,6 +6,7 @@ class DashboardSummary {
     required this.inProgress,
     required this.completed,
     required this.unread,
+    this.latestUnread,
     required this.urgentCount,
     required this.urgent,
     required this.today,
@@ -25,6 +26,7 @@ class DashboardSummary {
       completed: json['completed'] as int,
       urgentCount: json['urgentCount'] as int,
       unread: json['unread'] as int,
+      latestUnread: json['latestUnread'] as int?,
       urgent: tasks('urgent'),
       today: tasks('today'),
       maintenance: tasks('maintenance'),
@@ -32,6 +34,7 @@ class DashboardSummary {
   }
 
   final DateTime date;
+  final int? latestUnread;
   final int total, pending, inProgress, completed, unread, urgentCount;
   final List<DashboardTask> urgent, today, maintenance;
 

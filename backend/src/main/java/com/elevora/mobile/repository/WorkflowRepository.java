@@ -39,6 +39,7 @@ public class WorkflowRepository {
             set okundu_mu=:read,
                 okunma_tarihi=case when :read then coalesce(okunma_tarihi,current_timestamp) else null end
             where organizasyon_id=:organization and kullanici_id=:person and id=:id
+              and not (bildirim_turu='GOREV_ATAMA' and baslik='')
             returning okundu_mu, okunma_tarihi
             """, params, (row, index) -> new ReadState(row.getBoolean(1),
                 row.getObject(2, OffsetDateTime.class))).stream().findFirst();
@@ -114,6 +115,7 @@ public class WorkflowRepository {
                     limit 1
                 ) pending on true
                 where b.organizasyon_id=:organization and b.kullanici_id=:person
+                  and not (b.bildirim_turu='GOREV_ATAMA' and b.baslik='')
             ), classified as (
                 select id, bildirim_turu, okundu_mu, olusturulma_tarihi, okunma_tarihi, matches_search,
                        visible_task, gorev_no, task_title, crm_musteri_id, crm_gorev_id, crm_asansor_id,
@@ -128,7 +130,7 @@ public class WorkflowRepository {
                            then occurrence=1 and crm_durumu='duzeltme_bekliyor'
                                 and mobil_durumu='DONDURULDU' and latest_review in ('YEREL_IADE','CRM_IADE')
                          when crm_durumu in ('tamamlandi','kapatildi','iptal_edildi','onay_bekliyor') then false
-                         when bildirim_turu='GOREV_ATAMA'
+                         when bildirim_turu in ('GOREV_ATAMA','ARIZA')
                            then occurrence=1 and kabul_tarihi is null and crm_durumu in ('acik','atandi') and mobil_durumu='TASLAK'
                        end as needs_action
                 from inbox
@@ -136,6 +138,7 @@ public class WorkflowRepository {
                 select * from classified %s
             ), totals as (
                 select count(*) as total, count(*) filter (where not okundu_mu) as unread,
+                       coalesce(max(id) filter (where not okundu_mu),0) as latest_unread,
                        (select count(*) from filtered) as filtered_total,
                        count(*) filter (where urgent) as confirmed_urgent,
                        case when count(urgent)=count(*) then count(*) filter (where urgent) end as urgent_count,
@@ -153,7 +156,7 @@ public class WorkflowRepository {
             long filteredTotal = rows.getLong("filtered_total");
             var counts = new NotificationPage.Counts(rows.getLong("total"), rows.getLong("unread"),
                     rows.getObject("urgent_count", Long.class), rows.getObject("actions", Long.class),
-                    rows.getLong("confirmed_urgent"));
+                    rows.getLong("confirmed_urgent"), rows.getLong("latest_unread"));
             var items = new ArrayList<NotificationPage.Item>();
             do {
                 if (rows.getObject("id") == null) break;
@@ -330,6 +333,29 @@ public class WorkflowRepository {
                 .addValue("note",note).addValue("now",now));
     }
 
+    public java.util.Map<String, Boolean> categories(long org, long person) {
+        return sql.queryForObject("""
+            select coalesce(gorev_bildirimleri,true), coalesce(bakim_hatirlatmalari,false)
+            from (select 1) seed left join bildirim_tercihleri
+              on organizasyon_id=:org and kullanici_id=:person
+            """, java.util.Map.of("org",org,"person",person),
+            (row,i) -> java.util.Map.of("tasks",row.getBoolean(1),"maintenance",row.getBoolean(2)));
+    }
+
+    public void saveCategory(long org, long person, String category, boolean enabled) {
+        boolean tasks = category.equals("tasks");
+        sql.update("""
+            insert into bildirim_tercihleri
+                (organizasyon_id,kullanici_id,gorev_bildirimleri,bakim_hatirlatmalari,onay_bildirimleri)
+            values (:org,:person,:tasks,:maintenance,true)
+            on conflict (organizasyon_id,kullanici_id) do update set
+              gorev_bildirimleri=case when :isTask then excluded.gorev_bildirimleri else bildirim_tercihleri.gorev_bildirimleri end,
+              bakim_hatirlatmalari=case when :isTask then bildirim_tercihleri.bakim_hatirlatmalari else excluded.bakim_hatirlatmalari end,
+              guncellenme_tarihi=current_timestamp
+            """, java.util.Map.of("org",org,"person",person,"isTask",tasks,
+                    "tasks",!tasks || enabled,"maintenance",!tasks && enabled));
+    }
+
     public boolean approvalNotifications(long organization, long person) {
         return Boolean.TRUE.equals(sql.queryForObject("""
             select not exists (select 1 from bildirim_tercihleri
@@ -339,8 +365,8 @@ public class WorkflowRepository {
 
     public void saveApprovalNotifications(long organization, long person, boolean enabled) {
         sql.update("""
-            insert into bildirim_tercihleri (organizasyon_id,kullanici_id,onay_bildirimleri)
-            values (:organization,:person,:enabled)
+            insert into bildirim_tercihleri (organizasyon_id,kullanici_id,onay_bildirimleri,gorev_bildirimleri)
+            values (:organization,:person,:enabled,true)
             on conflict (organizasyon_id,kullanici_id) do update
             set onay_bildirimleri=excluded.onay_bildirimleri, guncellenme_tarihi=current_timestamp
             """, java.util.Map.of("organization", organization, "person", person, "enabled", enabled));

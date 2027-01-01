@@ -9,6 +9,20 @@ class AuthApi {
 
   static const _approvals = '/api/notification-preferences/approvals';
 
+  Future<Map<String, bool>> categories(String token) async {
+    final data = await _http.send('GET', '/api/notification-preferences',
+        expectedStatus: 200, bearer: token);
+    if (data case {'tasks': final bool tasks, 'maintenance': final bool maintenance}) {
+      return {'tasks': tasks, 'maintenance': maintenance};
+    }
+    throw AuthFailure.unexpected;
+  }
+
+  Future<void> setCategory(String token, String key, bool value) async {
+    await _http.send('PUT', '/api/notification-preferences',
+        expectedStatus: 204, bearer: token, json: {key: value});
+  }
+
   Future<bool> approvalNotifications(String token) async {
     final response = await _http.send('GET', _approvals, expectedStatus: 200, bearer: token);
     if (response case {'enabled': final bool enabled}) return enabled;

@@ -1,5 +1,9 @@
 # ELEVORA Mobile
 
+## [PDD-035](prompts/Modules/Notifications/035-notification-preferences.md) — Bildirim tercihleri · PARTIAL
+
+Atama ve plan değişiklikleri ortak tercihi kullanır. Bakım hatırlatması plan gününden bir gün önce ilk ana ekran veya Bildirim Merkezi yenilemesinde oluşur. Acil arıza ve düzeltme talepleri zorunludur. Ses ve titreşim cihazda hesap bazında saklanır. Test ve derleme yapılmadı.
+
 ## [PDD-033.09.9](prompts/Deployment/033-09-9-release-checklist.md) — Yayın BLOCKED
 
 Önceki raporlarda Flutter ve backend testleri **PASS**, manuel senaryolar ve gerçek CRM aktarımı **PARTIAL**. Cihaz ortamı **BLOCKED**.

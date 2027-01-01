@@ -8,7 +8,7 @@ import java.util.List;
 public record NotificationPage(List<Item> items, Counts counts, long filteredTotal,
         int page, boolean hasMore, LocalDate today) {
     public record ReadStatus(boolean read, String readAt, long unread) {}
-    public record Counts(long total, long unread, Long urgent, Long actionRequired, long confirmedUrgent) {}
+    public record Counts(long total, long unread, Long urgent, Long actionRequired, long confirmedUrgent, long latestUnread) {}
 
     public static String timestamp(OffsetDateTime value) {
         return DateTimeFormatter.ISO_OFFSET_DATE_TIME.format(value);

@@ -176,6 +176,7 @@ Resmî promptlar kronolojik olarak eklenir. Arşivlenen promptların içeriği k
 | PDD-033.09 | validation | 033.09 | Testing | PARTIAL | [Prompt](Testing/033-09-validation.md) |
 | PDD-034 | Modüler PDD yapısına geçiş | 034 | Arşiv | Tamamlandı | [Prompt](Rules/034-modular-pdd.md) |
 | PDD-034.1 | Ekran ve yetkilendirme indeksi, arşiv bağlantıları | 034.1 | Arşiv | Tamamlandı | [Prompt](Rules/034-1-prompt-index.md) |
+| PDD-035 | Bildirim Tercihleri | 035 | Bildirim Merkezi | Doğrulama bekliyor | [Prompt](Modules/Notifications/035-notification-preferences.md) |
 
 [PDD-031.02.05 doğrulama raporu](Testing/031-02-05-verification-20261225.md) · [Durum geçmişi](../README.md)
 

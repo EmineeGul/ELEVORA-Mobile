@@ -91,7 +91,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       () => auth.profile != null && auth.sessionVersion == session,
       widget.onExpired,
       widget.onUnread,
-    )..load();
+    )
+      ..onLatestUnread = auth.observeUnread
+      ..load();
   }
 
   @override
