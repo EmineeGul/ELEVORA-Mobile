@@ -79,7 +79,12 @@ public class RestCrmAuthenticationClient implements CrmAuthenticationClient {
 
     private static final String QR = "/internal/mobile-auth/resolve-qr";
 
-    record Device(long organization, long person, long customerId, long elevatorId) {}
+    record Device(long organization, long person, long customerId, long elevatorId,
+                         String elevatorCode, String brand, String model, String serial, String capacity,
+                         String customerName, String address, String customerAddress,
+                         java.util.Set<String> activeNumbers, java.util.Set<String> maintenanceNumbers) {
+        @Override public String toString() { return "Device"; }
+    }
 
     Device resolveQr(long organization, long person, long version, long passwordVersion, String code) {
         record Request(long organization, long person, long version, long passwordVersion, String code) {

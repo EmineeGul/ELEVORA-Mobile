@@ -4,6 +4,7 @@ import '../models/calendar_stats.dart';
 import '../models/calendar_item.dart';
 import '../models/customer_summary.dart';
 import '../models/customer_detail.dart';
+import '../models/elevator_identity.dart';
 import '../services/task_api.dart';
 import 'auth_repository.dart';
 
@@ -30,7 +31,7 @@ abstract interface class CustomerRepository {
 class MobileTaskRepository
     implements TaskRepository, AdminFieldAssignmentRepository, CalendarRepository, CustomerRepository {
   const MobileTaskRepository(this._api, this._auth);
-  Future<({int customerId, int elevatorId})> resolveQr(String code) =>
+  Future<ElevatorIdentity> resolveQr(String code) =>
       _auth.authorized((bearer) => _api.resolveQr(bearer, code));
   final TaskApi _api;
   final SessionAccess _auth;

@@ -4,6 +4,8 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/errors/auth_failure.dart';
 import '../../repositories/task_repository.dart';
+import '../../models/elevator_identity.dart';
+import 'elevator_identity_screen.dart';
 
 class QrScanScreen extends StatefulWidget {
   const QrScanScreen({
@@ -12,10 +14,12 @@ class QrScanScreen extends StatefulWidget {
     required this.onClose,
     required this.onExpired,
     required this.onResolved,
+    required this.onTask,
   });
 
   final MobileTaskRepository repository;
   final VoidCallback onClose;
+  final ValueChanged<int> onTask;
   final VoidCallback onExpired;
   final void Function(int customer, int elevator) onResolved;
 
@@ -56,12 +60,15 @@ class _QrScanScreenState extends State<QrScanScreen> with WidgetsBindingObserver
     r'^ELEVORA:1:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
   );
   bool _locked = false;
+  ElevatorIdentity? _identity;
+  String? _retryCode;
   String? _message;
   int _attempt = 0;
 
   void _retry() => setState(() {
     _attempt++;
     _locked = false;
+    _retryCode = null;
     _message = null;
   });
 
@@ -73,10 +80,15 @@ class _QrScanScreenState extends State<QrScanScreen> with WidgetsBindingObserver
       setState(() => _message = 'Tek bir geçerli ELEVORA QR kodu okutun.');
       return;
     }
+    await _resolve(code, attempt);
+  }
+
+  Future<void> _resolve(String code, int attempt) async {
+    setState(() => _message = null);
     try {
       final target = await widget.repository.resolveQr(code);
       if (mounted && attempt == _attempt) {
-        widget.onResolved(target.customerId, target.elevatorId);
+        setState(() => _identity = target);
       }
     } catch (error) {
       if (!mounted || attempt != _attempt) return;
@@ -84,6 +96,7 @@ class _QrScanScreenState extends State<QrScanScreen> with WidgetsBindingObserver
         widget.onExpired();
         return;
       }
+      _retryCode = error == AuthFailure.connection || error == AuthFailure.timeout ? code : null;
       setState(() => _message = switch (error) {
         AuthFailure.invalidInput => 'ELEVORA QR kodu geçersiz.',
         AuthFailure.notFound || AuthFailure.forbidden =>
@@ -102,6 +115,9 @@ class _QrScanScreenState extends State<QrScanScreen> with WidgetsBindingObserver
         Text(message, textAlign: TextAlign.center,
             style: const TextStyle(color: Colors.white, fontSize: 16)),
         const SizedBox(height: 16),
+        if (_retryCode != null)
+          FilledButton(onPressed: () => _resolve(_retryCode!, _attempt),
+              child: const Text('Yeniden dene')),
         FilledButton.icon(onPressed: _retry, icon: const Icon(Icons.refresh),
             label: const Text('Tekrar tara')),
       ]),
@@ -116,7 +132,11 @@ class _QrScanScreenState extends State<QrScanScreen> with WidgetsBindingObserver
       onPopInvokedWithResult: (popped, _) {
         if (!popped) widget.onClose();
       },
-      child: Scaffold(
+      child: _identity != null
+          ? ElevatorIdentityScreen(device: _identity!, onClose: widget.onClose,
+              onTask: widget.onTask,
+              onCustomer: () => widget.onResolved(_identity!.customerId, _identity!.elevatorId))
+          : Scaffold(
         backgroundColor: AppColors.navy,
         appBar: AppBar(
           leading: BackButton(onPressed: widget.onClose),

@@ -42,10 +42,20 @@ public class ElevatorQrServiceImpl implements ElevatorQrService {
         long user = identity.user().crmId();
         var device = client.resolveQr(org, user, identity.crmSessionVersion(), identity.crmPasswordVersion(), code);
         if (device.organization() != org || device.person() != user || device.customerId() <= 0
-                || device.elevatorId() <= 0 || tasks.customerDetail(device.customerId()).elevators().stream()
-                .noneMatch(e -> e.elevatorId() == device.elevatorId())) {
+                || device.elevatorId() <= 0 || device.activeNumbers() == null) {
             throw new AuthFailure(HttpStatus.NOT_FOUND);
         }
-        return new Target(device.customerId(), device.elevatorId());
+        var elevator = tasks.customerDetail(device.customerId()).elevators().stream()
+                .filter(e -> e.elevatorId() == device.elevatorId()).findFirst()
+                .orElseThrow(() -> new AuthFailure(HttpStatus.NOT_FOUND));
+        var active = elevator.activeTasks().stream()
+                .filter(t -> device.activeNumbers().contains(t.number())).toList();
+        if (active.isEmpty()) throw new AuthFailure(HttpStatus.NOT_FOUND);
+        var history = elevator.archive().operations().stream()
+                .filter(t -> "bakim".equals(t.type()) && device.maintenanceNumbers() != null
+                        && device.maintenanceNumbers().contains(t.number())).toList();
+        return new Target(device.customerId(), device.elevatorId(), device.elevatorCode(),
+                device.brand(), device.model(), device.serial(), device.capacity(), device.customerName(),
+                device.address(), device.customerAddress(), active, history);
     }
 }

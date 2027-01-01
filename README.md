@@ -1,5 +1,7 @@
 # ELEVORA Mobile
 
+## [PDD-036.05](docs/modules/036-05-elevator-identity.md) — QR sonrası asansör dijital kimliği · PARTIAL
+
 ## [PDD-036.04](docs/modules/036-04-mobile-qr.md) — QR Tara · PARTIAL
 
 Saha personeli ana sayfa ve Müşteriler ekranından asansör etiketini tarayabilir. CRM V37 ve mobil servis bağlantısı gerekir.

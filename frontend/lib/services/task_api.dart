@@ -6,6 +6,7 @@ import '../models/calendar_stats.dart';
 import '../models/calendar_item.dart';
 import '../models/customer_summary.dart';
 import '../models/customer_detail.dart';
+import '../models/elevator_identity.dart';
 import '../models/fault_service_operation.dart';
 import '../models/maintenance_operation.dart';
 import '../models/task_detail.dart';
@@ -13,12 +14,12 @@ import '../models/service_report.dart';
 
 class TaskApi {
   const TaskApi(this._client);
-  Future<({int customerId, int elevatorId})> resolveQr(String bearer, String code) async {
+  Future<ElevatorIdentity> resolveQr(String bearer, String code) async {
     final data = await _client.send('POST', '/api/elevators/resolve-qr',
         expectedStatus: 200, bearer: bearer, json: {'code': code});
     if (data case {'customerId': int customer, 'elevatorId': int elevator}
         when customer > 0 && elevator > 0) {
-      return (customerId: customer, elevatorId: elevator);
+      return ElevatorIdentity.fromJson(data as Map<String, dynamic>);
     }
     throw const FormatException();
   }

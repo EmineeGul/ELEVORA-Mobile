@@ -525,6 +525,10 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
           onClose: () => setState(() => _scanning = false),
           onExpired: () => _endSession(),
           onResolved: (customer, elevator) => _openCustomer(customer, elevatorId: elevator),
+          onTask: (id) {
+            setState(() => _scanning = false);
+            _showDetail(id);
+          },
         );
       }
       return PopScope(

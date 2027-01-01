@@ -1,5 +1,7 @@
 # CustomerElevator — Müşteri detayı ve asansör teknik geçmişi
 
+- [PDD-036.05](../../../docs/modules/036-05-elevator-identity.md) QR ile cihaz, konum, bakım geçmişi, açık arızalar ve aktif görev kartları.
+
 [Yetkilendirme](authz.md)
 
 - [PDD-036.01 QR analizi](036-01-qr.md)
