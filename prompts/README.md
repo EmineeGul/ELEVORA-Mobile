@@ -1,5 +1,7 @@
 # PDD Prompt Arşivi
 
+PDD-036.01 – QR Asansör Tanıma [Prompt](Modules/CustomerElevator/036-01-qr.md) · [Analiz ve plan](../docs/modules/036-01-qr.md)
+
 [Kimlik doğrulama](Security/Authentication.md) · [Yetkilendirme](Security/Authorization.md)
 
 [Personnel](Modules/Personnel/base.md) · [Dashboard](Modules/Dashboard/base.md) · [Tasks](Modules/Tasks/base.md) · [Maintenance](Modules/Maintenance/base.md) · [FaultService](Modules/FaultService/base.md) · [Documents](Modules/Documents/base.md) · [Materials](Modules/Materials/base.md) · [TaskCompletion](Modules/TaskCompletion/base.md) · [Reports](Modules/Reports/base.md) · [Delivery](Modules/Delivery/base.md) · [TaskHistory](Modules/TaskHistory/base.md) · [Calendar](Modules/Calendar/base.md) · [Customers](Modules/Customers/base.md) · [CustomerElevator](Modules/CustomerElevator/base.md) · [Profile](Modules/Profile/base.md) · [Notifications](Modules/Notifications/base.md) · [CRM](Modules/CRM/base.md)
