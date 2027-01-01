@@ -13,6 +13,15 @@ import '../models/service_report.dart';
 
 class TaskApi {
   const TaskApi(this._client);
+  Future<({int customerId, int elevatorId})> resolveQr(String bearer, String code) async {
+    final data = await _client.send('POST', '/api/elevators/resolve-qr',
+        expectedStatus: 200, bearer: bearer, json: {'code': code});
+    if (data case {'customerId': int customer, 'elevatorId': int elevator}
+        when customer > 0 && elevator > 0) {
+      return (customerId: customer, elevatorId: elevator);
+    }
+    throw const FormatException();
+  }
   final ApiClient _client;
   ApiClient get client => _client;
   AttachmentApi get attachments => AttachmentApi(_client.baseUrl);

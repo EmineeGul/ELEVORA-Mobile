@@ -77,6 +77,17 @@ public class RestCrmAuthenticationClient implements CrmAuthenticationClient {
     record Acceptance(long crmOrganizationId, long crmTaskId, long crmUserId, long assignmentId,
                       java.time.OffsetDateTime acceptedAt) {}
 
+    private static final String QR = "/internal/mobile-auth/resolve-qr";
+
+    record Device(long organization, long person, long customerId, long elevatorId) {}
+
+    Device resolveQr(long organization, long person, long version, long passwordVersion, String code) {
+        record Request(long organization, long person, long version, long passwordVersion, String code) {
+            @Override public String toString() { return "QrRequest"; }
+        }
+        return call(QR, new Request(organization, person, version, passwordVersion, code), false, Device.class);
+    }
+
     private static final String ACCESS = "/internal/mobile-auth/access";
     private static final String TASK_DRAFT = "/internal/mobile-auth/task-draft";
 
@@ -127,6 +138,9 @@ public class RestCrmAuthenticationClient implements CrmAuthenticationClient {
             var response = client.post().uri(path).contentType(MediaType.APPLICATION_JSON).body(body).retrieve()
                     .onStatus(status -> status.value() != 200, (request, result) -> {
                         int status = result.getStatusCode().value();
+                        if (QR.equals(path) && (status == 403 || status == 404)) {
+                            throw new AuthFailure(org.springframework.http.HttpStatus.NOT_FOUND);
+                        }
                         if (TASK_DRAFT.equals(path)) {
                             var code = org.springframework.http.HttpStatus.resolve(status);
                             if (code != null && code.isError()) throw new AuthFailure(code);

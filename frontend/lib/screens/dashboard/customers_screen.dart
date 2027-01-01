@@ -15,10 +15,12 @@ class CustomersScreen extends StatelessWidget {
     required this.provider,
     required this.onTasks,
     required this.onDetails,
+    this.onScan,
     required this.onTask,
   });
 
   final CustomerProvider provider;
+  final VoidCallback? onScan;
   final ValueChanged<int> onTasks;
   final ValueChanged<CustomerSummary> onDetails;
   final ValueChanged<int> onTask;
@@ -55,6 +57,11 @@ class CustomersScreen extends StatelessWidget {
           DashboardIcon(Icons.groups_outlined, AppColors.teal),
         ],
       ),
+      if (onScan != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: DashboardQuickAction('QR Tara', Icons.qr_code_scanner, onScan!),
+        ),
       const SizedBox(height: 6),
       const Text(
         'Görevlerinizle ilişkili müşterileri, binaları ve asansörleri görüntüleyin.',

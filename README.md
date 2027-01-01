@@ -1,5 +1,9 @@
 # ELEVORA Mobile
 
+## [PDD-036.04](docs/modules/036-04-mobile-qr.md) — QR Tara · PARTIAL
+
+Saha personeli ana sayfa ve Müşteriler ekranından asansör etiketini tarayabilir. CRM V37 ve mobil servis bağlantısı gerekir.
+
 ## [PDD-035](prompts/Modules/Notifications/035-notification-preferences.md) — Bildirim tercihleri · PARTIAL
 
 Atama ve plan değişiklikleri ortak tercihi kullanır. Bakım hatırlatması plan gününden bir gün önce ilk ana ekran veya Bildirim Merkezi yenilemesinde oluşur. Acil arıza ve düzeltme talepleri zorunludur. Ses ve titreşim cihazda hesap bazında saklanır. Test ve derleme yapılmadı.

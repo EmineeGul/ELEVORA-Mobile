@@ -30,6 +30,7 @@ class DashboardScreen extends StatelessWidget {
     required this.onTask,
     required this.onCalendar,
     required this.onCustomers,
+    this.onScan,
     required this.onHistory,
   });
 
@@ -38,6 +39,7 @@ class DashboardScreen extends StatelessWidget {
   final ValueChanged<TaskFilter> onTasks;
   final ValueChanged<int> onTask;
   final VoidCallback onCalendar, onCustomers, onHistory;
+  final VoidCallback? onScan;
 
   @override
   Widget build(BuildContext context) => RefreshIndicator(
@@ -176,6 +178,10 @@ class DashboardScreen extends StatelessWidget {
       DashboardQuickAction('Müşteriler', Icons.groups_outlined, onCustomers),
       DashboardQuickAction('İşlem Geçmişi', Icons.history, onHistory),
     ),
+    if (onScan != null) ...[
+      const SizedBox(height: 10),
+      DashboardQuickAction('QR Tara', Icons.qr_code_scanner, onScan!),
+    ],
   ];
 
   Widget _spaced(Widget child) =>

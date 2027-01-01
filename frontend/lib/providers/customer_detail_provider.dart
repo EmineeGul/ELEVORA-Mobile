@@ -12,7 +12,9 @@ class CustomerDetailProvider extends ChangeNotifier {
     this._repository,
     this.customerId, {
     TaskDetailRepository? resources,
+    int? initialElevatorId,
   }) : _resources = resources is MobileTaskDetailRepository ? resources : null {
+    _pendingElevator = initialElevatorId;
     final repo = _resources;
     if (repo != null) {
       reports = ApprovalHistoryProvider(repo.approvals)
@@ -42,6 +44,7 @@ class CustomerDetailProvider extends ChangeNotifier {
   final _elevators = <int, CustomerElevator>{};
   int? _buildingId;
   int? _elevatorId;
+  int? _pendingElevator;
 
   int? get buildingId => _buildingId;
   CustomerElevator? get selectedElevator => _elevators[_elevatorId];
@@ -92,6 +95,13 @@ class CustomerDetailProvider extends ChangeNotifier {
       _elevators.clear();
       for (final elevator in result?.elevators ?? const <CustomerElevator>[]) {
         _elevators[elevator.elevatorId] = elevator;
+      }
+      if (_pendingElevator != null) {
+        final target = _elevators[_pendingElevator];
+        if (target == null) throw AuthFailure.notFound;
+        _buildingId = target.buildingId;
+        _elevatorId = target.elevatorId;
+        _pendingElevator = null;
       }
       _syncSelection();
     } catch (error) {

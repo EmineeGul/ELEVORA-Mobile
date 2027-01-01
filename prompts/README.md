@@ -1,5 +1,7 @@
 # PDD Prompt Arşivi
 
+PDD-036.04 – QR Tara [Prompt](Modules/CustomerElevator/036-04-mobile-qr.md) · [Uygulama](../docs/modules/036-04-mobile-qr.md)
+
 PDD-036.03 – CRM Web QR [Prompt](Modules/CustomerElevator/036-03-crm-web-qr.md) · [Uygulama](../docs/modules/036-03-crm-web-qr.md)
 
 PDD-036.02 – CRM QR [Prompt](Modules/CustomerElevator/036-02-crm-qr.md) · [Uygulama](../docs/modules/036-02-crm-qr.md)

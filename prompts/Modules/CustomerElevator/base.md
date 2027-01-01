@@ -5,6 +5,7 @@
 - [PDD-036.01 QR analizi](036-01-qr.md)
 - [PDD-036.02 CRM QR backend](036-02-crm-qr.md)
 - [PDD-036.03 CRM Web QR](036-03-crm-web-qr.md)
+- [PDD-036.04 Mobil QR Tara](036-04-mobile-qr.md)
 
 - [023-01-customer-elevator-detail-base-ui.md](023-01-customer-elevator-detail-base-ui.md)
 - [023-02-03-customer-detail-api-integration.md](023-02-03-customer-detail-api-integration.md)

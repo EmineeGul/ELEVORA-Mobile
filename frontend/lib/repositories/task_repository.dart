@@ -30,6 +30,8 @@ abstract interface class CustomerRepository {
 class MobileTaskRepository
     implements TaskRepository, AdminFieldAssignmentRepository, CalendarRepository, CustomerRepository {
   const MobileTaskRepository(this._api, this._auth);
+  Future<({int customerId, int elevatorId})> resolveQr(String code) =>
+      _auth.authorized((bearer) => _api.resolveQr(bearer, code));
   final TaskApi _api;
   final SessionAccess _auth;
 

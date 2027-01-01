@@ -15,6 +15,7 @@ import '../../providers/task_list_provider.dart';
 import '../../providers/task_detail_provider.dart';
 import '../../repositories/dashboard_repository.dart';
 import '../../repositories/task_repository.dart';
+import 'qr_scan_screen.dart';
 import '../../repositories/task_detail_repository.dart';
 import '../../widgets/app_shell.dart';
 import 'calendar_screen.dart';
@@ -80,6 +81,22 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
   bool _endingSession = false;
   TaskDetailProvider? _detail;
   CustomerDetailProvider? _customerDetail;
+  bool _scanning = false;
+
+  void _openCustomer(int customerId, {int? elevatorId}) {
+    FocusScope.of(context).unfocus();
+    _customerDetail?.dispose();
+    final detail = CustomerDetailProvider(widget.taskRepository, customerId,
+        resources: widget.taskDetailRepository, initialElevatorId: elevatorId);
+    detail.addListener(() {
+      if (detail.failure == AuthFailure.invalidCredentials) _endSession();
+    });
+    setState(() {
+      _scanning = false;
+      _customerDetail = detail;
+    });
+    detail.load();
+  }
 
   @override
   void initState() {
@@ -497,6 +514,19 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
           body: Center(child: Text('Oturumunuz sona erdi.')),
         );
       }
+      final repository = widget.taskRepository;
+      final scan = repository is MobileTaskRepository
+          ? () => setState(() => _scanning = true)
+          : null;
+      if (_scanning && repository is MobileTaskRepository) {
+        return QrScanScreen(
+          key: ValueKey(widget.auth.sessionVersion),
+          repository: repository,
+          onClose: () => setState(() => _scanning = false),
+          onExpired: () => _endSession(),
+          onResolved: (customer, elevator) => _openCustomer(customer, elevatorId: elevator),
+        );
+      }
       return PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, _) {
@@ -536,6 +566,7 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
                 ),
           pages: [
             DashboardScreen(
+              onScan: scan,
               profile: profile,
               dashboard: _dashboard,
               onTasks: (filter) => _select(AppTab.tasks, filter: filter),
@@ -558,18 +589,9 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
               active: _tab == AppTab.calendar,
             ),
             CustomersScreen(
+              onScan: scan,
               provider: _customers,
-              onDetails: (customer) {
-                FocusScope.of(context).unfocus();
-                _customerDetail?.dispose();
-                final detail = CustomerDetailProvider(widget.taskRepository, customer.customerId,
-                    resources: widget.taskDetailRepository);
-                detail.addListener(() {
-                  if (detail.failure == AuthFailure.invalidCredentials) _endSession();
-                });
-                setState(() => _customerDetail = detail);
-                detail.load();
-              },
+              onDetails: (customer) => _openCustomer(customer.customerId),
               onTask: _showDetail,
               onTasks: (id) => _select(AppTab.tasks, customerId: id),
             ),
