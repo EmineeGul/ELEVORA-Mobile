@@ -1,5 +1,7 @@
 # ELEVORA Mobile
 
+## [PDD-037.01](docs/modules/037-01-technician-performance.md) — Teknisyen performans altyapı analizi
+
 ## [PDD-036.08](docs/modules/036-08-crm-v37.md) — Ana CRM V37 uygulandı · Kamera BLOCKED
 
 ## [PDD-036.07](docs/modules/036-07-qr-validation.md) — QR toplu doğrulama · PARTIAL
