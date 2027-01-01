@@ -38,16 +38,20 @@ class _QrScanScreenState extends State<QrScanScreen> with WidgetsBindingObserver
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
-      if (!_paused && !_locked) {
-        setState(() {
-          _paused = true;
-          _attempt++;
-        });
-      }
-    } else if (state == AppLifecycleState.resumed && _paused) {
-      setState(() => _paused = false);
+    if (state == AppLifecycleState.resumed) {
+      if (_paused) setState(() => _paused = false);
+      return;
     }
+    // Permission prompts can temporarily make the app inactive.
+    if (_paused || state == AppLifecycleState.inactive) return;
+    setState(() {
+      _paused = true;
+      _attempt++;
+      _identity = null;
+      _retryCode = null;
+      _message = null;
+      _locked = _pending;
+    });
   }
 
   @override
@@ -60,20 +64,25 @@ class _QrScanScreenState extends State<QrScanScreen> with WidgetsBindingObserver
     r'^ELEVORA:1:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
   );
   bool _locked = false;
+  bool _pending = false;
   ElevatorIdentity? _identity;
   String? _retryCode;
   String? _message;
   int _attempt = 0;
 
-  void _retry() => setState(() {
-    _attempt++;
-    _locked = false;
-    _retryCode = null;
-    _message = null;
-  });
+  void _retry(int attempt) {
+    if (!mounted || _pending || _paused || attempt != _attempt) return;
+    setState(() {
+      _attempt++;
+      _locked = false;
+      _retryCode = null;
+      _message = null;
+    });
+  }
 
   Future<void> _detect(BarcodeCapture capture, int attempt) async {
-    if (!mounted || _locked || attempt != _attempt || capture.barcodes.isEmpty) return;
+    if (!mounted || _paused || _locked || attempt != _attempt || capture.barcodes.isEmpty ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
     final code = capture.barcodes.length == 1 ? capture.barcodes.single.rawValue : null;
     setState(() => _locked = true);
     if (code == null || code.length != 46 || !_format.hasMatch(code)) {
@@ -84,7 +93,12 @@ class _QrScanScreenState extends State<QrScanScreen> with WidgetsBindingObserver
   }
 
   Future<void> _resolve(String code, int attempt) async {
-    setState(() => _message = null);
+    if (!mounted || _paused || _pending || attempt != _attempt || _identity != null) return;
+    setState(() {
+      _pending = true;
+      _retryCode = null;
+      _message = null;
+    });
     try {
       final target = await widget.repository.resolveQr(code);
       if (mounted && attempt == _attempt) {
@@ -96,46 +110,63 @@ class _QrScanScreenState extends State<QrScanScreen> with WidgetsBindingObserver
         widget.onExpired();
         return;
       }
-      _retryCode = error == AuthFailure.connection || error == AuthFailure.timeout ? code : null;
+      if (error == AuthFailure.connection || error == AuthFailure.timeout ||
+          error == AuthFailure.unavailable) {
+        _retryCode = code;
+      }
       setState(() => _message = switch (error) {
         AuthFailure.invalidInput => 'ELEVORA QR kodu geçersiz.',
         AuthFailure.notFound || AuthFailure.forbidden =>
           'Asansör bulunamadı veya bu asansöre erişim yetkiniz yok.',
         AuthFailure.connection || AuthFailure.timeout =>
           'Bağlantı kurulamadı. İnternet bağlantınızı kontrol edin.',
+        AuthFailure.unavailable => 'Hizmete şu anda ulaşılamıyor. Lütfen tekrar deneyin.',
         _ => 'QR kod doğrulanamadı. Lütfen tekrar deneyin.',
       });
+    } finally {
+      _pending = false;
+      if (mounted && attempt != _attempt) setState(() => _locked = false);
     }
   }
 
-  Widget _error(String message) => Center(
+  Widget _error(String message) {
+    final attempt = _attempt;
+    final retryCode = _retryCode;
+    return Center(
     child: SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Text(message, textAlign: TextAlign.center,
             style: const TextStyle(color: Colors.white, fontSize: 16)),
         const SizedBox(height: 16),
-        if (_retryCode != null)
-          FilledButton(onPressed: () => _resolve(_retryCode!, _attempt),
+        if (retryCode != null)
+          FilledButton(onPressed: () => _resolve(retryCode, attempt),
               child: const Text('Yeniden dene')),
-        FilledButton.icon(onPressed: _retry, icon: const Icon(Icons.refresh),
+        FilledButton.icon(onPressed: () => _retry(attempt), icon: const Icon(Icons.refresh),
             label: const Text('Tekrar tara')),
       ]),
     ),
   );
 
+  }
+
   @override
   Widget build(BuildContext context) {
     final attempt = _attempt;
+    final device = _identity;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (popped, _) {
         if (!popped) widget.onClose();
       },
-      child: _identity != null
-          ? ElevatorIdentityScreen(device: _identity!, onClose: widget.onClose,
-              onTask: widget.onTask,
-              onCustomer: () => widget.onResolved(_identity!.customerId, _identity!.elevatorId))
+      child: device != null
+          ? ElevatorIdentityScreen(device: device, onClose: widget.onClose,
+              onTask: (id) {
+                if (mounted && attempt == _attempt) widget.onTask(id);
+              },
+              onCustomer: () {
+                if (mounted && attempt == _attempt) widget.onResolved(device.customerId, device.elevatorId);
+              })
           : Scaffold(
         backgroundColor: AppColors.navy,
         appBar: AppBar(
@@ -170,11 +201,51 @@ class _Camera extends StatefulWidget {
 }
 
 class _CameraState extends State<_Camera> {
-  final controller = MobileScannerController(formats: const [BarcodeFormat.qrCode]);
+  final controller = MobileScannerController(
+    autoStart: false,
+    formats: const [BarcodeFormat.qrCode],
+  );
+  static Future<void> _cameraQueue = Future<void>.value();
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _cameraQueue = _cameraQueue.then((_) async {
+        if (!mounted) return;
+        try {
+          await controller.start();
+        } catch (_) {
+          _fail();
+        }
+      });
+    });
+  }
+
+  void _fail() {
+    if (mounted && !_failed) {
+      setState(() => _failed = true);
+      _release();
+    }
+  }
+
+  void _release() {
+    _cameraQueue = _cameraQueue.then((_) async {
+      try {
+        await controller.stop();
+      } finally {
+        await controller.dispose();
+      }
+    }).catchError((Object _) {
+      // Allow the next camera instance to initialize after a platform failure.
+    });
+  }
 
   @override
   void dispose() {
-    controller.dispose();
+    if (!_failed) _release();
     super.dispose();
   }
 
@@ -191,10 +262,15 @@ class _CameraState extends State<_Camera> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(children: [
+  Widget build(BuildContext context) => _failed
+      ? widget.error('Kamera bağlantısı kesildi. Lütfen tekrar deneyin.')
+      : Column(children: [
     Expanded(child: MobileScanner(
       controller: controller,
-      onDetect: widget.onDetect,
+      onDetect: (capture) {
+        if (mounted && !_failed) widget.onDetect(capture);
+      },
+      onDetectError: (_, _) => _fail(),
       errorBuilder: (context, error) => widget.error(
         error.errorCode == MobileScannerErrorCode.permissionDenied
             ? 'Kamera izni gerekli. Cihaz ayarlarında ELEVORA için kamera iznini açıp tekrar deneyin.'

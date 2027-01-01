@@ -82,7 +82,7 @@ public class RestCrmAuthenticationClient implements CrmAuthenticationClient {
     record Device(long organization, long person, long customerId, long elevatorId,
                          String elevatorCode, String brand, String model, String serial, String capacity,
                          String customerName, String address, String customerAddress,
-                         java.util.Set<String> activeNumbers, java.util.Set<String> maintenanceNumbers) {
+                         java.util.Set<String> activeTaskKeys, java.util.Set<String> maintenanceNumbers) {
         @Override public String toString() { return "Device"; }
     }
 
@@ -143,8 +143,10 @@ public class RestCrmAuthenticationClient implements CrmAuthenticationClient {
             var response = client.post().uri(path).contentType(MediaType.APPLICATION_JSON).body(body).retrieve()
                     .onStatus(status -> status.value() != 200, (request, result) -> {
                         int status = result.getStatusCode().value();
-                        if (QR.equals(path) && (status == 403 || status == 404)) {
-                            throw new AuthFailure(org.springframework.http.HttpStatus.NOT_FOUND);
+                        if (QR.equals(path)) {
+                            if (status == 404) throw new AuthFailure(org.springframework.http.HttpStatus.NOT_FOUND);
+                            // Internal authentication failures are not mobile user credentials.
+                            throw AuthFailure.unavailable();
                         }
                         if (TASK_DRAFT.equals(path)) {
                             var code = org.springframework.http.HttpStatus.resolve(status);

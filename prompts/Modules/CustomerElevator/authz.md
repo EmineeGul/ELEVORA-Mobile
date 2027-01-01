@@ -1,5 +1,7 @@
 # CustomerElevator — Yetkilendirme
 
+- [PDD-036.06](../../../docs/modules/036-06-qr-security.md) Müşteri, cihaz, atanan kullanıcı ve organizasyon kapsamında aktif görev türü ve numarası eşleşir. QR işlem yetkisi vermez.
+
 - [PDD-036.05](../../../docs/modules/036-05-elevator-identity.md) CRM saha rolü, görev türü izinleri, oturum sürümleri ve açık atama denetlenir. Yalnız aynı organizasyon, teknisyen, müşteri ve cihaz için iki sistemde eşleşen görevler gösterilir.
 
 Backend kullanıcı ve organizasyon izolasyonunu uygular.

@@ -1,6 +1,6 @@
 package com.elevora.mobile.controller;
 
-import com.elevora.mobile.exception.AuthFailure;
+
 import com.elevora.mobile.service.ElevatorQrService;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
@@ -24,10 +24,6 @@ public class ElevatorQrController {
 
     @PostMapping("/api/elevators/resolve-qr")
     public ResponseEntity<ElevatorQrService.Target> resolve(@RequestBody Request request) {
-        try {
-            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.resolve(request.code()));
-        } catch (AuthFailure failure) {
-            return ResponseEntity.status(failure.status()).build();
-        }
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.resolve(request.code()));
     }
 }
