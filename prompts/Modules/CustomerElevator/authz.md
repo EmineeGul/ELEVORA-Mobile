@@ -1,5 +1,7 @@
 # CustomerElevator — Yetkilendirme
 
+- [PDD-036.08](../../../docs/modules/036-08-crm-v37.md) İzole kopyada yönetici etiketi ve atanmış teknisyen erişimi.
+
 - [PDD-036.07](../../../docs/modules/036-07-qr-validation.md) Organizasyon, görev, oturum ve servis kimliği doğrulama sonuçları.
 
 - [PDD-036.06](../../../docs/modules/036-06-qr-security.md) Müşteri, cihaz, atanan kullanıcı ve organizasyon kapsamında aktif görev türü ve numarası eşleşir. QR işlem yetkisi vermez.

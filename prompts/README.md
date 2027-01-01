@@ -1,5 +1,7 @@
 # PDD Prompt Arşivi
 
+PDD-036.08 – Ana CRM V37 [Prompt](Modules/CustomerElevator/036-08-crm-v37.md) · [Sonuç ve geri alma planı](../docs/modules/036-08-crm-v37.md)
+
 PDD-036.07 – QR toplu doğrulama [Prompt](Modules/CustomerElevator/036-07-qr-validation.md) · [Sonuçlar](../docs/modules/036-07-qr-validation.md)
 
 PDD-036.06 – QR güvenliği [Prompt](Modules/CustomerElevator/036-06-qr-security.md) · [Uygulama](../docs/modules/036-06-qr-security.md)
