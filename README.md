@@ -1,5 +1,7 @@
 # ELEVORA Mobile
 
+## [PDD-036.07](docs/modules/036-07-qr-validation.md) — QR toplu doğrulama · PARTIAL
+
 ## [PDD-036.06](docs/modules/036-06-qr-security.md) — QR güvenliği ve hata yönetimi · PARTIAL
 
 ## [PDD-036.05](docs/modules/036-05-elevator-identity.md) — QR sonrası asansör dijital kimliği · PARTIAL

@@ -1,5 +1,7 @@
 # Ekran promptları
 
+- [PDD-036.07](../../docs/modules/036-07-qr-validation.md) QR tarama, indirme ve baskı doğrulaması
+
 - [PDD-036.05](../Modules/CustomerElevator/036-05-elevator-identity.md) QR Tara → Asansör dijital kimliği → Görev veya müşteri detayı
 
 [Arşiv](../README.md) · [Kimlik doğrulama](../Security/Authentication.md) · [Yetkilendirme](../Security/Authorization.md)

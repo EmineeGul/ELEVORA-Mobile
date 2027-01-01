@@ -161,7 +161,9 @@ class AuthProvider extends ChangeNotifier {
     try {
       final options = _feedback.isEmpty ? await store.feedback(owner) : _feedback;
       if (_disposed || version != _sessionVersion || id != _latestUnread ||
-          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+          WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+        return;
+      }
       await Future.wait<void>([
         if (options['sound'] == true) SystemSound.play(SystemSoundType.click),
         if (options['haptic'] == true) HapticFeedback.mediumImpact(),

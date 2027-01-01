@@ -82,7 +82,9 @@ class _QrScanScreenState extends State<QrScanScreen> with WidgetsBindingObserver
 
   Future<void> _detect(BarcodeCapture capture, int attempt) async {
     if (!mounted || _paused || _locked || attempt != _attempt || capture.barcodes.isEmpty ||
-        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return;
+    }
     final code = capture.barcodes.length == 1 ? capture.barcodes.single.rawValue : null;
     setState(() => _locked = true);
     if (code == null || code.length != 46 || !_format.hasMatch(code)) {

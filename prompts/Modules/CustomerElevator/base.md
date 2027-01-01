@@ -1,5 +1,7 @@
 # CustomerElevator — Müşteri detayı ve asansör teknik geçmişi
 
+- [PDD-036.07](../../../docs/modules/036-07-qr-validation.md) Toplu doğrulama ve manuel kamera kontrolleri.
+
 - [PDD-036.06](../../../docs/modules/036-06-qr-security.md) QR tekrar denemeleri, kamera yaşam döngüsü ve sınırlı bakım geçmişi.
 
 - [PDD-036.05](../../../docs/modules/036-05-elevator-identity.md) QR ile cihaz, konum, bakım geçmişi, açık arızalar ve aktif görev kartları.

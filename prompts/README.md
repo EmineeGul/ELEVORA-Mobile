@@ -1,5 +1,7 @@
 # PDD Prompt Arşivi
 
+PDD-036.07 – QR toplu doğrulama [Prompt](Modules/CustomerElevator/036-07-qr-validation.md) · [Sonuçlar](../docs/modules/036-07-qr-validation.md)
+
 PDD-036.06 – QR güvenliği [Prompt](Modules/CustomerElevator/036-06-qr-security.md) · [Uygulama](../docs/modules/036-06-qr-security.md)
 
 PDD-036.05 – Dijital kimlik [Prompt](Modules/CustomerElevator/036-05-elevator-identity.md) · [Uygulama](../docs/modules/036-05-elevator-identity.md)
