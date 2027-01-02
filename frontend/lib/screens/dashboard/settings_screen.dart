@@ -15,6 +15,7 @@ class SettingsScreen extends StatelessWidget {
     super.key,
     required this.profile,
     this.notificationsOnly = false,
+    this.onPerformance,
     required this.preferences,
     required this.retryPreferences,
     required this.onCheckConnection,
@@ -28,6 +29,7 @@ class SettingsScreen extends StatelessWidget {
 
   final AuthProfile profile;
   final bool notificationsOnly;
+  final VoidCallback? onPerformance;
   final AuthProvider preferences;
   final VoidCallback retryPreferences;
   final Future<void> Function() onCheckConnection;
@@ -203,6 +205,13 @@ class SettingsScreen extends StatelessWidget {
             ],
           ),
         ),
+        if (onPerformance != null && profile.role == MobileRole.fieldPersonnel)
+          ListTile(
+            leading: const Icon(Icons.insights_rounded, color: AppColors.teal),
+            title: const Text('Performansım'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: onPerformance,
+          ),
         const SizedBox(height: 20),
         const Row(
           children: [

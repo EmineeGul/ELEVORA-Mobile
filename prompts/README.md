@@ -1,5 +1,9 @@
 # PDD Prompt Arşivi
 
+[PDD-037.04](Modules/TechnicianPerformance/037-04-performance-charts.md) – Performans grafikleri · [Yetki](Modules/TechnicianPerformance/authz.md)
+
+[PDD-037.03](Modules/TechnicianPerformance/037-03-performance-screen.md) – Performansım · [Modül](Modules/TechnicianPerformance/base.md)
+
 PDD-037.02 – Kişisel performans API’si [Prompt](Modules/TechnicianPerformance/037-02-technician-performance.md) · [Modül](Modules/TechnicianPerformance/base.md) · [Yetki](Modules/TechnicianPerformance/authz.md)
 
 PDD-037.01 – Teknisyen performansı [Prompt](Modules/TechnicianPerformance/037-01-technician-performance.md) · [Analiz](../docs/modules/037-01-technician-performance.md) · [Modül](Modules/TechnicianPerformance/base.md) · [Yetki](Modules/TechnicianPerformance/authz.md)

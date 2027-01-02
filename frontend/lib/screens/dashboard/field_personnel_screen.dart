@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../repositories/performance_repository.dart';
+import 'performance_screen.dart';
 import '../tasks/approval_history_screen.dart';
 
 import '../../core/constants/mobile_role.dart';
@@ -40,7 +42,9 @@ class FieldPersonnelScreen extends StatefulWidget {
     required this.taskRepository,
     required this.taskDetailRepository,
     this.notifications,
+    this.performance,
   });
+  final PerformanceRepository? performance;
   final AuthProvider auth;
   final NotificationRepository? notifications;
   final DashboardRepository repository;
@@ -247,6 +251,27 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
     _tasks.apply(TaskFilters(values), clearSearch: true);
   }
 
+  Future<void> _performance() async {
+    final repo = widget.performance;
+    final auth = widget.auth;
+    final profile = auth.profile;
+    bool valid() => auth.sessionVersion == _dashboardSession &&
+        auth.profile?.role == MobileRole.fieldPersonnel &&
+        auth.profile?.userId == profile?.userId &&
+        auth.profile?.organizationId == profile?.organizationId;
+    if (repo == null || !valid()) return;
+    final expired = await Navigator.push<bool>(context, MaterialPageRoute<bool>(
+      settings: const RouteSettings(name: 'Performansım'),
+      builder: (_) => ListenableBuilder(
+        listenable: auth,
+        builder: (_, _) => valid()
+            ? PerformanceScreen(repo, today: _dashboard.summary?.date)
+            : const Scaffold(body: Center(child: Text('Oturum değişti.'))),
+      ),
+    ));
+    if (mounted && expired == true && valid()) await _endSession();
+  }
+
   Future<void> _history() async {
     final repo = widget.taskDetailRepository;
     if (repo is! MobileTaskDetailRepository) return;
@@ -430,6 +455,7 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
   }
 
   SettingsScreen _settings({bool notificationsOnly = false}) => SettingsScreen(
+      onPerformance: widget.performance == null || notificationsOnly ? null : _performance,
       notificationsOnly: notificationsOnly,
       profile: widget.auth.profile!,
       preferences: widget.auth,
@@ -570,6 +596,7 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
                 ),
           pages: [
             DashboardScreen(
+              onPerformance: widget.performance == null ? null : _performance,
               onScan: scan,
               profile: profile,
               dashboard: _dashboard,

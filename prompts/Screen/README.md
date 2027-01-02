@@ -1,5 +1,8 @@
 # Ekran promptları
 
+- [PDD-037.04](../Modules/TechnicianPerformance/037-04-performance-charts.md) Görev dağılımı, tamamlanma eğilimi ve süre karşılaştırması
+- [PDD-037.03](../Modules/TechnicianPerformance/037-03-performance-screen.md) Ana sayfa veya Profil ve Ayarlar → Performansım → Dönem ve tarih seçimi
+
 - [PDD-036.08](../../docs/modules/036-08-crm-v37.md) CRM Web etiketi, PDF ve mobil QR doğrulaması
 
 - [PDD-036.07](../../docs/modules/036-07-qr-validation.md) QR tarama, indirme ve baskı doğrulaması

@@ -32,7 +32,9 @@ class DashboardScreen extends StatelessWidget {
     required this.onCustomers,
     this.onScan,
     required this.onHistory,
+    this.onPerformance,
   });
+  final VoidCallback? onPerformance;
 
   final AuthProfile profile;
   final DashboardProvider dashboard;
@@ -50,6 +52,21 @@ class DashboardScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 22, 16, 24),
       children: [
         _Greeting(profile, dashboard.summary?.date),
+        if (onPerformance != null) ...[
+          const SizedBox(height: 16),
+          DashboardCard(
+            onTap: onPerformance,
+            backgroundColor: AppColors.navy,
+            child: const ListTile(
+              contentPadding: EdgeInsets.zero,
+              textColor: AppColors.white,
+              iconColor: AppColors.white,
+              leading: Icon(Icons.insights_rounded),
+              title: Text('Performansım'),
+              trailing: Icon(Icons.chevron_right),
+            ),
+          ),
+        ],
         const SizedBox(height: 16),
         if (dashboard.summary != null && dashboard.failure != null)
           DashboardMessage(

@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'core/config/app_config.dart';
+import 'repositories/performance_repository.dart';
+import 'services/performance_api.dart';
 import 'core/constants/mobile_role.dart';
 import 'core/errors/auth_failure.dart';
 import 'core/network/api_client.dart';
@@ -195,6 +197,7 @@ class _ElevoraAppState extends State<ElevoraApp> with WidgetsBindingObserver {
               MaterialPageRoute<void>(
                 builder: (destinationContext) => switch (role) {
                   MobileRole.fieldPersonnel => FieldPersonnelScreen(
+                    performance: PerformanceRepository(const PerformanceApi(_client), session),
                     auth: _auth,
                     repository: widget.dashboardRepository ??
                         MobileDashboardRepository(const DashboardApi(_client), session.authorized),

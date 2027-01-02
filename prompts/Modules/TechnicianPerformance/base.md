@@ -2,6 +2,12 @@
 
 [PDD-037.01 promptu](037-01-technician-performance.md) · [Altyapı analizi](../../../docs/modules/037-01-technician-performance.md) · [Yetkilendirme](authz.md)
 
+## [PDD-037.03](037-03-performance-screen.md) ve [PDD-037.04](037-04-performance-charts.md)
+
+Saha personeli ana sayfadan veya Profil ve Ayarlar üzerinden Performansım ekranını açar. Haftalık görünümle başlar. Gün, hafta, ay ve tarih seçiminde kartlar ve grafikler tek API yanıtıyla yenilenir. Güncel iş yükü dönemden bağımsızdır.
+
+Dağılım, dönemde oluşturulanların tamamlanan ve diğer görevler olarak ayrımını gösterir. Eğilim bitiş tarihine göre saatlik veya günlüktür. Süre çubukları ölçülmüş bakım ve müdahale ortalamalarını karşılaştırır. Boş dönemde güncel iş yükü görünür. Hata durumunda yeniden deneme sunulur. Görsel doğrulama bekliyor.
+
 ## [PDD-037.02](037-02-technician-performance.md)
 
 `GET /api/performance/me?period=week&date=2027-01-02` organizasyon saatinde gün, pazartesi başlayan hafta veya ay seçer (`day|week|month`). Başlangıç dahil, bitiş hariçtir. Mevcut CRM eşitlemesiyle mobilde bulunan güncel kişisel atamalar kapsanır. Önceki atamalar ve kabulü doğrulanamayan sonuçlar dışarıda kalır.

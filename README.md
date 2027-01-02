@@ -1,5 +1,9 @@
 # ELEVORA Mobile
 
+## [PDD-037.04](prompts/Modules/TechnicianPerformance/037-04-performance-charts.md) — Performans grafikleri
+
+## [PDD-037.03](prompts/Modules/TechnicianPerformance/037-03-performance-screen.md) — Performansım ekranı
+
 ## [PDD-037.02](prompts/Modules/TechnicianPerformance/base.md) — Kişisel performans API’si
 
 ## [PDD-037.01](docs/modules/037-01-technician-performance.md) — Teknisyen performans altyapı analizi
