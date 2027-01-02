@@ -58,8 +58,13 @@ public class MobileSecurityConfig {
 
         @Bean
         SecurityFilterChain mobileSecurity(HttpSecurity http, TokenService tokens, AuthService auth,
-                                           ApiErrors errors, Clock clock) throws Exception {
+                                           ApiErrors errors, Clock clock,
+                                           org.springframework.core.env.Environment environment) throws Exception {
             configureStateless(http, errors);
+            if (environment.matchesProfiles("production")) {
+                http.authorizeHttpRequests(rules -> rules
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/health").permitAll());
+            }
             return http.authorizeHttpRequests(requests -> requests
                             .requestMatchers("/internal/**").denyAll()
                             .requestMatchers(BearerAuthenticationFilter.LOGIN, BearerAuthenticationFilter.REFRESH).permitAll()

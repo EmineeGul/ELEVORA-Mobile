@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: elevora-mobile-api
+    runtime: docker
+    plan: free
+    autoDeployTrigger: "off"
+    dockerfilePath: ./backend/Render.Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: production
+      - key: DB_HOST
+        sync: false
+      - key: DB_NAME
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: MOBILE_JWT_KEY
+        sync: false
+      - key: MOBILE_CRM_BASE_URL
+        sync: false
+      - key: MOBILE_CRM_SERVICE_TOKEN
+        sync: false

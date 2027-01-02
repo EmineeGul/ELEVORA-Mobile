@@ -1,5 +1,7 @@
 # PDD Prompt Arşivi
 
+[PDD-038.02](Deployment/038-02-render-neon.md) – [Render ve Neon hazırlığı](../docs/038-02-render-neon.md)
+
 [PDD-038.01](Deployment/038-01-deployment.md) – İnternet erişimi ve [dağıtım planı](../docs/038-01-deployment.md)
 
 [PDD-037.06](Modules/TechnicianPerformance/037-06-performance-usability.md) – Performans ekranı · [Modül](Modules/TechnicianPerformance/base.md)

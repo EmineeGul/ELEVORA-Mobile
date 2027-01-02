@@ -1,0 +1,9 @@
+**
+!backend/pom.xml
+!backend/src/main/**
+**/application-local.properties
+**/.env*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.jks

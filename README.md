@@ -1,5 +1,9 @@
 # ELEVORA Mobile
 
+[PDD-038.02 — Render + Neon](docs/038-02-render-neon.md) · PARTIAL · Mobil ve CRM için ayrı production profilleri ve Render şablonları hazır. Gerçek veriler için kalıcı dosya alanı ve geçiş onayı gerekiyor. Yerel çalıştırmada production profilini kullanmayın.
+
+[PDD-038.02 — Render + Neon](docs/038-02-render-neon.md) · PARTIAL · Mobil ve CRM için ayrı production profilleri ve Render şablonları hazır. Gerçek veriler için kalıcı dosya alanı ve geçiş onayı gerekiyor. Yerel çalıştırmada production profilini kullanmayın.
+
 ## [PDD-037.06](prompts/Modules/TechnicianPerformance/037-06-performance-usability.md) — Performans ekranı ve hesap değişimi
 
 ## [PDD-037.05](prompts/Modules/TechnicianPerformance/037-05-performance-audit.md) — Performans hesapları ve izolasyon incelemesi
