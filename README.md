@@ -1,5 +1,7 @@
 # ELEVORA Mobile
 
+[PDD-038.04.2 — İzole prova](docs/038-04-2-rehearsal.md) · Mobil V14 şeması eşleşti. Kalıcı işlemler onay bekliyor.
+
 [PDD-038.04.1 — Yetki ve Flyway planı](docs/038-04-1-grants.md) · Onay bekliyor. CRM portföy tablosu eksik. Mobil baseline uygulanmadı.
 
 [PDD-038.04.1 — Yetki ve Flyway planı](docs/038-04-1-grants.md) · Onay bekliyor. CRM portföy tablosu eksik. Mobil baseline uygulanmadı.
