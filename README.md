@@ -1,5 +1,9 @@
 # ELEVORA Mobile
 
+[PDD-038.04.1 — Yetki ve Flyway planı](docs/038-04-1-grants.md) · Onay bekliyor. CRM portföy tablosu eksik. Mobil baseline uygulanmadı.
+
+[PDD-038.04.1 — Yetki ve Flyway planı](docs/038-04-1-grants.md) · Onay bekliyor. CRM portföy tablosu eksik. Mobil baseline uygulanmadı.
+
 [PDD-038.03–04 Neon demo kurulumu](docs/038-03-04-demo.md) · İki şema kuruldu. Uygulama rolleri demo tablolarında salt okunur.
 
 [PDD-038.03–04 Neon demo kurulumu](docs/038-03-04-demo.md) · İki şema kuruldu. Uygulama rolleri demo tablolarında salt okunur.

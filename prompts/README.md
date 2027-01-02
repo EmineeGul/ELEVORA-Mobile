@@ -1,5 +1,7 @@
 # PDD Prompt Arşivi
 
+[PDD-038.04.1](Deployment/038-04-1-grants.md) – [Yetki ve Flyway planı](../docs/038-04-1-grants.md)
+
 [PDD-038.03–04 devamı](Deployment/038-03-04-demo.md) – [Neon demo kurulumu](../docs/038-03-04-demo.md)
 
 [PDD-038.04](Deployment/038-04-backup.md) – Yerel yedek ve aktarım uygunluğu
