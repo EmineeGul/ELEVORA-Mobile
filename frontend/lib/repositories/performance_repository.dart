@@ -7,6 +7,6 @@ class PerformanceRepository {
   final PerformanceApi api;
   final SessionAccess session;
 
-  Future<PersonalPerformance> fetch(String period, DateTime date) =>
+  Future<PersonalPerformance> fetch(String period, DateTime? date) =>
       session.authorized((token) => api.fetch(token, period, date));
 }

@@ -8,7 +8,8 @@ class PerformanceProvider extends ChangeNotifier {
   final PerformanceRepository _repository;
   int _request = 0;
   String period = 'week';
-  DateTime date = DateTime.now();
+  DateTime? date;
+  bool forbidden = false;
   PersonalPerformance? data;
   String? error;
   bool expired = false;
@@ -19,17 +20,24 @@ class PerformanceProvider extends ChangeNotifier {
     date = anchor ?? date;
     data = null;
     error = null;
+    forbidden = false;
+    expired = false;
     notifyListeners();
     try {
       final snapshot = await _repository.fetch(period, date);
       if (id != _request) return;
       data = snapshot;
+      date = snapshot.date;
     } catch (failure) {
       if (id != _request) return;
       expired = failure == AuthFailure.sessionRejected;
-      error = failure == AuthFailure.forbidden
-          ? 'Performans bilgilerine erişim izniniz yok.'
-          : 'Performans bilgileri alınamadı.';
+      forbidden = failure == AuthFailure.forbidden;
+      error = switch (failure) {
+        AuthFailure.forbidden => 'Performans bilgilerine erişim izniniz yok.',
+        AuthFailure.connection => 'İnternet bağlantınızı kontrol edin.',
+        AuthFailure.timeout => 'İstek zaman aşımına uğradı.',
+        _ => 'Performans bilgileri alınamadı.',
+      };
     }
     notifyListeners();
   }

@@ -1,5 +1,8 @@
 # Ekran promptları
 
+- [PDD-037.06](../Modules/TechnicianPerformance/037-06-performance-usability.md) Dönem geçişi, grafik açıklamaları ve hesap değişimi
+- [PDD-037.05](../Modules/TechnicianPerformance/037-05-performance-audit.md) İptal, iade, süre ve tarih kapsamı
+
 - [PDD-037.04](../Modules/TechnicianPerformance/037-04-performance-charts.md) Görev dağılımı, tamamlanma eğilimi ve süre karşılaştırması
 - [PDD-037.03](../Modules/TechnicianPerformance/037-03-performance-screen.md) Ana sayfa veya Profil ve Ayarlar → Performansım → Dönem ve tarih seçimi
 

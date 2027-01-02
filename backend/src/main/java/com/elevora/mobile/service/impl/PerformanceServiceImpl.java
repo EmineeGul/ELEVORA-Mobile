@@ -40,6 +40,7 @@ public class PerformanceServiceImpl implements PerformanceService {
         var user = tenant.identity();
         var zone = ZoneId.of(dashboard.zone(user.organizationId()));
         var now = clock.instant();
+        if (date == null) date = now.atZone(zone).toLocalDate();
         LocalDate first = switch (period) {
             case "day" -> date;
             case "week" -> date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
@@ -68,10 +69,13 @@ public class PerformanceServiceImpl implements PerformanceService {
         long approved = count(d,"approved"), returned = count(d,"returned"), reviews = approved + returned;
         long revisions = count(d,"revisions");
         var workload = new Workload(count(t,"pending"), count(t,"overdue"), count(t,"awaiting"), count(t,"correction"));
+        long crmApproved = count(d,"crm_approved"), crmReturned = count(d,"crm_returned");
         var decisions = new Decisions(approved, returned, count(d,"returned_tasks"), revisions,
-                d.get("wait_ms") instanceof Number wait ? wait.doubleValue() : null, count(d,"samples"));
-        return new Performance(period, zone.getId(), start, end, now, "CURRENT_SYNCED_CRM_ASSIGNMENTS",
-                total + completed + closed + reviews + revisions == 0, total, completed, closed, workload,
+                d.get("wait_ms") instanceof Number wait ? wait.doubleValue() : null, count(d,"samples"),
+                crmApproved, crmReturned, approved - crmApproved, returned - crmReturned);
+        return new Performance(period, date, zone.getId(), start, end, now, "CURRENT_SYNCED_CRM_ASSIGNMENTS",
+                total + completed + closed + reviews + revisions == 0, total, completed, closed,
+                count(t,"cancelled"), completed - count(t,"dated"), workload,
                 rate(count(t,"converted"), total), rate(count(t,"timely"), count(t,"dated")),
                 rate(approved, reviews), rate(returned, reviews), decisions,
                 duration(t,"work"), duration(t,"maintenance"), duration(t,"intervention"), series);

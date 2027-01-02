@@ -1,5 +1,9 @@
 # ELEVORA Mobile
 
+## [PDD-037.06](prompts/Modules/TechnicianPerformance/037-06-performance-usability.md) — Performans ekranı ve hesap değişimi
+
+## [PDD-037.05](prompts/Modules/TechnicianPerformance/037-05-performance-audit.md) — Performans hesapları ve izolasyon incelemesi
+
 ## [PDD-037.04](prompts/Modules/TechnicianPerformance/037-04-performance-charts.md) — Performans grafikleri
 
 ## [PDD-037.03](prompts/Modules/TechnicianPerformance/037-03-performance-screen.md) — Performansım ekranı

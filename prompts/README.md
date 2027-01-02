@@ -1,5 +1,9 @@
 # PDD Prompt Arşivi
 
+[PDD-037.06](Modules/TechnicianPerformance/037-06-performance-usability.md) – Performans ekranı · [Modül](Modules/TechnicianPerformance/base.md)
+
+[PDD-037.05](Modules/TechnicianPerformance/037-05-performance-audit.md) – Metrik incelemesi · [Yetki](Modules/TechnicianPerformance/authz.md)
+
 [PDD-037.04](Modules/TechnicianPerformance/037-04-performance-charts.md) – Performans grafikleri · [Yetki](Modules/TechnicianPerformance/authz.md)
 
 [PDD-037.03](Modules/TechnicianPerformance/037-03-performance-screen.md) – Performansım · [Modül](Modules/TechnicianPerformance/base.md)

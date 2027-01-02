@@ -4,6 +4,8 @@ typedef CompletionPoint = ({String start, int? count});
 
 class PersonalPerformance {
   final String zone;
+  final DateTime date;
+  final int cancelled, returnedTasks, revisionStarts;
   final bool empty;
   final int total, completed, closed, pending, overdue;
   final Rate completion, approval, revision;
@@ -12,6 +14,10 @@ class PersonalPerformance {
 
   PersonalPerformance._(Map<String, dynamic> json)
     : zone = json['zone'] as String,
+      date = DateTime.parse(json['date'] as String),
+      cancelled = json['cancelled'] as int,
+      returnedTasks = json['decisions']['returnedTasks'] as int,
+      revisionStarts = json['decisions']['revisionStarts'] as int,
       empty = json['empty'] as bool,
       total = json['total'] as int,
       completed = json['completed'] as int,

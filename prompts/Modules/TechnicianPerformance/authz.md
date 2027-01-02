@@ -6,4 +6,6 @@ PDD-037.02 kapsamında `GET /api/performance/me` yalnız `FIELD_PERSONNEL` rolü
 
 PDD-037.03 ve PDD-037.04 ekranı oturuma bağlı yetkili istemciyi kullanır. Yalnız dönem ve tarih gönderilir. Rol, kullanıcı, organizasyon veya oturum değişince sonuçlar gizlenir. Veriler kalıcı olarak saklanmaz. Önceki filtre isteklerinin geç yanıtları yok sayılır.
 
+PDD-037.05 ve PDD-037.06 kapsamında performans ekranı ana sayfanın açıldığı organizasyon, kullanıcı ve oturum sürümüne bağlıdır. Kimlik veya rol uyuşmazlığında ekran kaldırılır. Sunucu yalnız güncel CRM atamasını kullanır. Yeniden atamada eski kabul temizlenir. Kabulden önceki kararlar ve revizyonlar dahil edilmez. Görevin mobil oluşturma tarihi yeniden atama tarihi değildir. Önceki atamaların performansı bu API ile doğrulanamaz.
+
 [Modül](base.md) · [Genel kurallar](../../Security/Authorization.md)

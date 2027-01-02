@@ -20,18 +20,18 @@ public class PerformanceRepository {
         with assigned as (
           select id, organizasyon_id, crm_atama_id, kabul_tarihi, gorev_turu, crm_durumu,
             son_tarih, bitis_tarihi, olusturulma_tarihi, birikmis_sure_ms,
-            (kabul_eden_id=:person and kabul_tarihi is not null) as accepted,
+            (kabul_eden_id=:person and kabul_tarihi is not null and kabul_tarihi <= :now) as accepted,
             crm_durumu not in ('tamamlandi','kapatildi','iptal_edildi') as pending
           from gorevler
           where organizasyon_id=:org and atanan_kullanici_id=:person
-            and crm_gorev_id is not null and crm_atama_id is not null
+            and crm_gorev_id is not null and crm_atama_id is not null and olusturulma_tarihi<=:now
         )
         """;
 
     private static final String TASKS = SCOPE + """
         , metrics as (
           select *,
-            olusturulma_tarihi >= :start and olusturulma_tarihi < :end and olusturulma_tarihi <= :now as created,
+            olusturulma_tarihi >= :start and olusturulma_tarihi < :end as created,
             accepted and bitis_tarihi >= kabul_tarihi and bitis_tarihi >= :start
               and bitis_tarihi < :end and bitis_tarihi <= :now as finished,
             case when birikmis_sure_ms > 0 then birikmis_sure_ms end as ms
@@ -40,6 +40,7 @@ public class PerformanceRepository {
           select *, finished and crm_durumu='tamamlandi' as done from metrics
         )
         select count(*) filter(where created) as total,
+          count(*) filter(where created and crm_durumu='iptal_edildi') as cancelled,
           count(*) filter(where created and accepted and crm_durumu='tamamlandi'
             and bitis_tarihi between kabul_tarihi and :now) as converted,
           count(*) filter(where finished and crm_durumu='kapatildi') as closed,
@@ -61,7 +62,7 @@ public class PerformanceRepository {
 
     private static final String DECISIONS = SCOPE + """
         , reviews as (
-          select g.id, a.onay_durumu in ('CRM_ONAY','YEREL_ONAY') as approved,
+          select g.id, a.onay_durumu as outcome, a.onay_durumu in ('CRM_ONAY','YEREL_ONAY') as approved,
             case when a.degerlendirme_tarihi >= a.gonderilme_tarihi then
               extract(epoch from (a.degerlendirme_tarihi-a.gonderilme_tarihi))*1000 end as wait_ms
           from assigned g join onay_islemleri a on a.organizasyon_id=g.organizasyon_id and a.gorev_id=g.id
@@ -69,10 +70,13 @@ public class PerformanceRepository {
             and (a.crm_atama_id=g.crm_atama_id or
               (a.crm_atama_id is null and a.onay_durumu in ('YEREL_ONAY','YEREL_IADE')))
             and a.onay_durumu in ('CRM_ONAY','CRM_IADE','YEREL_ONAY','YEREL_IADE')
+            and a.degerlendirme_tarihi>=g.kabul_tarihi and a.gonderilme_tarihi<=:now
             and a.degerlendirme_tarihi>=:start and a.degerlendirme_tarihi<:end and a.degerlendirme_tarihi<=:now
         )
         select count(*) filter(where approved) as approved, count(*) filter(where not approved) as returned,
           count(distinct id) filter(where not approved) as returned_tasks,
+          count(*) filter(where outcome='CRM_ONAY') as crm_approved,
+          count(*) filter(where outcome='CRM_IADE') as crm_returned,
           count(wait_ms) as samples, avg(wait_ms) as wait_ms,
           (select count(*) from assigned g join gorev_islem_gecmisi h
             on h.organizasyon_id=g.organizasyon_id and h.gorev_id=g.id

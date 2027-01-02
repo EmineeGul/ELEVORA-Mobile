@@ -21,9 +21,12 @@ public class PerformanceController {
 
     @GetMapping("/api/performance/me")
     public ResponseEntity<Performance> me(@RequestParam("period") String period,
-            @RequestParam("date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(value = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam MultiValueMap<String, String> params) {
-        if (params.size() != 2 || params.values().stream().anyMatch(values -> values.size() != 1)) {
+        if (!java.util.Set.of("period", "date").containsAll(params.keySet())
+                || params.values().stream().anyMatch(values -> values.size() != 1)
+                || (params.containsKey("date") && (date == null || !date.toString().equals(params.getFirst("date"))
+                    || date.getYear() < 1 || date.getYear() > 9999))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.me(period, date));

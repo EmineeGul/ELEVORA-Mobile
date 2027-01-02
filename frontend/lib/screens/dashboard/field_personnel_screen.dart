@@ -58,6 +58,7 @@ class FieldPersonnelScreen extends StatefulWidget {
 class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with WidgetsBindingObserver {
   late final DashboardProvider _dashboard;
   late final int _dashboardSession;
+  late final (int?, int?) _performanceOwner;
   Timer? _dashboardTimer;
   late final TaskListProvider _tasks;
   late final CustomerProvider _customers;
@@ -107,6 +108,7 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _dashboardSession = widget.auth.sessionVersion;
+    _performanceOwner = (widget.auth.profile?.organizationId, widget.auth.profile?.userId);
     _dashboard = DashboardProvider(widget.repository)
       ..addListener(_dashboardUpdated);
     _tasks = TaskListProvider(widget.taskRepository)
@@ -254,19 +256,18 @@ class _FieldPersonnelScreenState extends State<FieldPersonnelScreen> with Widget
   Future<void> _performance() async {
     final repo = widget.performance;
     final auth = widget.auth;
-    final profile = auth.profile;
-    bool valid() => auth.sessionVersion == _dashboardSession &&
+    bool valid() => mounted && identical(widget.auth, auth) &&
+        auth.sessionVersion == _dashboardSession &&
         auth.profile?.role == MobileRole.fieldPersonnel &&
-        auth.profile?.userId == profile?.userId &&
-        auth.profile?.organizationId == profile?.organizationId;
+        (auth.profile?.organizationId, auth.profile?.userId) == _performanceOwner;
     if (repo == null || !valid()) return;
     final expired = await Navigator.push<bool>(context, MaterialPageRoute<bool>(
       settings: const RouteSettings(name: 'Performansım'),
       builder: (_) => ListenableBuilder(
         listenable: auth,
         builder: (_, _) => valid()
-            ? PerformanceScreen(repo, today: _dashboard.summary?.date)
-            : const Scaffold(body: Center(child: Text('Oturum değişti.'))),
+            ? PerformanceScreen(repo, key: ValueKey((_dashboardSession, _performanceOwner)))
+            : Scaffold(appBar: AppBar(), body: const Center(child: Text('Oturum değişti.'))),
       ),
     ));
     if (mounted && expired == true && valid()) await _endSession();
