@@ -1,5 +1,7 @@
 # PDD Prompt Arşivi
 
+PDD-037.02 – Kişisel performans API’si [Prompt](Modules/TechnicianPerformance/037-02-technician-performance.md) · [Modül](Modules/TechnicianPerformance/base.md) · [Yetki](Modules/TechnicianPerformance/authz.md)
+
 PDD-037.01 – Teknisyen performansı [Prompt](Modules/TechnicianPerformance/037-01-technician-performance.md) · [Analiz](../docs/modules/037-01-technician-performance.md) · [Modül](Modules/TechnicianPerformance/base.md) · [Yetki](Modules/TechnicianPerformance/authz.md)
 
 PDD-036.08 – Ana CRM V37 [Prompt](Modules/CustomerElevator/036-08-crm-v37.md) · [Sonuç ve geri alma planı](../docs/modules/036-08-crm-v37.md)
