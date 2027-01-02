@@ -1,5 +1,11 @@
 # PDD Prompt Arşivi
 
+[PDD-038.03–04 devamı](Deployment/038-03-04-demo.md) – [Neon demo kurulumu](../docs/038-03-04-demo.md)
+
+[PDD-038.04](Deployment/038-04-backup.md) – Yerel yedek ve aktarım uygunluğu
+
+[PDD-038.03](Deployment/038-03-access.md) – Neon erişim yetkileri
+
 [PDD-038.02](Deployment/038-02-render-neon.md) – [Render ve Neon hazırlığı](../docs/038-02-render-neon.md)
 
 [PDD-038.01](Deployment/038-01-deployment.md) – İnternet erişimi ve [dağıtım planı](../docs/038-01-deployment.md)

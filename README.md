@@ -1,5 +1,9 @@
 # ELEVORA Mobile
 
+[PDD-038.03–04 Neon demo kurulumu](docs/038-03-04-demo.md) · İki şema kuruldu. Uygulama rolleri demo tablolarında salt okunur.
+
+[PDD-038.03–04 Neon demo kurulumu](docs/038-03-04-demo.md) · İki şema kuruldu. Uygulama rolleri demo tablolarında salt okunur.
+
 [PDD-038.02 — Render + Neon](docs/038-02-render-neon.md) · PARTIAL · Mobil ve CRM için ayrı production profilleri ve Render şablonları hazır. Gerçek veriler için kalıcı dosya alanı ve geçiş onayı gerekiyor. Yerel çalıştırmada production profilini kullanmayın.
 
 [PDD-038.02 — Render + Neon](docs/038-02-render-neon.md) · PARTIAL · Mobil ve CRM için ayrı production profilleri ve Render şablonları hazır. Gerçek veriler için kalıcı dosya alanı ve geçiş onayı gerekiyor. Yerel çalıştırmada production profilini kullanmayın.
