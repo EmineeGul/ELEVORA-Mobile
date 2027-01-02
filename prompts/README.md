@@ -1,5 +1,7 @@
 # PDD Prompt Arşivi
 
+[PDD-038.07](Deployment/038-07-physical.md) – [Fiziksel telefon ve kablosuz çalışma doğrulaması](../docs/038-07-physical.md)
+
 [PDD-038.04.2](Deployment/038-04-2-rehearsal.md) – [İzole yetki provası ve şema karşılaştırması](../docs/038-04-2-rehearsal.md)
 
 [PDD-038.04.1](Deployment/038-04-1-grants.md) – [Yetki ve Flyway planı](../docs/038-04-1-grants.md)
