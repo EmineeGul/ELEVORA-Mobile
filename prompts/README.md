@@ -2,6 +2,10 @@
 
 [PDD-038.07](Deployment/038-07-physical.md) – [Fiziksel telefon ve kablosuz çalışma doğrulaması](../docs/038-07-physical.md)
 
+[PDD-038.05](Deployment/038-05-render.md) – [Render hazırlığı](../docs/038-05-render.md)
+
+[PDD-038.04.3](Deployment/038-04-3-neon.md) · [Geri dönüş ek talimatı](Deployment/038-04-3-recovery.md) – [Neon uygulama kaydı](../docs/038-04-3-neon.md)
+
 [PDD-038.04.2](Deployment/038-04-2-rehearsal.md) – [İzole yetki provası ve şema karşılaştırması](../docs/038-04-2-rehearsal.md)
 
 [PDD-038.04.1](Deployment/038-04-1-grants.md) – [Yetki ve Flyway planı](../docs/038-04-1-grants.md)
